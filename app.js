@@ -205,6 +205,7 @@ const INITIAL_STATE = {
     reviewEndsAt: null,
     approvals: {}
   },
+  _resetTimestamps: {},
   botLogs: [],
   auditLogs: [
     {
@@ -227,6 +228,7 @@ class AppStore {
     this.listeners = [];
     this._syncTimeout = null;
     this._dirtyKeys = new Set();
+    this._pendingResetKeys = new Set();
     this.isCloudSyncing = false;
     this.lastCloudSyncTime = null;
     this.syncFromCloud();
@@ -308,9 +310,12 @@ class AppStore {
     keys.flat().filter(Boolean).forEach(k => this._dirtyKeys.add(k));
   }
 
-  saveState(skipCloud = false, dirtyKeys = null, immediate = false) {
+  saveState(skipCloud = false, dirtyKeys = null, immediate = false, resetKeys = null) {
     if (dirtyKeys) {
       this.markDirty(dirtyKeys);
+    }
+    if (resetKeys) {
+      (Array.isArray(resetKeys) ? resetKeys : [resetKeys]).filter(Boolean).forEach(rk => this._pendingResetKeys.add(rk));
     }
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(this.state));
@@ -321,11 +326,12 @@ class AppStore {
 
     if (!skipCloud) {
       if (immediate) {
-        this.syncToCloud(dirtyKeys);
+        return this.syncToCloud(dirtyKeys, resetKeys);
       } else {
         this.syncToCloudDebounced();
       }
     }
+    return Promise.resolve(true);
   }
 
   _toEpochMs(val) {
@@ -342,52 +348,64 @@ class AppStore {
     const currentActiveUserId = this.state.activeUserId;
     const skipMerge = new Set(preserveLocalKeys);
 
-    // Timestamp-aware array merge preserving remote unshift order cleanly
-    const mergeListByKey = (localList, remoteList, keyFn = (item) => item?.id) => {
+    const prevResetTs = { ...(this.state._resetTimestamps || {}) };
+    const mergedResetTs = { ...prevResetTs };
+    if (cloudState._resetTimestamps && typeof cloudState._resetTimestamps === 'object') {
+      Object.keys(cloudState._resetTimestamps).forEach(k => {
+        mergedResetTs[k] = Math.max(Number(mergedResetTs[k] || 0), Number(cloudState._resetTimestamps[k] || 0));
+      });
+    }
+    this.state._resetTimestamps = mergedResetTs;
+
+    const filterResetItems = (list, resetKey) => {
+      if (!Array.isArray(list)) return [];
+      const cutoff = resetKey ? Number(mergedResetTs[resetKey] || 0) : 0;
+      if (cutoff <= 0) return list;
+      return list.filter(item => this._toEpochMs(item?._updatedAt) > cutoff);
+    };
+
+    // Timestamp-aware array merge preserving remote unshift order cleanly & honoring reset cutoffs
+    const mergeListByKey = (localList, remoteList, keyFn = (item) => item?.id, resetKey = null) => {
+      const cleanLocal = filterResetItems(localList, resetKey);
+      const cleanRemote = filterResetItems(remoteList, resetKey);
       const localMap = new Map();
-      if (Array.isArray(localList)) {
-        localList.forEach(item => {
-          const k = keyFn(item);
-          if (k) localMap.set(k, item);
-        });
-      }
+      cleanLocal.forEach(item => {
+        const k = keyFn(item);
+        if (k) localMap.set(k, item);
+      });
       const resultMap = new Map();
       const orderedKeys = [];
       const seen = new Set();
 
-      if (Array.isArray(remoteList)) {
-        remoteList.forEach(remoteItem => {
-          const k = keyFn(remoteItem);
-          if (!k) return;
-          const localItem = localMap.get(k);
-          let merged = remoteItem;
-          if (localItem) {
-            const locTs = this._toEpochMs(localItem._updatedAt);
-            const remTs = this._toEpochMs(remoteItem._updatedAt);
-            if (locTs > remTs) {
-              merged = { ...remoteItem, ...localItem };
-            } else {
-              merged = { ...localItem, ...remoteItem };
-            }
+      cleanRemote.forEach(remoteItem => {
+        const k = keyFn(remoteItem);
+        if (!k) return;
+        const localItem = localMap.get(k);
+        let merged = remoteItem;
+        if (localItem) {
+          const locTs = this._toEpochMs(localItem._updatedAt);
+          const remTs = this._toEpochMs(remoteItem._updatedAt);
+          if (locTs > remTs) {
+            merged = { ...remoteItem, ...localItem };
+          } else {
+            merged = { ...localItem, ...remoteItem };
           }
-          resultMap.set(k, merged);
-          if (!seen.has(k)) {
-            seen.add(k);
-            orderedKeys.push(k);
-          }
-        });
-      }
+        }
+        resultMap.set(k, merged);
+        if (!seen.has(k)) {
+          seen.add(k);
+          orderedKeys.push(k);
+        }
+      });
 
-      if (Array.isArray(localList)) {
-        localList.forEach(localItem => {
-          const k = keyFn(localItem);
-          if (k && !seen.has(k)) {
-            seen.add(k);
-            orderedKeys.push(k);
-            resultMap.set(k, localItem);
-          }
-        });
-      }
+      cleanLocal.forEach(localItem => {
+        const k = keyFn(localItem);
+        if (k && !seen.has(k)) {
+          seen.add(k);
+          orderedKeys.push(k);
+          resultMap.set(k, localItem);
+        }
+      });
 
       return orderedKeys.map(k => resultMap.get(k));
     };
@@ -407,32 +425,33 @@ class AppStore {
       });
     }
 
-    if (Array.isArray(cloudState.tasks) && !skipMerge.has('tasks')) this.state.tasks = mergeListByKey(this.state.tasks, cloudState.tasks);
-    if (Array.isArray(cloudState.projects) && !skipMerge.has('projects')) this.state.projects = mergeListByKey(this.state.projects, cloudState.projects);
-    if (Array.isArray(cloudState.crmLeads) && !skipMerge.has('crmLeads')) this.state.crmLeads = mergeListByKey(this.state.crmLeads, cloudState.crmLeads);
-    if (Array.isArray(cloudState.cashflow) && !skipMerge.has('cashflow')) this.state.cashflow = mergeListByKey(this.state.cashflow, cloudState.cashflow);
-    if (Array.isArray(cloudState.academyBatches) && !skipMerge.has('academyBatches')) this.state.academyBatches = mergeListByKey(this.state.academyBatches, cloudState.academyBatches);
-    if (Array.isArray(cloudState.affiliateContents) && !skipMerge.has('affiliateContents')) this.state.affiliateContents = mergeListByKey(this.state.affiliateContents, cloudState.affiliateContents);
-    if (Array.isArray(cloudState.affiliateCommissions) && !skipMerge.has('affiliateCommissions')) this.state.affiliateCommissions = mergeListByKey(this.state.affiliateCommissions, cloudState.affiliateCommissions);
-    if (Array.isArray(cloudState.revisionTriage) && !skipMerge.has('revisionTriage')) this.state.revisionTriage = mergeListByKey(this.state.revisionTriage, cloudState.revisionTriage);
-    if (Array.isArray(cloudState.archives) && !skipMerge.has('archives')) this.state.archives = mergeListByKey(this.state.archives, cloudState.archives);
+    if (Array.isArray(cloudState.tasks) && !skipMerge.has('tasks')) this.state.tasks = mergeListByKey(this.state.tasks, cloudState.tasks, i => i?.id, 'tasks');
+    if (Array.isArray(cloudState.projects) && !skipMerge.has('projects')) this.state.projects = mergeListByKey(this.state.projects, cloudState.projects, i => i?.id, 'projects');
+    if (Array.isArray(cloudState.crmLeads) && !skipMerge.has('crmLeads')) this.state.crmLeads = mergeListByKey(this.state.crmLeads, cloudState.crmLeads, i => i?.id, 'crmLeads');
+    if (Array.isArray(cloudState.cashflow) && !skipMerge.has('cashflow')) this.state.cashflow = mergeListByKey(this.state.cashflow, cloudState.cashflow, i => i?.id, 'cashflow');
+    if (Array.isArray(cloudState.academyBatches) && !skipMerge.has('academyBatches')) this.state.academyBatches = mergeListByKey(this.state.academyBatches, cloudState.academyBatches, i => i?.id, 'academyBatches');
+    if (Array.isArray(cloudState.affiliateContents) && !skipMerge.has('affiliateContents')) this.state.affiliateContents = mergeListByKey(this.state.affiliateContents, cloudState.affiliateContents, i => i?.id, 'affiliateContents');
+    if (Array.isArray(cloudState.affiliateCommissions) && !skipMerge.has('affiliateCommissions')) this.state.affiliateCommissions = mergeListByKey(this.state.affiliateCommissions, cloudState.affiliateCommissions, i => i?.id, 'affiliateCommissions');
+    if (Array.isArray(cloudState.revisionTriage) && !skipMerge.has('revisionTriage')) this.state.revisionTriage = mergeListByKey(this.state.revisionTriage, cloudState.revisionTriage, i => i?.id, 'revisionTriage');
+    if (Array.isArray(cloudState.archives) && !skipMerge.has('archives')) this.state.archives = mergeListByKey(this.state.archives, cloudState.archives, i => i?.id, 'archives');
     if (Array.isArray(cloudState.botLogs) && !skipMerge.has('botLogs')) {
-      this.state.botLogs = mergeListByKey(this.state.botLogs, cloudState.botLogs, b => b?.id || (b ? `${b.time}_${b.type}` : null)).slice(0, 50);
+      this.state.botLogs = mergeListByKey(this.state.botLogs, cloudState.botLogs, b => b?.id || (b ? `${b.time}_${b.type}` : null), 'botLogs').slice(0, 50);
     }
-    if (Array.isArray(cloudState.auditLogs)) {
-      this.state.auditLogs = mergeListByKey(this.state.auditLogs, cloudState.auditLogs, a => a?.id || (a ? `${a.timestamp}_${a.action}` : null)).slice(0, 200);
+    if (Array.isArray(cloudState.auditLogs) && !skipMerge.has('auditLogs')) {
+      this.state.auditLogs = mergeListByKey(this.state.auditLogs, cloudState.auditLogs, a => a?.id || (a ? `${a.timestamp}_${a.action}` : null), 'auditLogs').slice(0, 200);
     }
 
     if (Array.isArray(cloudState.checkins) && !skipMerge.has('checkins')) {
       this.state.checkins = mergeListByKey(
         this.state.checkins,
         cloudState.checkins,
-        c => (c && c.userId) ? `${c.userId}_sprint_${c.sprintNumber || 1}` : null
+        c => (c && c.userId) ? `${c.userId}_sprint_${c.sprintNumber || 1}` : null,
+        'checkins'
       );
     }
 
     if (Array.isArray(cloudState.syuraMinutes) && !skipMerge.has('syuraMinutes')) {
-      this.state.syuraMinutes = mergeListByKey(this.state.syuraMinutes, cloudState.syuraMinutes);
+      this.state.syuraMinutes = mergeListByKey(this.state.syuraMinutes, cloudState.syuraMinutes, i => i?.id, 'syuraMinutes');
     }
 
     if (cloudState.settings && !skipMerge.has('settings')) {
@@ -444,10 +463,20 @@ class AppStore {
           ...(cloudState.settings.botConfig || {})
         }
       };
+      const remoteQardhResetTs = Number(cloudState._resetTimestamps?.qardh || 0);
+      if (remoteQardhResetTs > Number(prevResetTs.qardh || 0) && this._toEpochMs(this.state.settings._qardhUpdatedAt) <= remoteQardhResetTs) {
+        this.state.settings.qardhInitialTotalIdr = Number(cloudState.settings.qardhInitialTotalIdr || 0);
+        this.state.settings.qardhRepaidIdr = Number(cloudState.settings.qardhRepaidIdr || 0);
+      }
     }
 
-    if (cloudState.currentSprint) {
-      this.state.currentSprint = Math.max(this.state.currentSprint || 1, cloudState.currentSprint || 1);
+    if (cloudState.currentSprint && !skipMerge.has('currentSprint')) {
+      const remSprintResetTs = Number(cloudState._resetTimestamps?.currentSprint || 0);
+      if (remSprintResetTs > Number(prevResetTs.currentSprint || 0)) {
+        this.state.currentSprint = Number(cloudState.currentSprint) || 1;
+      } else {
+        this.state.currentSprint = Math.max(this.state.currentSprint || 1, cloudState.currentSprint || 1);
+      }
     }
 
     if (cloudState.syirkahPeriod && !skipMerge.has('syirkahPeriod')) {
@@ -459,26 +488,30 @@ class AppStore {
         this.state.syirkahPeriod = {
           ...locP,
           ...remP,
-          approvals: {
-            ...(locP.approvals || {}),
-            ...(remP.approvals || {})
-          }
+          approvals: (remP.status === 'DRAFT' && Object.keys(remP.approvals || {}).length === 0)
+            ? {}
+            : { ...(locP.approvals || {}), ...(remP.approvals || {}) }
         };
       }
     }
 
     if (cloudState.geminiChatSessions && !skipMerge.has('geminiChatSessions')) {
-      if (!this.state.geminiChatSessions) this.state.geminiChatSessions = {};
-      Object.keys(cloudState.geminiChatSessions).forEach(uid => {
-        const remList = cloudState.geminiChatSessions[uid];
-        if (Array.isArray(remList)) {
-          if (uid === currentActiveUserId && Array.isArray(this.state.geminiChatSessions[uid]) && this.state.geminiChatSessions[uid].length > 0) {
-            this.state.geminiChatSessions[uid] = mergeListByKey(this.state.geminiChatSessions[uid], remList, s => s?.id).slice(0, 30);
-          } else {
-            this.state.geminiChatSessions[uid] = remList.slice(0, 30);
+      const remAllReset = Number(cloudState._resetTimestamps?.geminiChatSessions_all || 0);
+      if (remAllReset > Number(prevResetTs.geminiChatSessions_all || 0)) {
+        this.state.geminiChatSessions = { ...cloudState.geminiChatSessions };
+      } else {
+        if (!this.state.geminiChatSessions) this.state.geminiChatSessions = {};
+        Object.keys(cloudState.geminiChatSessions).forEach(uid => {
+          const remList = cloudState.geminiChatSessions[uid];
+          if (Array.isArray(remList)) {
+            if (uid === currentActiveUserId && Array.isArray(this.state.geminiChatSessions[uid]) && this.state.geminiChatSessions[uid].length > 0 && remList.length > 0) {
+              this.state.geminiChatSessions[uid] = mergeListByKey(this.state.geminiChatSessions[uid], remList, s => s?.id).slice(0, 30);
+            } else {
+              this.state.geminiChatSessions[uid] = remList.slice(0, 30);
+            }
           }
-        }
-      });
+        });
+      }
     }
 
     if (cloudState.geminiModel && !skipMerge.has('geminiModel')) {
@@ -554,21 +587,31 @@ class AppStore {
     }, 350);
   }
 
-  async syncToCloud(explicitKeys = null) {
+  async syncToCloud(explicitKeys = null, explicitResetKeys = null) {
     const keys = explicitKeys
       ? (Array.isArray(explicitKeys) ? explicitKeys : [explicitKeys])
       : Array.from(this._dirtyKeys || []);
+    const mergedResetKeys = Array.from(new Set([
+      ...Array.from(this._pendingResetKeys || []),
+      ...(explicitResetKeys ? (Array.isArray(explicitResetKeys) ? explicitResetKeys : [explicitResetKeys]) : [])
+    ])).filter(Boolean);
 
     keys.forEach(k => this._dirtyKeys.delete(k));
+    mergedResetKeys.forEach(rk => this._pendingResetKeys.delete(rk));
 
     try {
+      const syncMeta = {
+        dirtyKeys: keys.length > 0 ? keys : ['*'],
+        actorUserId: this.state.activeUserId,
+        sentAt: Date.now()
+      };
+      if (mergedResetKeys.length > 0) {
+        syncMeta.resetKeys = mergedResetKeys;
+        syncMeta.resetTimestamps = this.state._resetTimestamps || {};
+      }
       const payload = {
         ...this.state,
-        _syncMeta: {
-          dirtyKeys: keys.length > 0 ? keys : ['*'],
-          actorUserId: this.state.activeUserId,
-          sentAt: Date.now()
-        }
+        _syncMeta: syncMeta
       };
 
       const res = await fetch('/api/sync', {
@@ -586,14 +629,157 @@ class AppStore {
       return true;
     } catch (err) {
       keys.forEach(k => this._dirtyKeys.add(k));
+      mergedResetKeys.forEach(rk => this._pendingResetKeys.add(rk));
       console.warn('Gagal sinkronisasi ke cloud:', err.message);
       return false;
     }
   }
 
+  async resetDomains(domainKeys = [], options = {}) {
+    const domains = Array.from(new Set((Array.isArray(domainKeys) ? domainKeys : [domainKeys]).filter(Boolean)));
+    if (domains.length === 0) return false;
+
+    const resetAt = Date.now();
+    if (!this.state._resetTimestamps || typeof this.state._resetTimestamps !== 'object') {
+      this.state._resetTimestamps = {};
+    }
+
+    const dirtyKeys = new Set(['auditLogs']);
+    const resetKeys = new Set();
+    const expandAll = domains.includes('all_workspace');
+    const summaryLabels = [];
+
+    const markCollectionReset = (key) => {
+      this.state[key] = [];
+      this.state._resetTimestamps[key] = resetAt;
+      dirtyKeys.add(key);
+      resetKeys.add(key);
+    };
+
+    if (expandAll || domains.includes('kas_mandiri')) {
+      markCollectionReset('cashflow');
+      if (!this.state.settings) this.state.settings = { ...INITIAL_STATE.settings };
+      this.state.settings.qardhInitialTotalIdr = 0;
+      this.state.settings.qardhRepaidIdr = 0;
+      this.state.settings._qardhUpdatedAt = resetAt;
+      this.state._resetTimestamps.qardh = resetAt;
+      dirtyKeys.add('settings');
+      resetKeys.add('qardh');
+
+      this.state.syirkahPeriod = {
+        status: 'DRAFT',
+        reviewEndsAt: null,
+        approvals: {},
+        _updatedAt: resetAt
+      };
+      this.state._resetTimestamps.syirkahPeriod = resetAt;
+      dirtyKeys.add('syirkahPeriod');
+      resetKeys.add('syirkahPeriod');
+
+      if (options.resetProjectGates && !expandAll && !domains.includes('kerja') && Array.isArray(this.state.projects)) {
+        this.state.projects = this.state.projects.map(p => ({
+          ...p,
+          paymentGateStatus: 'LOCKED_WAITING_DP',
+          dpAmountPaid: 0,
+          _updatedAt: resetAt + 1
+        }));
+        dirtyKeys.add('projects');
+      }
+      summaryLabels.push('Kas Mandiri & Keuangan');
+    }
+
+    if (expandAll || domains.includes('kerja')) {
+      ['tasks', 'projects', 'revisionTriage', 'archives'].forEach(markCollectionReset);
+      summaryLabels.push('Data Kerja (Tugas, Proyek, Revisi, Arsip)');
+    }
+
+    if (expandAll || domains.includes('ritme_syura')) {
+      ['checkins', 'syuraMinutes'].forEach(markCollectionReset);
+      this.state.currentSprint = 1;
+      this.state._resetTimestamps.currentSprint = resetAt;
+      dirtyKeys.add('currentSprint');
+      resetKeys.add('currentSprint');
+
+      Object.keys(this.state.users || {}).forEach(uid => {
+        if (this.state.users[uid]) {
+          this.state.users[uid].capacityStatus = 'AVAILABLE';
+          this.state.users[uid]._updatedAt = resetAt + 1;
+        }
+      });
+      this.state._resetTimestamps.capacity = resetAt;
+      dirtyKeys.add('users_admin');
+      resetKeys.add('capacity');
+      summaryLabels.push('Laporan Mingguan, Rapat & Jadwal Tim');
+    }
+
+    if (expandAll || domains.includes('pertumbuhan_lini')) {
+      ['crmLeads', 'academyBatches', 'affiliateContents', 'affiliateCommissions'].forEach(markCollectionReset);
+      summaryLabels.push('Calon Klien, Pelatihan & Konten Promosi');
+    }
+
+    if (expandAll || domains.includes('log_ai')) {
+      const currentUser = this.getCurrentUser();
+      const canResetShared = expandAll || ['SUPER_ADMIN', 'OPS_ADMIN'].includes(currentUser.role);
+      if (canResetShared) {
+        markCollectionReset('botLogs');
+        this.state.auditLogs = [];
+        this.state._resetTimestamps.auditLogs = resetAt;
+        resetKeys.add('auditLogs');
+      }
+      if (expandAll || (options.allUsersGemini && currentUser.role === 'SUPER_ADMIN')) {
+        this.state.geminiChatSessions = {};
+        this.state._resetTimestamps.geminiChatSessions_all = resetAt;
+        dirtyKeys.add('geminiChatSessions');
+        resetKeys.add('geminiChatSessions_all');
+      } else {
+        if (!this.state.geminiChatSessions) this.state.geminiChatSessions = {};
+        this.state.geminiChatSessions[currentUser.id] = [];
+        this.state._resetTimestamps.geminiChatSessions = resetAt;
+        dirtyKeys.add('geminiChatSessions');
+        resetKeys.add('geminiChatSessions');
+      }
+      summaryLabels.push(canResetShared ? 'Riwayat Aktivitas, Bot & Chat AI' : 'Riwayat Chat AI Pribadi');
+    }
+
+    if (expandAll) {
+      if (!this.state.settings) this.state.settings = { ...INITIAL_STATE.settings };
+      this.state.settings.academicFreezeMode = false;
+      this.state.settings.graduationThresholdIdr = INITIAL_STATE.settings.graduationThresholdIdr;
+      dirtyKeys.add('settings');
+      resetKeys.add('settings');
+
+      if (options.resetBotConfig) {
+        this.state.settings.botConfig = { ...INITIAL_STATE.settings.botConfig };
+        resetKeys.add('botConfig');
+      }
+
+      if (options.resetCredentials) {
+        const activeUid = this.state.authSession?.userId || this.state.activeUserId;
+        Object.keys(INITIAL_STATE.users).forEach(uid => {
+          const baseUser = JSON.parse(JSON.stringify(INITIAL_STATE.users[uid]));
+          baseUser._updatedAt = resetAt + 1;
+          this.state.users[uid] = baseUser;
+        });
+        if (activeUid && this.state.users[activeUid]) {
+          this.state.activeUserId = activeUid;
+          this.state.authSession = { isAuthenticated: true, userId: activeUid };
+        }
+        dirtyKeys.add('users_admin');
+        summaryLabels.push('Kata Sandi & Setelan Akun Awal');
+      }
+    }
+
+    this.logAudit(
+      'SYSTEM_DATA_RESET',
+      summaryLabels.join(', '),
+      `Reset data (${summaryLabels.join(', ')}) dijalankan oleh ${this.getCurrentUser().name} (tersimpan ke database utama).`
+    );
+
+    return this.saveState(false, Array.from(dirtyKeys), true, Array.from(resetKeys));
+  }
+
   resetState() {
-    this.state = JSON.parse(JSON.stringify(INITIAL_STATE));
-    this.saveState();
+    return this.resetDomains(['all_workspace'], { resetCredentials: false, resetBotConfig: false });
   }
 
   subscribe(listener) {
@@ -670,13 +856,15 @@ class AppStore {
   // Audit Log Recorder
   logAudit(action, entity, details) {
     const actor = this.getCurrentUser();
+    const minTs = Number(this.state._resetTimestamps?.auditLogs || 0) + 1;
     const newLog = {
       id: 'aud-' + Date.now(),
       actorName: actor.name + ' (' + (actor.roleLabel || actor.role) + ')',
       action: action,
       entity: entity,
       details: details,
-      timestamp: new Date().toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }) + ' WIB'
+      timestamp: new Date().toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }) + ' WIB',
+      _updatedAt: Math.max(Date.now(), minTs)
     };
     this.state.auditLogs.unshift(newLog);
   }
@@ -1513,6 +1701,13 @@ function renderTasksView() {
             <i data-lucide="plus" class="w-3.5 h-3.5"></i>
             <span>Buat Tugas</span>
           </button>
+
+          ${['SUPER_ADMIN', 'OPS_ADMIN'].includes(user.role) && (store.state.tasks.length > 0 || store.state.projects.length > 0) ? `
+            <button type="button" onclick="openResetDataModal(['kerja'])" class="px-2.5 py-1.5 rounded-lg border border-rose-200 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 text-rose-700 dark:text-rose-300 text-xs font-semibold flex items-center gap-1 transition" title="Reset Data Kerja (Tugas, Proyek, Triase, Arsip)">
+              <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+              <span class="hidden sm:inline">Reset Data Kerja</span>
+            </button>
+          ` : ''}
 
         </div>
       </div>
@@ -2836,10 +3031,18 @@ function renderProjectsView() {
             Proyek B2B wajib DP 50% terverifikasi CFO (Novita) / COO (Hilwa) sebelum tugas eksekusi dapat dikerjakan. Prinsip <em>Maker-Checker</em> melarang pembuat proyek memverifikasi DP sendiri.
           </p>
         </div>
-        <button onclick="openCreateProjectModal()" class="bg-brand-emerald hover:bg-brand-hover text-white text-xs font-semibold px-3.5 py-2 rounded-lg flex items-center gap-1.5 transition flex-shrink-0">
-          <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-          <span>Tambah Proyek Baru</span>
-        </button>
+        <div class="flex items-center gap-2 flex-shrink-0 flex-wrap">
+          ${['SUPER_ADMIN', 'OPS_ADMIN'].includes(user.role) && (store.state.projects.length > 0 || store.state.tasks.length > 0) ? `
+            <button type="button" onclick="openResetDataModal(['kerja'])" class="border border-rose-200 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 text-rose-700 dark:text-rose-300 text-xs font-semibold px-3 py-2 rounded-lg flex items-center gap-1.5 transition" title="Reset Data Kerja (Proyek, Tugas, Revisi, Arsip)">
+              <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+              <span>Reset Data Kerja</span>
+            </button>
+          ` : ''}
+          <button onclick="openCreateProjectModal()" class="bg-brand-emerald hover:bg-brand-hover text-white text-xs font-semibold px-3.5 py-2 rounded-lg flex items-center gap-1.5 transition flex-shrink-0">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+            <span>Tambah Proyek Baru</span>
+          </button>
+        </div>
       </div>
 
       ${isCfoExamMode ? `
@@ -3927,10 +4130,16 @@ function renderFinanceView() {
               </div>
             </div>
             ${canManageFinance ? `
-              <button onclick="openRecordCashflowModal()" class="bg-brand-emerald hover:bg-brand-hover text-white text-xs font-semibold px-3.5 py-2 rounded-lg flex items-center gap-1.5 transition flex-shrink-0">
-                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-                <span>+ Catat Transaksi Kas</span>
-              </button>
+              <div class="flex items-center gap-2 flex-shrink-0 flex-wrap">
+                <button type="button" onclick="openResetDataModal(['kas_mandiri'])" class="border border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 text-rose-700 dark:text-rose-300 text-xs font-semibold px-3 py-2 rounded-lg flex items-center gap-1.5 transition" title="Reset seluruh transaksi Kas Mandiri, Qardh & periode Syirkah">
+                  <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                  <span>Reset Kas Mandiri</span>
+                </button>
+                <button onclick="openRecordCashflowModal()" class="bg-brand-emerald hover:bg-brand-hover text-white text-xs font-semibold px-3.5 py-2 rounded-lg flex items-center gap-1.5 transition flex-shrink-0">
+                  <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                  <span>+ Catat Transaksi Kas</span>
+                </button>
+              </div>
             ` : ''}
           </div>
 
@@ -4305,8 +4514,10 @@ function submitNewCashflow() {
   store.state.cashflow.unshift(newEntry);
   if (type === 'QARDH_IN') {
     store.state.settings.qardhInitialTotalIdr = Number(store.state.settings.qardhInitialTotalIdr || 0) + amount;
+    store.state.settings._qardhUpdatedAt = Date.now();
   } else if (type === 'QARDH_REPAY') {
     store.state.settings.qardhRepaidIdr = Number(store.state.settings.qardhRepaidIdr || 0) + amount;
+    store.state.settings._qardhUpdatedAt = Date.now();
   }
   store.logAudit('CASHFLOW_ADDED', `${type}: Rp${amount.toLocaleString('id-ID')}`, desc);
   store.saveState(false, ['cashflow', 'settings', 'auditLogs'], true);
@@ -5198,7 +5409,8 @@ async function sendTestBotMessage() {
       time: new Date().toLocaleTimeString('id-ID') + ' WIB',
       channel: 'KaryaKita Local Fallback',
       type: 'Pesan Uji Coba Bot Antarmuka',
-      status: 'Disimpan Lokal (Offline)'
+      status: 'Disimpan Lokal (Offline)',
+      _updatedAt: Date.now()
     });
     store.logAudit('BOT_TEST_SENT', 'Bot Notification', 'Uji coba pengiriman pesan dicatat.');
     store.saveState(false, ['botLogs', 'auditLogs'], true);
@@ -5431,9 +5643,412 @@ function exportMkutPdfReport() {
 // ------------------------------------------------------------------------------
 // VIEW 12: PENGATURAN & AUDIT LOG / SYSTEM (Tahap 3)
 // ------------------------------------------------------------------------------
-let systemActiveTab = 'users'; // 'users' | 'calendar' | 'audit' | 'sync'
+let systemActiveTab = 'users'; // 'users' | 'calendar' | 'audit' | 'sync' | 'reset'
+
+function getStudioResetCatalog(user = store.getCurrentUser()) {
+  const role = user?.role || 'UNIT_LEAD';
+  const uid = user?.id || store.state.activeUserId;
+  const cashCount = (store.state.cashflow || []).length;
+  const cashBalance = store.calculateCashBalance();
+  const formatRp = (num) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(num);
+  const workCount = (store.state.tasks || []).length + (store.state.projects || []).length + (store.state.revisionTriage || []).length + (store.state.archives || []).length;
+  const rhythmCount = (store.state.checkins || []).length + (store.state.syuraMinutes || []).length;
+  const growthCount = (store.state.crmLeads || []).length + (store.state.academyBatches || []).length + (store.state.affiliateContents || []).length + (store.state.affiliateCommissions || []).length;
+  const myChatCount = Array.isArray(store.state.geminiChatSessions?.[uid]) ? store.state.geminiChatSessions[uid].length : 0;
+  const totalChatCount = Object.values(store.state.geminiChatSessions || {}).reduce((acc, arr) => acc + (Array.isArray(arr) ? arr.length : 0), 0);
+  const isSharedLogAdmin = ['SUPER_ADMIN', 'OPS_ADMIN'].includes(role);
+  const logAiCount = isSharedLogAdmin
+    ? (store.state.botLogs || []).length + (store.state.auditLogs || []).length + totalChatCount
+    : myChatCount;
+
+  const canFinance = ['SUPER_ADMIN', 'FINANCE_ADMIN'].includes(role);
+  const canOps = ['SUPER_ADMIN', 'OPS_ADMIN'].includes(role);
+  const canGrowth = ['SUPER_ADMIN', 'OPS_ADMIN', 'FINANCE_ADMIN'].includes(role);
+  const canAll = role === 'SUPER_ADMIN';
+
+  return [
+    {
+      key: 'kas_mandiri',
+      title: 'Data Kas Mandiri & Keuangan',
+      subtitle: 'Catatan uang masuk/keluar, utang modal & bagi hasil',
+      icon: 'wallet',
+      iconBg: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300',
+      borderClass: 'border-emerald-200 dark:border-emerald-800',
+      btnClass: 'bg-rose-600 hover:bg-rose-700 text-white',
+      allowed: canFinance,
+      roleHint: 'Khusus Ketua / Keuangan',
+      countLabel: `${cashCount} catatan (${formatRp(cashBalance)})`,
+      itemCount: cashCount,
+      details: [
+        `Kosongkan ${cashCount} catatan uang masuk, pengeluaran, modal & zakat`,
+        `Kembalikan catatan pinjaman modal awal ke Rp0 (saat ini: ${formatRp(store.state.settings?.qardhInitialTotalIdr || 0)})`,
+        `Kembalikan status pembagian hasil ke awal (${Object.keys(store.state.syirkahPeriod?.approvals || {}).length} persetujuan dihapus)`
+      ]
+    },
+    {
+      key: 'kerja',
+      title: 'Data Kerja (Tugas & Proyek)',
+      subtitle: 'Daftar tugas, proyek klien, revisi & arsip file',
+      icon: 'briefcase',
+      iconBg: 'bg-sky-100 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300',
+      borderClass: 'border-sky-200 dark:border-sky-800',
+      btnClass: 'bg-rose-600 hover:bg-rose-700 text-white',
+      allowed: canOps,
+      roleHint: 'Khusus Ketua / Operasional',
+      countLabel: `${workCount} data kerja`,
+      itemCount: workCount,
+      details: [
+        `Kosongkan ${(store.state.tasks || []).length} daftar tugas tim & progres pengerjaannya`,
+        `Kosongkan ${(store.state.projects || []).length} data proyek klien beserta halaman progres klien`,
+        `Kosongkan ${(store.state.revisionTriage || []).length} permintaan revisi klien & ${(store.state.archives || []).length} arsip dokumen`
+      ]
+    },
+    {
+      key: 'ritme_syura',
+      title: 'Data Laporan Mingguan, Rapat & Jadwal Tim',
+      subtitle: 'Laporan mingguan, catatan rapat & status kesibukan tim',
+      icon: 'clock',
+      iconBg: 'bg-teal-100 text-teal-700 dark:bg-teal-950/60 dark:text-teal-300',
+      borderClass: 'border-teal-200 dark:border-teal-800',
+      btnClass: 'bg-rose-600 hover:bg-rose-700 text-white',
+      allowed: canOps,
+      roleHint: 'Khusus Ketua / Operasional',
+      countLabel: `${rhythmCount} catatan (Pekan ${store.state.currentSprint || 1})`,
+      itemCount: rhythmCount,
+      details: [
+        `Kosongkan ${(store.state.checkins || []).length} laporan mingguan anggota tim`,
+        `Kosongkan ${(store.state.syuraMinutes || []).length} catatan hasil rapat mingguan`,
+        `Kembalikan hitungan pekan ke Pekan 1 & status seluruh tim menjadi "Siap / Tersedia"`
+      ]
+    },
+    {
+      key: 'pertumbuhan_lini',
+      title: 'Data Calon Klien, Pelatihan & Konten Promosi',
+      subtitle: 'Daftar prospek klien, kelas pelatihan & catatan komisi',
+      icon: 'kanban',
+      iconBg: 'bg-violet-100 text-violet-700 dark:bg-violet-950/60 dark:text-violet-300',
+      borderClass: 'border-violet-200 dark:border-violet-800',
+      btnClass: 'bg-rose-600 hover:bg-rose-700 text-white',
+      allowed: canGrowth,
+      roleHint: 'Khusus Pimpinan / Keuangan',
+      countLabel: `${growthCount} data`,
+      itemCount: growthCount,
+      details: [
+        `Kosongkan ${(store.state.crmLeads || []).length} daftar calon klien / prospek`,
+        `Kosongkan ${(store.state.academyBatches || []).length} jadwal kelas & daftar peserta pelatihan`,
+        `Kosongkan ${(store.state.affiliateContents || []).length} rencana konten media & ${(store.state.affiliateCommissions || []).length} catatan komisi`
+      ]
+    },
+    {
+      key: 'log_ai',
+      title: isSharedLogAdmin ? 'Riwayat Aktivitas, Notifikasi & Chat AI' : 'Riwayat Chat AI Saya',
+      subtitle: isSharedLogAdmin ? 'Catatan pesan bot, riwayat aktivitas & percakapan AI' : 'Daftar percakapan Asisten AI milik akun Anda',
+      icon: 'terminal',
+      iconBg: 'bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300',
+      borderClass: 'border-amber-200 dark:border-amber-800',
+      btnClass: 'bg-rose-600 hover:bg-rose-700 text-white',
+      allowed: true,
+      roleHint: isSharedLogAdmin ? 'Ketua / Operasional (+ Chat Pribadi)' : 'Chat AI Pribadi',
+      countLabel: `${logAiCount} catatan`,
+      itemCount: logAiCount,
+      details: isSharedLogAdmin ? [
+        `Kosongkan ${(store.state.botLogs || []).length} catatan pengiriman pesan bot Telegram/WA`,
+        `Bersihkan ${(store.state.auditLogs || []).length} riwayat aktivitas lama (menyisakan catatan reset baru)`,
+        `Hapus riwayat percakapan Asisten AI (${myChatCount} obrolan Anda / ${totalChatCount} total tim)`
+      ] : [
+        `Hapus ${myChatCount} riwayat obrolan Asisten AI pada akun Anda (${user.name})`,
+        `Riwayat aktivitas tim lainnya tetap aman tersimpan`
+      ]
+    },
+    {
+      key: 'all_workspace',
+      title: 'Reset Semua Data Sekaligus',
+      subtitle: 'Kosongkan seluruh data kerja, kas, dan catatan dari awal',
+      icon: 'rotate-ccw',
+      iconBg: 'bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300',
+      borderClass: 'border-rose-300 dark:border-rose-800 bg-rose-50/40 dark:bg-rose-950/20',
+      btnClass: 'bg-red-700 hover:bg-red-800 text-white',
+      allowed: canAll,
+      roleHint: 'Khusus Ketua / Admin Utama',
+      countLabel: `${cashCount + workCount + rhythmCount + growthCount} total data`,
+      itemCount: cashCount + workCount + rhythmCount + growthCount,
+      details: [
+        `Mengosongkan data Kas Mandiri, Tugas & Proyek, Laporan & Rapat, Calon Klien, Pelatihan, Konten, serta Riwayat & Chat AI`,
+        `Akun, foto profil, dan kata sandi ke-7 anggota tim TETAP AMAN dan tidak terhapus`,
+        `Perubahan langsung tersimpan ke database utama untuk semua perangkat`
+      ]
+    }
+  ];
+}
+
+function renderSystemResetTab(user = store.getCurrentUser()) {
+  const catalog = getStudioResetCatalog(user);
+  const selectableDomains = catalog.filter(d => d.allowed && d.key !== 'all_workspace');
+
+  return `
+    <div class="card-surface p-5 space-y-5 text-xs">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-brand-border pb-3">
+        <div>
+          <h3 class="font-heading font-bold text-sm text-gray-900 flex items-center gap-2">
+            <i data-lucide="rotate-ccw" class="w-4 h-4 text-rose-600"></i>
+            <span>Reset & Kosongkan Data Aplikasi</span>
+          </h3>
+          <p class="text-gray-500 mt-0.5">
+            Pilih bagian data yang ingin dikosongkan atau dikembalikan ke kondisi awal. Perubahan langsung tersimpan ke database utama tim sehingga data lama tidak akan muncul kembali di perangkat lain.
+          </p>
+        </div>
+        <span class="text-[10px] font-semibold px-2.5 py-1 rounded-full bg-rose-50 text-rose-800 border border-rose-200 dark:bg-rose-950/60 dark:text-rose-200 dark:border-rose-800 whitespace-nowrap">
+          Wajib Konfirmasi & Tercatat
+        </span>
+      </div>
+
+      ${selectableDomains.length > 0 ? `
+        <div class="p-3.5 rounded-xl bg-gray-50 dark:bg-[#192722] border border-brand-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5">
+            <i data-lucide="layers" class="w-4 h-4 text-brand-emerald flex-shrink-0"></i>
+            <div>
+              <strong class="text-gray-900 dark:text-white block">Pilih Beberapa Bagian Sekaligus</strong>
+              <span id="reset-multi-summary" class="text-[11px] text-gray-500">Centang satu atau beberapa kotak di bawah untuk mereset lebih dari satu bagian sekaligus.</span>
+            </div>
+          </div>
+          <button type="button" id="btn-reset-selected-domains" onclick="openSelectedDomainsResetModal()" disabled class="px-3.5 py-2 rounded-lg bg-rose-600 disabled:bg-gray-300 dark:disabled:bg-gray-700 disabled:text-gray-500 hover:bg-rose-700 text-white font-semibold flex items-center gap-1.5 transition flex-shrink-0">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            <span>Reset yang Dipilih</span>
+          </button>
+        </div>
+      ` : ''}
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        ${catalog.map(dom => `
+          <div class="p-4 rounded-xl border ${dom.borderClass} bg-white dark:bg-[#121C18] flex flex-col justify-between gap-3 shadow-xs">
+            <div class="space-y-2.5">
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex items-start gap-2.5">
+                  <div class="w-9 h-9 rounded-lg ${dom.iconBg} flex items-center justify-center flex-shrink-0">
+                    <i data-lucide="${dom.icon}" class="w-4 h-4"></i>
+                  </div>
+                  <div>
+                    <h4 class="font-heading font-bold text-xs sm:text-sm text-gray-900 dark:text-white">${dom.title}</h4>
+                    <p class="text-[11px] text-gray-500">${dom.subtitle}</p>
+                  </div>
+                </div>
+                ${dom.allowed && dom.key !== 'all_workspace' ? `
+                  <label class="inline-flex items-center gap-1.5 cursor-pointer select-none px-2 py-1 rounded bg-gray-50 dark:bg-[#192722] border border-gray-200 dark:border-gray-700 text-[10px] font-semibold text-gray-600 dark:text-gray-300">
+                    <input type="checkbox" name="reset-domain-check" value="${dom.key}" onchange="updateResetSelectionBar()" class="rounded border-gray-300 text-rose-600 focus:ring-rose-500">
+                    <span>Pilih</span>
+                  </label>
+                ` : `
+                  <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full ${dom.allowed ? 'bg-rose-100 text-rose-800 dark:bg-rose-950/70 dark:text-rose-200' : 'bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400'} whitespace-nowrap">
+                    ${dom.roleHint}
+                  </span>
+                `}
+              </div>
+
+              <ul class="space-y-1 text-[11px] text-gray-600 dark:text-gray-300 pl-1">
+                ${dom.details.map(line => `
+                  <li class="flex items-start gap-1.5">
+                    <span class="text-rose-500 mt-0.5">•</span>
+                    <span>${line}</span>
+                  </li>
+                `).join('')}
+              </ul>
+            </div>
+
+            <div class="pt-3 border-t border-gray-100 dark:border-gray-800 flex items-center justify-between gap-2">
+              <span class="text-[11px] font-mono font-semibold text-gray-600 dark:text-gray-300">
+                Saat ini: ${dom.countLabel}
+              </span>
+              ${dom.allowed ? `
+                <button type="button" onclick="openResetDataModal(['${dom.key}'])" class="px-3 py-1.5 rounded-lg ${dom.btnClass} text-[11px] font-semibold flex items-center gap-1.5 transition shadow-xs">
+                  <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                  <span>Reset Bagian Ini</span>
+                </button>
+              ` : `
+                <span class="inline-flex items-center gap-1 text-[11px] text-gray-400 font-semibold">
+                  <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+                  <span>${dom.roleHint}</span>
+                </span>
+              `}
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `;
+}
+
+function updateResetSelectionBar() {
+  const checked = Array.from(document.querySelectorAll('input[name="reset-domain-check"]:checked')).map(el => el.value);
+  const summaryEl = document.getElementById('reset-multi-summary');
+  const btn = document.getElementById('btn-reset-selected-domains');
+  if (summaryEl) {
+    if (checked.length === 0) {
+      summaryEl.textContent = 'Centang satu atau beberapa kotak di bawah untuk mereset lebih dari satu bagian sekaligus.';
+    } else {
+      const catalog = getStudioResetCatalog();
+      const labels = checked.map(k => catalog.find(c => c.key === k)?.title || k);
+      summaryEl.textContent = `${checked.length} bagian dipilih: ${labels.join(' + ')}`;
+    }
+  }
+  if (btn) {
+    btn.disabled = checked.length === 0;
+  }
+}
+
+function openSelectedDomainsResetModal() {
+  const checked = Array.from(document.querySelectorAll('input[name="reset-domain-check"]:checked')).map(el => el.value);
+  if (checked.length === 0) {
+    showToast('Pilih minimal satu bagian data terlebih dahulu!', 'warning');
+    return;
+  }
+  openResetDataModal(checked);
+}
+
+let pendingResetDomainKeys = [];
+
+function openResetDataModal(domainKeys = ['kas_mandiri']) {
+  const user = store.getCurrentUser();
+  const catalog = getStudioResetCatalog(user);
+  const keys = Array.from(new Set((Array.isArray(domainKeys) ? domainKeys : [domainKeys]).filter(Boolean)));
+  const selectedItems = keys.map(k => catalog.find(c => c.key === k)).filter(Boolean);
+
+  if (selectedItems.length === 0) return;
+
+  const denied = selectedItems.filter(item => !item.allowed);
+  if (denied.length > 0) {
+    showToast(`Akses ditolak: bagian "${denied[0].title}" hanya bisa direset oleh ${denied[0].roleHint}.`, 'error');
+    return;
+  }
+
+  pendingResetDomainKeys = selectedItems.map(i => i.key);
+  const hasKas = pendingResetDomainKeys.includes('kas_mandiri') && !pendingResetDomainKeys.includes('all_workspace') && !pendingResetDomainKeys.includes('kerja');
+  const hasAll = pendingResetDomainKeys.includes('all_workspace');
+  const hasLogAi = pendingResetDomainKeys.includes('log_ai') && !hasAll && user.role === 'SUPER_ADMIN';
+
+  const modalHtml = `
+    <div class="p-5 sm:p-6 space-y-4 max-w-lg mx-auto text-xs">
+      <div class="flex items-center justify-between border-b border-brand-border pb-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-lg bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 flex items-center justify-center">
+            <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="font-heading font-bold text-sm text-gray-900 dark:text-white">Konfirmasi Reset Data</h3>
+            <p class="text-[11px] text-gray-500">Data yang dihapus juga dikosongkan dari database utama tim</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeModal()" class="text-gray-400 hover:text-gray-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <div class="space-y-2 max-h-56 overflow-y-auto pr-1">
+        ${selectedItems.map(item => `
+          <div class="p-3 rounded-lg bg-rose-50/70 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900 space-y-1">
+            <div class="flex items-center justify-between gap-2">
+              <strong class="text-rose-950 dark:text-rose-200">${item.title}</strong>
+              <span class="text-[10px] font-mono bg-white dark:bg-[#192722] px-2 py-0.5 rounded border border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-300">${item.countLabel}</span>
+            </div>
+            <ul class="text-[11px] text-rose-900/80 dark:text-rose-200/80 space-y-0.5">
+              ${item.details.map(d => `<li>• ${d}</li>`).join('')}
+            </ul>
+          </div>
+        `).join('')}
+      </div>
+
+      ${(hasKas && (store.state.projects || []).length > 0) || hasLogAi || hasAll ? `
+        <div class="p-3 rounded-lg bg-gray-50 dark:bg-[#192722] border border-gray-200 dark:border-gray-700 space-y-2">
+          <span class="font-bold text-gray-700 dark:text-gray-200 block text-[11px]">Opsi Tambahan:</span>
+          ${hasKas && (store.state.projects || []).length > 0 ? `
+            <label class="flex items-start gap-2 cursor-pointer text-[11px] text-gray-700 dark:text-gray-300">
+              <input type="checkbox" id="reset-opt-project-gates" class="mt-0.5 rounded border-gray-300 text-rose-600">
+              <span>Kembalikan juga status pembayaran proyek aktif (${store.state.projects.length} proyek) ke status awal "Menunggu DP" (Rp0 terbayar).</span>
+            </label>
+          ` : ''}
+          ${hasLogAi ? `
+            <label class="flex items-start gap-2 cursor-pointer text-[11px] text-gray-700 dark:text-gray-300">
+              <input type="checkbox" id="reset-opt-all-gemini" class="mt-0.5 rounded border-gray-300 text-rose-600">
+              <span>Hapus juga riwayat chat Asisten AI milik semua anggota tim lain (bukan hanya milik Anda).</span>
+            </label>
+          ` : ''}
+          ${hasAll ? `
+            <label class="flex items-start gap-2 cursor-pointer text-[11px] text-gray-700 dark:text-gray-300">
+              <input type="checkbox" id="reset-opt-bot-config" class="mt-0.5 rounded border-gray-300 text-rose-600">
+              <span>Kosongkan juga pengaturan Webhook & ID Grup Telegram Bot.</span>
+            </label>
+            <label class="flex items-start gap-2 cursor-pointer text-[11px] text-rose-700 dark:text-rose-300 font-semibold">
+              <input type="checkbox" id="reset-opt-credentials" class="mt-0.5 rounded border-gray-300 text-rose-600">
+              <span>Kembalikan kata sandi & panduan awal semua anggota tim ke setelan bawaan awal.</span>
+            </label>
+          ` : ''}
+        </div>
+      ` : ''}
+
+      <form id="form-confirm-reset-data" onsubmit="confirmExecuteStudioReset(event)" class="space-y-3">
+        <div>
+          <label class="block font-semibold text-gray-700 dark:text-gray-200 mb-1">
+            Ketik <code class="px-1.5 py-0.5 bg-rose-100 text-rose-800 rounded font-bold">RESET</code> untuk melanjutkan *
+          </label>
+          <input type="text" id="reset-confirm-input" autocomplete="off" placeholder="Ketik RESET di sini..." class="w-full p-2.5 border border-gray-300 dark:border-gray-700 rounded-lg dark:bg-[#192722] dark:text-white font-mono uppercase focus:outline-none focus:ring-2 focus:ring-rose-500">
+        </div>
+
+        <div class="pt-3 border-t border-brand-border flex items-center justify-end gap-2">
+          <button type="button" onclick="closeModal()" class="px-3.5 py-1.5 rounded-lg border border-gray-300 dark:border-gray-700 text-gray-700 dark:text-gray-300 font-semibold hover:bg-gray-50">
+            Batal
+          </button>
+          <button type="submit" id="btn-confirm-execute-reset" class="px-4 py-1.5 rounded-lg bg-red-700 hover:bg-red-800 text-white font-semibold flex items-center gap-1.5 shadow-sm transition">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            <span>Ya, Reset Sekarang</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  `;
+  openModal(modalHtml);
+  setTimeout(() => {
+    const inp = document.getElementById('reset-confirm-input');
+    if (inp) inp.focus();
+  }, 50);
+}
+
+async function confirmExecuteStudioReset(event) {
+  event.preventDefault();
+  const confirmVal = (document.getElementById('reset-confirm-input')?.value || '').trim().toUpperCase();
+  if (confirmVal !== 'RESET') {
+    showToast('Ketik kata RESET dengan benar untuk melanjutkan!', 'error');
+    return;
+  }
+
+  const keys = pendingResetDomainKeys.length > 0 ? [...pendingResetDomainKeys] : [];
+  if (keys.length === 0) return;
+
+  const options = {
+    resetProjectGates: !!document.getElementById('reset-opt-project-gates')?.checked,
+    allUsersGemini: !!document.getElementById('reset-opt-all-gemini')?.checked,
+    resetBotConfig: !!document.getElementById('reset-opt-bot-config')?.checked,
+    resetCredentials: !!document.getElementById('reset-opt-credentials')?.checked
+  };
+
+  const btn = document.getElementById('btn-confirm-execute-reset');
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = '<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i><span>Memproses Reset...</span>';
+    if (window.lucide) lucide.createIcons();
+  }
+
+  const synced = await store.resetDomains(keys, options);
+  pendingResetDomainKeys = [];
+  closeModal();
+  if (typeof updateTopBanners === 'function') updateTopBanners();
+  renderActiveView();
+
+  if (synced) {
+    showToast('Selesai! Data yang dipilih berhasil direset di perangkat ini dan database utama.');
+  } else {
+    showToast('Data di perangkat ini berhasil direset, namun sinkronisasi ke server sedang tertunda.', 'warning');
+  }
+}
 
 function renderSystemView() {
+  const currentUser = store.getCurrentUser();
   return `
     <div class="space-y-6">
       
@@ -5450,6 +6065,10 @@ function renderSystemView() {
         </button>
         <button id="tab-sys-sync" class="py-2.5 border-b-2 whitespace-nowrap ${systemActiveTab === 'sync' ? 'border-brand-emerald text-brand-emerald font-bold' : 'border-transparent text-gray-500'}">
           Sinkronisasi Antar-Perangkat (HP & Laptop)
+        </button>
+        <button id="tab-sys-reset" class="py-2.5 border-b-2 whitespace-nowrap flex items-center gap-1 ${systemActiveTab === 'reset' ? 'border-rose-600 text-rose-700 font-bold' : 'border-transparent text-gray-500 hover:text-rose-600'}">
+          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+          <span>Reset Data</span>
         </button>
       </div>
 
@@ -5621,7 +6240,23 @@ function renderSystemView() {
               </button>
             </div>
           </div>
+
+          <div class="p-4 bg-rose-50/60 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h4 class="font-bold text-rose-950 dark:text-rose-200 flex items-center gap-1.5">
+                <i data-lucide="rotate-ccw" class="w-4 h-4 text-rose-600"></i>
+                <span>Ingin Mengosongkan Data Uji Coba atau Mengulang dari Awal?</span>
+              </h4>
+              <p class="text-rose-900/80 dark:text-rose-200/80 text-[11px] mt-0.5">Buka menu Reset Data untuk mengosongkan Kas Mandiri, Data Kerja (Tugas & Proyek), Laporan, atau seluruh data aplikasi secara aman.</p>
+            </div>
+            <button type="button" onclick="systemActiveTab = 'reset'; renderActiveView();" class="px-3.5 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-lg font-semibold flex items-center gap-1.5 flex-shrink-0 shadow-xs transition">
+              <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+              <span>Buka Menu Reset Data</span>
+            </button>
+          </div>
         </div>
+      ` : systemActiveTab === 'reset' ? `
+        ${renderSystemResetTab(currentUser)}
       ` : `
         <!-- TAB 3: AUDIT LOG -->
         <div class="card-surface p-5 space-y-3">
@@ -5672,11 +6307,13 @@ function initSystemEvents() {
   const tabCalendar = document.getElementById('tab-sys-calendar');
   const tabAudit = document.getElementById('tab-sys-audit');
   const tabSync = document.getElementById('tab-sys-sync');
+  const tabReset = document.getElementById('tab-sys-reset');
 
   if (tabUsers) tabUsers.addEventListener('click', () => { systemActiveTab = 'users'; renderActiveView(); });
   if (tabCalendar) tabCalendar.addEventListener('click', () => { systemActiveTab = 'calendar'; renderActiveView(); });
   if (tabAudit) tabAudit.addEventListener('click', () => { systemActiveTab = 'audit'; renderActiveView(); });
   if (tabSync) tabSync.addEventListener('click', () => { systemActiveTab = 'sync'; renderActiveView(); });
+  if (tabReset) tabReset.addEventListener('click', () => { systemActiveTab = 'reset'; renderActiveView(); });
 
   const btnFreeze = document.getElementById('btn-toggle-freeze-sys');
   if (btnFreeze) {
@@ -9294,12 +9931,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const btnReset = document.getElementById('btn-reset-data');
   if (btnReset) {
     btnReset.addEventListener('click', () => {
-      if (confirm('Kosongkan dan atur ulang data ke kondisi awal bersih?')) {
-        store.resetState();
-        updateTopBanners();
-        showToast('Data berhasil dikembalikan ke kondisi awal!');
-        renderActiveView();
-      }
+      openResetDataModal(['all_workspace']);
     });
   }
 

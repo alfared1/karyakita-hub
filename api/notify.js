@@ -155,7 +155,8 @@ module.exports = async function handler(req, res) {
       time: new Date().toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta' }) + ' WIB',
       channel,
       type,
-      status: statusText
+      status: statusText,
+      _updatedAt: Date.now()
     };
 
     state.botLogs = [newLog, ...(state.botLogs || [])].slice(0, 50);

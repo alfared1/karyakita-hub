@@ -246,7 +246,8 @@ module.exports = async function handler(req, res) {
       action: auditAction,
       entity: `Project: ${project ? project.title : orderCode}`,
       details: auditNote,
-      timestamp: new Date().toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }) + ' WIB'
+      timestamp: new Date().toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }) + ' WIB',
+      _updatedAt: now
     });
 
     if (state.auditLogs.length > 300) {

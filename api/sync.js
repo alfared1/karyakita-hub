@@ -9,6 +9,13 @@ function toEpochMs(val) {
   return Number.isNaN(parsed) ? 0 : parsed;
 }
 
+function filterByResetTs(list, resetTs) {
+  if (!Array.isArray(list)) return [];
+  const cutoff = Number(resetTs || 0);
+  if (cutoff <= 0) return list;
+  return list.filter(item => toEpochMs(item?._updatedAt) > cutoff);
+}
+
 /**
  * Timestamp-aware array merger:
  * - Preserves items from DB & incoming without resurrecting stale overwrites when _updatedAt differs.
@@ -125,6 +132,8 @@ module.exports = async function handler(req, res) {
       const dirtySet = syncMeta && Array.isArray(syncMeta.dirtyKeys) && syncMeta.dirtyKeys.length > 0
         ? new Set(syncMeta.dirtyKeys)
         : null;
+      const resetKeys = Array.isArray(syncMeta?.resetKeys) ? syncMeta.resetKeys : [];
+      const resetKeySet = new Set(resetKeys);
       const actorUserId = syncMeta?.actorUserId || null;
       const shouldProcessKey = (key) => !dirtySet || dirtySet.has('*') || dirtySet.has(key);
 
@@ -138,6 +147,22 @@ module.exports = async function handler(req, res) {
       if (existingRows && existingRows.length > 0 && existingRows[0].state) {
         const db = existingRows[0].state;
         finalState = { ...db };
+
+        const dbResetTs = (db._resetTimestamps && typeof db._resetTimestamps === 'object') ? db._resetTimestamps : {};
+        const inResetTs = (syncMeta?.resetTimestamps && typeof syncMeta.resetTimestamps === 'object')
+          ? syncMeta.resetTimestamps
+          : ((incoming._resetTimestamps && typeof incoming._resetTimestamps === 'object') ? incoming._resetTimestamps : {});
+        const mergedResetTs = { ...dbResetTs };
+        Object.keys(inResetTs).forEach(k => {
+          mergedResetTs[k] = Math.max(Number(dbResetTs[k] || 0), Number(inResetTs[k] || 0));
+        });
+        const fallbackTs = Number(syncMeta?.sentAt) || Date.now();
+        resetKeySet.forEach(k => {
+          if (!mergedResetTs[k]) {
+            mergedResetTs[k] = Number(inResetTs[k]) || fallbackTs;
+          }
+        });
+        finalState._resetTimestamps = mergedResetTs;
 
         // Preserve static units catalog cleanly
         if (incoming.units && !db.units) {
@@ -181,73 +206,68 @@ module.exports = async function handler(req, res) {
           finalState.users = incoming.users;
         }
 
-        // 2. Collection merges (only mutate collections marked dirty, or merge all on full sync)
-        if (shouldProcessKey('checkins')) {
-          finalState.checkins = mergeListByKey(
-            db.checkins,
-            incoming.checkins,
-            c => (c && c.userId) ? `${c.userId}_sprint_${c.sprintNumber || 1}` : null
-          );
+        if (resetKeySet.has('capacity') && finalState.users) {
+          const capTs = Number(mergedResetTs.capacity || fallbackTs);
+          Object.keys(finalState.users).forEach(uid => {
+            if (finalState.users[uid]) {
+              finalState.users[uid] = {
+                ...finalState.users[uid],
+                capacityStatus: 'AVAILABLE',
+                _updatedAt: Math.max(toEpochMs(finalState.users[uid]._updatedAt), capTs)
+              };
+            }
+          });
         }
 
-        if (shouldProcessKey('syuraMinutes')) {
-          finalState.syuraMinutes = mergeListByKey(db.syuraMinutes, incoming.syuraMinutes);
-        }
+        // 2. Collection merges (supports explicit domain resets & post-reset timestamp fencing)
+        const syncCollection = (key, keyFn = (item) => item?.id, maxItems = null) => {
+          if (resetKeySet.has(key)) {
+            const nextList = Array.isArray(incoming[key]) ? incoming[key] : [];
+            finalState[key] = maxItems ? nextList.slice(0, maxItems) : nextList;
+            return;
+          }
+          if (shouldProcessKey(key)) {
+            const cutoff = Number(mergedResetTs[key] || 0);
+            const cleanDb = filterByResetTs(db[key], cutoff);
+            const cleanIncoming = filterByResetTs(incoming[key], cutoff);
+            finalState[key] = mergeListByKey(cleanDb, cleanIncoming, keyFn, maxItems);
+          }
+        };
 
-        if (shouldProcessKey('tasks')) {
-          finalState.tasks = mergeListByKey(db.tasks, incoming.tasks);
-        }
-
-        if (shouldProcessKey('projects')) {
-          finalState.projects = mergeListByKey(db.projects, incoming.projects);
-        }
-
-        if (shouldProcessKey('crmLeads')) {
-          finalState.crmLeads = mergeListByKey(db.crmLeads, incoming.crmLeads);
-        }
-
-        if (shouldProcessKey('cashflow')) {
-          finalState.cashflow = mergeListByKey(db.cashflow, incoming.cashflow);
-        }
-
-        if (shouldProcessKey('academyBatches')) {
-          finalState.academyBatches = mergeListByKey(db.academyBatches, incoming.academyBatches);
-        }
-
-        if (shouldProcessKey('affiliateContents')) {
-          finalState.affiliateContents = mergeListByKey(db.affiliateContents, incoming.affiliateContents);
-        }
-
-        if (shouldProcessKey('affiliateCommissions')) {
-          finalState.affiliateCommissions = mergeListByKey(db.affiliateCommissions, incoming.affiliateCommissions);
-        }
-
-        if (shouldProcessKey('revisionTriage')) {
-          finalState.revisionTriage = mergeListByKey(db.revisionTriage, incoming.revisionTriage);
-        }
-
-        if (shouldProcessKey('archives')) {
-          finalState.archives = mergeListByKey(db.archives, incoming.archives);
-        }
-
-        if (shouldProcessKey('botLogs')) {
-          finalState.botLogs = mergeListByKey(
-            db.botLogs,
-            incoming.botLogs,
-            b => b?.id || (b ? `${b.time}_${b.type}` : null),
-            50
-          );
-        }
-
-        // Always merge auditLogs (every domain mutation appends an audit record)
-        finalState.auditLogs = mergeListByKey(
-          db.auditLogs,
-          incoming.auditLogs,
-          a => a?.id || (a ? `${a.timestamp}_${a.action}` : null),
-          200
+        syncCollection(
+          'checkins',
+          c => (c && c.userId) ? `${c.userId}_sprint_${c.sprintNumber || 1}` : null
+        );
+        syncCollection('syuraMinutes');
+        syncCollection('tasks');
+        syncCollection('projects');
+        syncCollection('crmLeads');
+        syncCollection('cashflow');
+        syncCollection('academyBatches');
+        syncCollection('affiliateContents');
+        syncCollection('affiliateCommissions');
+        syncCollection('revisionTriage');
+        syncCollection('archives');
+        syncCollection(
+          'botLogs',
+          b => b?.id || (b ? `${b.time}_${b.type}` : null),
+          50
         );
 
-        // 3. Settings & botConfig deep merge
+        // Merge or reset auditLogs (every domain mutation appends an audit record)
+        if (resetKeySet.has('auditLogs')) {
+          finalState.auditLogs = Array.isArray(incoming.auditLogs) ? incoming.auditLogs.slice(0, 200) : [];
+        } else {
+          const auditCutoff = Number(mergedResetTs.auditLogs || 0);
+          finalState.auditLogs = mergeListByKey(
+            filterByResetTs(db.auditLogs, auditCutoff),
+            filterByResetTs(incoming.auditLogs, auditCutoff),
+            a => a?.id || (a ? `${a.timestamp}_${a.action}` : null),
+            200
+          );
+        }
+
+        // 3. Settings, Qardh & botConfig deep merge / reset
         if (shouldProcessKey('settings') && incoming.settings) {
           finalState.settings = {
             ...(db.settings || {}),
@@ -257,10 +277,53 @@ module.exports = async function handler(req, res) {
               ...((incoming.settings && incoming.settings.botConfig) || {})
             }
           };
+          const qardhCutoff = Number(mergedResetTs.qardh || 0);
+          if (qardhCutoff > 0 && !resetKeySet.has('qardh') && toEpochMs(incoming.settings._qardhUpdatedAt) <= qardhCutoff) {
+            finalState.settings.qardhInitialTotalIdr = Number(db.settings?.qardhInitialTotalIdr || 0);
+            finalState.settings.qardhRepaidIdr = Number(db.settings?.qardhRepaidIdr || 0);
+          }
+        }
+        if (resetKeySet.has('settings') && incoming.settings) {
+          finalState.settings = {
+            ...(finalState.settings || {}),
+            academicFreezeMode: Boolean(incoming.settings.academicFreezeMode),
+            graduationThresholdIdr: Number(incoming.settings.graduationThresholdIdr || 3500000),
+            qardhInitialTotalIdr: 0,
+            qardhRepaidIdr: 0,
+            _qardhUpdatedAt: Number(mergedResetTs.qardh || fallbackTs)
+          };
+        }
+        if (resetKeySet.has('qardh')) {
+          finalState.settings = {
+            ...(finalState.settings || {}),
+            qardhInitialTotalIdr: 0,
+            qardhRepaidIdr: 0,
+            _qardhUpdatedAt: Number(mergedResetTs.qardh || fallbackTs)
+          };
+        }
+        if (resetKeySet.has('botConfig')) {
+          finalState.settings = {
+            ...(finalState.settings || {}),
+            botConfig: {
+              reminderCheckinRabu: true,
+              warningH1Sla: true,
+              notifyDp50Verified: true,
+              quietHours2206: true,
+              telegramChatId: '',
+              webhookUrl: ''
+            }
+          };
         }
 
-        // 4. Syirkah Period & Approvals merge
-        if (shouldProcessKey('syirkahPeriod') && incoming.syirkahPeriod) {
+        // 4. Syirkah Period & Approvals merge / reset
+        if (resetKeySet.has('syirkahPeriod')) {
+          finalState.syirkahPeriod = incoming.syirkahPeriod || {
+            status: 'DRAFT',
+            reviewEndsAt: null,
+            approvals: {},
+            _updatedAt: Number(mergedResetTs.syirkahPeriod || fallbackTs)
+          };
+        } else if (shouldProcessKey('syirkahPeriod') && incoming.syirkahPeriod) {
           const dbP = db.syirkahPeriod || { status: 'DRAFT', reviewEndsAt: null, approvals: {} };
           const inP = incoming.syirkahPeriod;
           const isNewReviewReset = inP.status === 'REVIEW_48H' && dbP.status !== 'REVIEW_48H' && toEpochMs(inP._updatedAt) >= toEpochMs(dbP._updatedAt);
@@ -283,8 +346,15 @@ module.exports = async function handler(req, res) {
           }
         }
 
-        // 5. Gemini AI Chat Sessions (per-user namespace so deletions/clears work cleanly per co-founder)
-        if (shouldProcessKey('geminiChatSessions') && incoming.geminiChatSessions) {
+        // 5. Gemini AI Chat Sessions (per-user namespace or full reset)
+        if (resetKeySet.has('geminiChatSessions_all')) {
+          finalState.geminiChatSessions = {};
+        } else if (resetKeySet.has('geminiChatSessions')) {
+          const dbChats = db.geminiChatSessions || {};
+          finalState.geminiChatSessions = actorUserId
+            ? { ...dbChats, [actorUserId]: [] }
+            : {};
+        } else if (shouldProcessKey('geminiChatSessions') && incoming.geminiChatSessions) {
           const dbChats = db.geminiChatSessions || {};
           const mergedChats = { ...dbChats };
           if (actorUserId && Array.isArray(incoming.geminiChatSessions[actorUserId])) {
@@ -305,10 +375,17 @@ module.exports = async function handler(req, res) {
           finalState.geminiModel = incoming.geminiModel;
         }
 
-        // 6. Current sprint (allow advance)
-        finalState.currentSprint = Math.max(db.currentSprint || 1, incoming.currentSprint || 1);
+        // 6. Current sprint (allow explicit reset or advance)
+        if (resetKeySet.has('currentSprint')) {
+          finalState.currentSprint = Number(incoming.currentSprint) || 1;
+        } else {
+          finalState.currentSprint = Math.max(db.currentSprint || 1, incoming.currentSprint || 1);
+        }
       } else {
         finalState = { ...incoming };
+        if (syncMeta?.resetTimestamps && typeof syncMeta.resetTimestamps === 'object') {
+          finalState._resetTimestamps = { ...(incoming._resetTimestamps || {}), ...syncMeta.resetTimestamps };
+        }
       }
 
       // Never persist client-specific ephemeral session cookies or personal local API keys into shared DB state
