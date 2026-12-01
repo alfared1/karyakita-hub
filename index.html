@@ -52,7 +52,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
   <link rel="icon" type="image/svg+xml" href="/images/logo-karyakita-light.svg">
-  <link rel="stylesheet" href="styles.css?v=3.1">
+  <link rel="stylesheet" href="styles.css?v=3.2">
 </head>
 <body class="bg-brand-bg text-gray-800 min-h-screen flex flex-col font-sans">
 
@@ -63,12 +63,12 @@
     <div class="max-w-4xl w-full bg-white dark:bg-[#121C18] border border-brand-border dark:border-[#23362F] rounded-3xl shadow-2xl overflow-hidden my-auto grid grid-cols-1 lg:grid-cols-12 transition-all duration-300" onclick="event.stopPropagation()">
       
       <!-- Left Panel: Studio Showcase & Operational Guardrails (5 cols) -->
-      <div class="lg:col-span-5 bg-[#0F4C3A] text-white p-6 sm:p-8 flex flex-col justify-between relative overflow-hidden border-b lg:border-b-0 lg:border-r border-emerald-800/40">
+      <div class="lg:col-span-5 bg-[#0F4C3A] text-white p-4 sm:p-8 flex flex-col justify-between relative overflow-hidden border-b lg:border-b-0 lg:border-r border-emerald-800/40">
         
         <!-- Architectural Grid Subtle Lines -->
         <div class="absolute inset-0 opacity-10 pointer-events-none bg-[radial-gradient(#34D399_1px,transparent_1px)] [background-size:16px_16px]"></div>
 
-        <div class="relative z-10 space-y-4">
+        <div class="relative z-10 space-y-2.5 sm:space-y-4">
           <!-- Official Reversed Horizontal Lockup Logo -->
           <div class="flex items-center gap-3">
             <svg width="40" height="40" viewBox="0 0 100 100" fill="none" class="shrink-0 rounded-2xl shadow-sm">
@@ -88,16 +88,16 @@
           </div>
 
           <div>
-            <h1 class="font-heading font-extrabold text-lg sm:text-xl text-white leading-snug">
+            <h1 class="font-heading font-extrabold text-base sm:text-xl text-white leading-snug">
               Ruang Kerja Terpadu <span class="text-[#FCD34D]">7 Co-Founder KaryaKita.</span>
             </h1>
-            <p class="text-xs text-emerald-100/90 mt-1.5 leading-relaxed">
+            <p class="hidden sm:block text-xs text-emerald-100/90 mt-1.5 leading-relaxed">
               Platform operasional async-first berbasis syariah, dirancang khusus untuk koordinasi 5 unit bisnis mahasiswa STMIK Tazkia.
             </p>
           </div>
 
-          <!-- 3 Operational Guardrail Cards -->
-          <div class="space-y-2.5 pt-1">
+          <!-- 3 Operational Guardrail Cards (Desktop / Tablet only so mobile shows form above the fold) -->
+          <div class="hidden sm:block space-y-2.5 pt-1">
             <!-- Guardrail 1 -->
             <div class="p-2.5 rounded-xl bg-white/10 border border-white/15 backdrop-blur-sm flex items-start gap-2.5">
               <div class="w-7 h-7 rounded-lg bg-emerald-400/20 text-emerald-200 flex items-center justify-center shrink-0 mt-0.5">
@@ -134,7 +134,7 @@
         </div>
 
         <!-- Studio Quote Footer in Left Panel -->
-        <div class="relative z-10 pt-3 mt-3 border-t border-emerald-700/60 flex items-center justify-between text-[11px] text-emerald-200">
+        <div class="relative z-10 pt-3 mt-3 border-t border-emerald-700/60 hidden sm:flex items-center justify-between text-[11px] text-emerald-200">
           <span class="flex items-center gap-1.5 font-medium">
             <i data-lucide="sparkles" class="w-3.5 h-3.5 text-[#FCD34D]"></i>
             <span>Zero-Riba • Syirkah 'Abdan (60/40)</span>
@@ -564,63 +564,63 @@
         </p>
       </div>
 
-      <!-- 4 + 3 Centered Grid Pattern -->
-      <div class="flex flex-wrap justify-center gap-4">
+      <!-- 4 + 3 Centered Grid Pattern (2 cols on mobile, wrap centered on desktop) -->
+      <div class="grid grid-cols-2 sm:flex sm:flex-wrap sm:justify-center gap-3 sm:gap-4">
         
         <!-- Syauqi M. Al Fatih -->
-        <div onclick="openFounderBioModal('alfatih')" class="w-full sm:w-[220px] p-4 rounded-2xl border border-[#CFE0D8] dark:border-[#23362F] bg-white dark:bg-[#121C18] text-center hover:border-brand-emerald dark:hover:border-emerald-500 hover:-translate-y-0.5 transition-all shadow-xs cursor-pointer group">
-          <img src="/images/team/alfatih.webp" alt="Syauqi M. Al Fatih" class="h-16 w-16 mx-auto rounded-full object-cover border-2 border-emerald-500/40 group-hover:scale-105 transition-transform">
-          <h3 class="font-heading font-bold text-sm mt-3 text-gray-900 dark:text-white group-hover:text-brand-emerald dark:group-hover:text-emerald-400">Syauqi M. Al Fatih</h3>
-          <p class="text-xs font-semibold text-[#0F4C3A] dark:text-[#10B981]">CEO &amp; CTO</p>
-          <p class="text-[11px] text-[#4B5563] dark:text-slate-400 mt-1 leading-snug">Arsitektur, WebTech &amp; Sistem</p>
+        <div onclick="openFounderBioModal('alfatih')" class="w-full sm:w-[220px] p-3 sm:p-4 rounded-2xl border border-[#CFE0D8] dark:border-[#23362F] bg-white dark:bg-[#121C18] text-center hover:border-brand-emerald dark:hover:border-emerald-500 hover:-translate-y-0.5 transition-all shadow-xs cursor-pointer group">
+          <img src="/images/team/alfatih.webp" alt="Syauqi M. Al Fatih" class="h-12 w-12 sm:h-16 sm:w-16 mx-auto rounded-full object-cover border-2 border-emerald-500/40 group-hover:scale-105 transition-transform">
+          <h3 class="font-heading font-bold text-xs sm:text-sm mt-2.5 sm:mt-3 text-gray-900 dark:text-white group-hover:text-brand-emerald dark:group-hover:text-emerald-400">Syauqi M. Al Fatih</h3>
+          <p class="text-[11px] sm:text-xs font-semibold text-[#0F4C3A] dark:text-[#10B981]">CEO &amp; CTO</p>
+          <p class="text-[10px] sm:text-[11px] text-[#4B5563] dark:text-slate-400 mt-1 leading-snug">Arsitektur, WebTech &amp; Sistem</p>
         </div>
 
         <!-- Hilwa Mufida -->
-        <div onclick="openFounderBioModal('hilwa')" class="w-full sm:w-[220px] p-4 rounded-2xl border border-[#CFE0D8] dark:border-[#23362F] bg-white dark:bg-[#121C18] text-center hover:border-brand-emerald dark:hover:border-emerald-500 hover:-translate-y-0.5 transition-all shadow-xs cursor-pointer group">
-          <img src="/images/team/hilwa.webp" alt="Hilwa Mufida" class="h-16 w-16 mx-auto rounded-full object-cover border-2 border-emerald-500/40 group-hover:scale-105 transition-transform">
-          <h3 class="font-heading font-bold text-sm mt-3 text-gray-900 dark:text-white group-hover:text-brand-emerald dark:group-hover:text-emerald-400">Hilwa Mufida</h3>
-          <p class="text-xs font-semibold text-[#0F4C3A] dark:text-[#10B981]">COO &amp; Head of PM</p>
-          <p class="text-[11px] text-[#4B5563] dark:text-slate-400 mt-1 leading-snug">Operasional, Tugas &amp; Triage</p>
+        <div onclick="openFounderBioModal('hilwa')" class="w-full sm:w-[220px] p-3 sm:p-4 rounded-2xl border border-[#CFE0D8] dark:border-[#23362F] bg-white dark:bg-[#121C18] text-center hover:border-brand-emerald dark:hover:border-emerald-500 hover:-translate-y-0.5 transition-all shadow-xs cursor-pointer group">
+          <img src="/images/team/hilwa.webp" alt="Hilwa Mufida" class="h-12 w-12 sm:h-16 sm:w-16 mx-auto rounded-full object-cover border-2 border-emerald-500/40 group-hover:scale-105 transition-transform">
+          <h3 class="font-heading font-bold text-xs sm:text-sm mt-2.5 sm:mt-3 text-gray-900 dark:text-white group-hover:text-brand-emerald dark:group-hover:text-emerald-400">Hilwa Mufida</h3>
+          <p class="text-[11px] sm:text-xs font-semibold text-[#0F4C3A] dark:text-[#10B981]">COO &amp; Head of PM</p>
+          <p class="text-[10px] sm:text-[11px] text-[#4B5563] dark:text-slate-400 mt-1 leading-snug">Operasional, Tugas &amp; Triage</p>
         </div>
 
         <!-- Novita Rani -->
-        <div onclick="openFounderBioModal('novita')" class="w-full sm:w-[220px] p-4 rounded-2xl border border-[#CFE0D8] dark:border-[#23362F] bg-white dark:bg-[#121C18] text-center hover:border-brand-emerald dark:hover:border-emerald-500 hover:-translate-y-0.5 transition-all shadow-xs cursor-pointer group">
-          <img src="/images/team/novita.webp" alt="Novita Rani" class="h-16 w-16 mx-auto rounded-full object-cover border-2 border-emerald-500/40 group-hover:scale-105 transition-transform">
-          <h3 class="font-heading font-bold text-sm mt-3 text-gray-900 dark:text-white group-hover:text-brand-emerald dark:group-hover:text-emerald-400">Novita Rani</h3>
-          <p class="text-xs font-semibold text-[#0F4C3A] dark:text-[#10B981]">CFO &amp; Growth Sys</p>
-          <p class="text-[11px] text-[#4B5563] dark:text-slate-400 mt-1 leading-snug">Payment Gate, Kas &amp; Syirkah</p>
+        <div onclick="openFounderBioModal('novita')" class="w-full sm:w-[220px] p-3 sm:p-4 rounded-2xl border border-[#CFE0D8] dark:border-[#23362F] bg-white dark:bg-[#121C18] text-center hover:border-brand-emerald dark:hover:border-emerald-500 hover:-translate-y-0.5 transition-all shadow-xs cursor-pointer group">
+          <img src="/images/team/novita.webp" alt="Novita Rani" class="h-12 w-12 sm:h-16 sm:w-16 mx-auto rounded-full object-cover border-2 border-emerald-500/40 group-hover:scale-105 transition-transform">
+          <h3 class="font-heading font-bold text-xs sm:text-sm mt-2.5 sm:mt-3 text-gray-900 dark:text-white group-hover:text-brand-emerald dark:group-hover:text-emerald-400">Novita Rani</h3>
+          <p class="text-[11px] sm:text-xs font-semibold text-[#0F4C3A] dark:text-[#10B981]">CFO &amp; Growth Sys</p>
+          <p class="text-[10px] sm:text-[11px] text-[#4B5563] dark:text-slate-400 mt-1 leading-snug">Payment Gate, Kas &amp; Syirkah</p>
         </div>
 
         <!-- Ilham Akbar -->
-        <div onclick="openFounderBioModal('ilham')" class="w-full sm:w-[220px] p-4 rounded-2xl border border-[#CFE0D8] dark:border-[#23362F] bg-white dark:bg-[#121C18] text-center hover:border-brand-emerald dark:hover:border-emerald-500 hover:-translate-y-0.5 transition-all shadow-xs cursor-pointer group">
-          <img src="/images/team/ilham.webp" alt="Ilham Akbar" class="h-16 w-16 mx-auto rounded-full object-cover border-2 border-emerald-500/40 group-hover:scale-105 transition-transform">
-          <h3 class="font-heading font-bold text-sm mt-3 text-gray-900 dark:text-white group-hover:text-brand-emerald dark:group-hover:text-emerald-400">Ilham Akbar</h3>
-          <p class="text-xs font-semibold text-[#0F4C3A] dark:text-[#10B981]">CBDO &amp; CDO</p>
-          <p class="text-[11px] text-[#4B5563] dark:text-slate-400 mt-1 leading-snug">Pipeline CRM &amp; Assist/Data</p>
+        <div onclick="openFounderBioModal('ilham')" class="w-full sm:w-[220px] p-3 sm:p-4 rounded-2xl border border-[#CFE0D8] dark:border-[#23362F] bg-white dark:bg-[#121C18] text-center hover:border-brand-emerald dark:hover:border-emerald-500 hover:-translate-y-0.5 transition-all shadow-xs cursor-pointer group">
+          <img src="/images/team/ilham.webp" alt="Ilham Akbar" class="h-12 w-12 sm:h-16 sm:w-16 mx-auto rounded-full object-cover border-2 border-emerald-500/40 group-hover:scale-105 transition-transform">
+          <h3 class="font-heading font-bold text-xs sm:text-sm mt-2.5 sm:mt-3 text-gray-900 dark:text-white group-hover:text-brand-emerald dark:group-hover:text-emerald-400">Ilham Akbar</h3>
+          <p class="text-[11px] sm:text-xs font-semibold text-[#0F4C3A] dark:text-[#10B981]">CBDO &amp; CDO</p>
+          <p class="text-[10px] sm:text-[11px] text-[#4B5563] dark:text-slate-400 mt-1 leading-snug">Pipeline CRM &amp; Assist/Data</p>
         </div>
 
         <!-- Syarah Fauziah -->
-        <div onclick="openFounderBioModal('syarah')" class="w-full sm:w-[220px] p-4 rounded-2xl border border-[#CFE0D8] dark:border-[#23362F] bg-white dark:bg-[#121C18] text-center hover:border-brand-emerald dark:hover:border-emerald-500 hover:-translate-y-0.5 transition-all shadow-xs cursor-pointer group">
-          <img src="/images/team/syarah.webp" alt="Syarah Fauziah" class="h-16 w-16 mx-auto rounded-full object-cover border-2 border-emerald-500/40 group-hover:scale-105 transition-transform">
-          <h3 class="font-heading font-bold text-sm mt-3 text-gray-900 dark:text-white group-hover:text-brand-emerald dark:group-hover:text-emerald-400">Syarah Fauziah</h3>
-          <p class="text-xs font-semibold text-[#0F4C3A] dark:text-[#10B981]">Head of AI Academy</p>
-          <p class="text-[11px] text-[#4B5563] dark:text-slate-400 mt-1 leading-snug">AI Training &amp; Komunitas</p>
+        <div onclick="openFounderBioModal('syarah')" class="w-full sm:w-[220px] p-3 sm:p-4 rounded-2xl border border-[#CFE0D8] dark:border-[#23362F] bg-white dark:bg-[#121C18] text-center hover:border-brand-emerald dark:hover:border-emerald-500 hover:-translate-y-0.5 transition-all shadow-xs cursor-pointer group">
+          <img src="/images/team/syarah.webp" alt="Syarah Fauziah" class="h-12 w-12 sm:h-16 sm:w-16 mx-auto rounded-full object-cover border-2 border-emerald-500/40 group-hover:scale-105 transition-transform">
+          <h3 class="font-heading font-bold text-xs sm:text-sm mt-2.5 sm:mt-3 text-gray-900 dark:text-white group-hover:text-brand-emerald dark:group-hover:text-emerald-400">Syarah Fauziah</h3>
+          <p class="text-[11px] sm:text-xs font-semibold text-[#0F4C3A] dark:text-[#10B981]">Head of AI Academy</p>
+          <p class="text-[10px] sm:text-[11px] text-[#4B5563] dark:text-slate-400 mt-1 leading-snug">AI Training &amp; Komunitas</p>
         </div>
 
         <!-- Nazwa Azahra -->
-        <div onclick="openFounderBioModal('nazwa')" class="w-full sm:w-[220px] p-4 rounded-2xl border border-[#CFE0D8] dark:border-[#23362F] bg-white dark:bg-[#121C18] text-center hover:border-brand-emerald dark:hover:border-emerald-500 hover:-translate-y-0.5 transition-all shadow-xs cursor-pointer group">
-          <img src="/images/team/nazwa.webp" alt="Nazwa Azahra" class="h-16 w-16 mx-auto rounded-full object-cover border-2 border-emerald-500/40 group-hover:scale-105 transition-transform">
-          <h3 class="font-heading font-bold text-sm mt-3 text-gray-900 dark:text-white group-hover:text-brand-emerald dark:group-hover:text-emerald-400">Nazwa Azahra</h3>
-          <p class="text-xs font-semibold text-[#0F4C3A] dark:text-[#10B981]">Head of Media &amp; Affiliate</p>
-          <p class="text-[11px] text-[#4B5563] dark:text-slate-400 mt-1 leading-snug">Media Sosial &amp; Konten Viral</p>
+        <div onclick="openFounderBioModal('nazwa')" class="w-full sm:w-[220px] p-3 sm:p-4 rounded-2xl border border-[#CFE0D8] dark:border-[#23362F] bg-white dark:bg-[#121C18] text-center hover:border-brand-emerald dark:hover:border-emerald-500 hover:-translate-y-0.5 transition-all shadow-xs cursor-pointer group">
+          <img src="/images/team/nazwa.webp" alt="Nazwa Azahra" class="h-12 w-12 sm:h-16 sm:w-16 mx-auto rounded-full object-cover border-2 border-emerald-500/40 group-hover:scale-105 transition-transform">
+          <h3 class="font-heading font-bold text-xs sm:text-sm mt-2.5 sm:mt-3 text-gray-900 dark:text-white group-hover:text-brand-emerald dark:group-hover:text-emerald-400">Nazwa Azahra</h3>
+          <p class="text-[11px] sm:text-xs font-semibold text-[#0F4C3A] dark:text-[#10B981]">Head of Media &amp; Affiliate</p>
+          <p class="text-[10px] sm:text-[11px] text-[#4B5563] dark:text-slate-400 mt-1 leading-snug">Media Sosial &amp; Konten Viral</p>
         </div>
 
         <!-- Ahmad Maulana -->
-        <div onclick="openFounderBioModal('ahmad')" class="w-full sm:w-[220px] p-4 rounded-2xl border border-[#CFE0D8] dark:border-[#23362F] bg-white dark:bg-[#121C18] text-center hover:border-brand-emerald dark:hover:border-emerald-500 hover:-translate-y-0.5 transition-all shadow-xs cursor-pointer group">
-          <img src="/images/team/ahmad.webp" alt="Ahmad Maulana" class="h-16 w-16 mx-auto rounded-full object-cover border-2 border-emerald-500/40 group-hover:scale-105 transition-transform">
-          <h3 class="font-heading font-bold text-sm mt-3 text-gray-900 dark:text-white group-hover:text-brand-emerald dark:group-hover:text-emerald-400">Ahmad Maulana</h3>
-          <p class="text-xs font-semibold text-[#0F4C3A] dark:text-[#10B981]">Creative Director</p>
-          <p class="text-[11px] text-[#4B5563] dark:text-slate-400 mt-1 leading-snug">Design Studio &amp; Multimedia</p>
+        <div onclick="openFounderBioModal('ahmad')" class="col-span-2 sm:col-span-1 max-w-[185px] sm:max-w-none mx-auto sm:mx-0 w-full sm:w-[220px] p-3 sm:p-4 rounded-2xl border border-[#CFE0D8] dark:border-[#23362F] bg-white dark:bg-[#121C18] text-center hover:border-brand-emerald dark:hover:border-emerald-500 hover:-translate-y-0.5 transition-all shadow-xs cursor-pointer group">
+          <img src="/images/team/ahmad.webp" alt="Ahmad Maulana" class="h-12 w-12 sm:h-16 sm:w-16 mx-auto rounded-full object-cover border-2 border-emerald-500/40 group-hover:scale-105 transition-transform">
+          <h3 class="font-heading font-bold text-xs sm:text-sm mt-2.5 sm:mt-3 text-gray-900 dark:text-white group-hover:text-brand-emerald dark:group-hover:text-emerald-400">Ahmad Maulana</h3>
+          <p class="text-[11px] sm:text-xs font-semibold text-[#0F4C3A] dark:text-[#10B981]">Creative Director</p>
+          <p class="text-[10px] sm:text-[11px] text-[#4B5563] dark:text-slate-400 mt-1 leading-snug">Design Studio &amp; Multimedia</p>
         </div>
 
       </div>
@@ -666,9 +666,9 @@
   <!-- ========================================================================
        TOP ROLE SIMULATOR & GLOBAL STATUS BAR (64px Sticky Glass Topbar)
        ======================================================================== -->
-  <header id="topbar-simulator" class="h-16 px-4 sm:px-6 sticky top-0 z-40 bg-white/85 dark:bg-[#121C18]/85 backdrop-blur-md border-b border-[#CFE0D8] dark:border-[#23362F] flex items-center justify-between gap-3 shadow-xs transition-all text-xs">
-    <div class="flex items-center gap-3">
-      <div class="flex items-center gap-2 font-bold tracking-tight text-gray-900 dark:text-white">
+  <header id="topbar-simulator" class="h-14 sm:h-16 px-3 sm:px-6 sticky top-0 z-40 bg-white/85 dark:bg-[#121C18]/85 backdrop-blur-md border-b border-[#CFE0D8] dark:border-[#23362F] flex items-center justify-between gap-2 sm:gap-3 shadow-xs transition-all text-xs min-w-0">
+    <div class="flex items-center gap-1.5 sm:gap-3 min-w-0">
+      <div class="flex items-center gap-1.5 sm:gap-2 font-bold tracking-tight text-gray-900 dark:text-white shrink-0">
         <!-- SVG Monogram Icon -->
         <svg width="28" height="28" viewBox="0 0 100 100" fill="none" class="shrink-0">
           <rect width="100" height="100" rx="22" fill="#0F4C3A"/>
@@ -677,55 +677,55 @@
           <path d="M44 49L67 71C68.5 72.5 68.5 75.5 67 77L66 78C64.5 79.5 61.5 79.5 60 78L37 55L44 49Z" fill="#A7F3D0"/>
           <path d="M74 18 C74 24 70 28 64 28 C70 28 74 32 74 38 C74 32 78 28 84 28 C78 28 74 24 74 18 Z" fill="#F59E0B"/>
         </svg>
-        <span class="font-heading font-extrabold text-sm sm:text-base text-gray-900 dark:text-white">KaryaKita<span class="text-brand-emerald dark:text-emerald-400">Hub</span></span>
+        <span class="font-heading font-extrabold text-sm sm:text-base text-gray-900 dark:text-white whitespace-nowrap">KaryaKita<span class="text-brand-emerald dark:text-emerald-400">Hub</span></span>
       </div>
-      <span class="px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/70 border border-emerald-200 dark:border-emerald-800 text-[10px] font-semibold text-emerald-800 dark:text-emerald-300 hidden sm:inline">STMIK Tazkia • 7 Co-Founder</span>
+      <span class="px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/70 border border-emerald-200 dark:border-emerald-800 text-[10px] font-semibold text-emerald-800 dark:text-emerald-300 hidden md:inline">STMIK Tazkia • 7 Co-Founder</span>
       
       <!-- Button to toggle public homepage view -->
-      <button onclick="viewPublicHomepage()" class="px-2.5 py-1 rounded-lg border border-brand-border dark:border-[#23362F] hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-700 dark:text-gray-300 transition flex items-center gap-1.5 text-[11px] font-semibold" title="Buka Halaman Beranda Publik KaryaKita">
+      <button onclick="viewPublicHomepage()" class="p-1.5 sm:px-2.5 sm:py-1 rounded-lg border border-brand-border dark:border-[#23362F] hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-700 dark:text-gray-300 transition flex items-center gap-1.5 text-[11px] font-semibold shrink-0" title="Buka Halaman Beranda Publik KaryaKita" aria-label="Buka Beranda Publik">
         <i data-lucide="globe" class="w-3.5 h-3.5 text-brand-emerald dark:text-emerald-400"></i>
         <span class="hidden md:inline">Beranda Publik</span>
       </button>
     </div>
 
-    <div class="flex items-center gap-2 sm:gap-2.5">
+    <div class="flex items-center gap-1 sm:gap-2 min-w-0 shrink-0">
       <!-- Capacity Status Pill -->
-      <button id="btn-topbar-capacity" onclick="openCapacityModal()" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/70 border border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200 hover:bg-emerald-100 transition" title="Klik untuk mengubah status kapasitas kuliah/tugas pekan ini">
-        <span id="topbar-capacity-dot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
-        <span id="topbar-capacity-label">Tersedia (4–5j)</span>
+      <button id="btn-topbar-capacity" onclick="openCapacityModal()" class="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1 rounded-full text-[11px] sm:text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/70 border border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200 hover:bg-emerald-100 transition max-w-[115px] sm:max-w-none" title="Klik untuk mengubah status kapasitas kuliah/tugas pekan ini">
+        <span id="topbar-capacity-dot" class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
+        <span id="topbar-capacity-label" class="truncate">Tersedia (4–5j)</span>
       </button>
 
       <!-- Theme Toggle Button -->
-      <button id="btn-toggle-theme" class="p-2 rounded-xl border border-brand-border dark:border-[#23362F] hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-700 dark:text-gray-300 transition" title="Ganti Mode Gelap / Terang" aria-label="Ganti Mode Gelap atau Terang">
+      <button id="btn-toggle-theme" class="p-1.5 sm:p-2 rounded-xl border border-brand-border dark:border-[#23362F] hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-700 dark:text-gray-300 transition shrink-0" title="Ganti Mode Gelap / Terang" aria-label="Ganti Mode Gelap atau Terang">
         <i id="theme-toggle-icon" data-lucide="moon" class="w-4 h-4"></i>
       </button>
 
       <!-- Gemini Studio Copilot Button -->
-      <button id="btn-topbar-gemini" onclick="toggleGeminiCopilot()" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-semibold bg-gradient-to-r from-[#0F4C3A] to-teal-700 hover:from-[#1A6B52] hover:to-teal-600 text-white shadow-xs transition group" title="Buka Asisten AI Gemini Copilot (Ctrl+Shift+G)" aria-label="Buka Asisten AI Gemini Copilot">
+      <button id="btn-topbar-gemini" onclick="toggleGeminiCopilot()" class="inline-flex items-center gap-1 sm:gap-1.5 p-1.5 sm:px-2.5 sm:py-1 rounded-xl text-xs font-semibold bg-gradient-to-r from-[#0F4C3A] to-teal-700 hover:from-[#1A6B52] hover:to-teal-600 text-white shadow-xs transition group shrink-0" title="Buka Asisten AI Gemini Copilot (Ctrl+Shift+G)" aria-label="Buka Asisten AI Gemini Copilot">
         <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-300 animate-pulse"></i>
         <span class="hidden sm:inline font-bold">Gemini AI</span>
       </button>
 
       <!-- Product Tour / Walkthrough Button -->
-      <button id="btn-topbar-tour" onclick="openOnboardingTour(store.getCurrentUser())" class="p-2 rounded-xl border border-brand-border dark:border-[#23362F] hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-700 dark:text-gray-300 transition" title="Buka Tur Panduan Aplikasi Sesuai Role" aria-label="Buka Tur Panduan Aplikasi Sesuai Role">
+      <button id="btn-topbar-tour" onclick="openOnboardingTour(store.getCurrentUser())" class="hidden sm:inline-flex p-2 rounded-xl border border-brand-border dark:border-[#23362F] hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-700 dark:text-gray-300 transition shrink-0" title="Buka Tur Panduan Aplikasi Sesuai Role" aria-label="Buka Tur Panduan Aplikasi Sesuai Role">
         <i data-lucide="help-circle" class="w-4 h-4"></i>
       </button>
 
       <!-- Logged-in User Profile Badge with Photo Edit Trigger -->
-      <button onclick="openProfileModal(store.getCurrentUser()?.id)" class="flex items-center gap-2 bg-gray-50 dark:bg-[#192722] hover:bg-gray-100 dark:hover:bg-[#1f302b] border border-brand-border dark:border-[#23362F] rounded-full px-2.5 py-1 text-gray-800 dark:text-gray-200 transition group cursor-pointer" title="Klik untuk mengelola profil & ganti foto" aria-label="Kelola Profil dan Ganti Foto">
-        <div class="relative">
+      <button onclick="openProfileModal(store.getCurrentUser()?.id)" class="flex items-center gap-1.5 sm:gap-2 bg-gray-50 dark:bg-[#192722] hover:bg-gray-100 dark:hover:bg-[#1f302b] border border-brand-border dark:border-[#23362F] rounded-full p-1 sm:px-2.5 sm:py-1 text-gray-800 dark:text-gray-200 transition group cursor-pointer shrink-0" title="Klik untuk mengelola profil & ganti foto" aria-label="Kelola Profil dan Ganti Foto">
+        <div class="relative shrink-0">
           <img id="topbar-user-avatar" src="/images/team/alfatih.webp" alt="Avatar" class="w-6 h-6 rounded-full object-cover border border-emerald-500/50">
           <span class="absolute -bottom-0.5 -right-0.5 w-1.5 h-1.5 bg-emerald-500 rounded-full"></span>
         </div>
-        <div class="flex items-center gap-1.5 text-left">
-          <span id="topbar-user-name" class="font-bold text-gray-900 dark:text-white text-[11px] truncate max-w-[120px] sm:max-w-[180px]"></span>
-          <span class="text-gray-400 text-[10px] hidden sm:inline">•</span>
-          <span id="topbar-user-role" class="text-emerald-700 dark:text-emerald-400 text-[10px] hidden sm:inline truncate max-w-[120px]"></span>
+        <div class="hidden md:flex items-center gap-1.5 text-left">
+          <span id="topbar-user-name" class="font-bold text-gray-900 dark:text-white text-[11px] truncate max-w-[140px]"></span>
+          <span class="text-gray-400 text-[10px]">•</span>
+          <span id="topbar-user-role" class="text-emerald-700 dark:text-emerald-400 text-[10px] truncate max-w-[120px]"></span>
         </div>
       </button>
 
       <!-- Logout Button -->
-      <button id="btn-topbar-logout" onclick="logout()" class="p-2 rounded-xl border border-brand-border dark:border-[#23362F] hover:bg-red-50 dark:hover:bg-red-950/60 hover:text-red-600 dark:hover:text-red-400 text-gray-600 dark:text-gray-400 transition flex items-center gap-1" title="Keluar / Logout" aria-label="Keluar atau Logout">
+      <button id="btn-topbar-logout" onclick="logout()" class="p-1.5 sm:p-2 rounded-xl border border-brand-border dark:border-[#23362F] hover:bg-red-50 dark:hover:bg-red-950/60 hover:text-red-600 dark:hover:text-red-400 text-gray-600 dark:text-gray-400 transition flex items-center gap-1 shrink-0" title="Keluar / Logout" aria-label="Keluar atau Logout">
         <i data-lucide="log-out" class="w-4 h-4"></i>
         <span class="hidden lg:inline text-[11px] font-semibold">Keluar</span>
       </button>
@@ -735,31 +735,32 @@
   <!-- DYNAMIC STATUS BANNERS -->
   <div id="dynamic-banners-container">
     <!-- Academic Freeze Banner (Conditional) -->
-    <div id="banner-academic-freeze" class="hidden bg-amber-500 text-amber-950 px-4 py-2 font-medium text-xs sm:text-sm flex items-center justify-between shadow-sm">
-      <div class="flex items-center gap-2">
+    <div id="banner-academic-freeze" class="hidden bg-amber-500 text-amber-950 px-3 sm:px-4 py-2 font-medium text-xs sm:text-sm flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 shadow-sm">
+      <div class="flex items-center gap-2 min-w-0">
         <i data-lucide="alert-triangle" class="w-4 h-4 flex-shrink-0 text-amber-900"></i>
         <span><strong>Academic Freeze Mode Aktif:</strong> H-7 UTS/UAS STMIK Tazkia. Fokus selesaikan SLA proyek berjalan, tahan penambahan proyek kustom baru!</span>
       </div>
-      <button id="btn-toggle-freeze" class="text-xs bg-amber-700 text-white px-2.5 py-1 rounded hover:bg-amber-800 transition font-semibold">Nonaktifkan</button>
+      <button id="btn-toggle-freeze" class="text-xs bg-amber-700 text-white px-2.5 py-1 rounded hover:bg-amber-800 transition font-semibold shrink-0">Nonaktifkan</button>
     </div>
 
     <!-- Graduation Rule Meter (Kas Mandiri Rp3.500.000) -->
-    <div id="banner-graduation-rule" class="bg-white dark:bg-[#121C18] border-b border-brand-border dark:border-[#23362F] px-4 py-1.5 text-xs flex flex-wrap items-center justify-between gap-2">
-      <div class="flex items-center gap-2">
+    <div id="banner-graduation-rule" class="bg-white dark:bg-[#121C18] border-b border-brand-border dark:border-[#23362F] px-3 sm:px-4 py-1.5 text-[11px] sm:text-xs flex flex-wrap items-center justify-between gap-1.5 sm:gap-2">
+      <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 min-w-0">
         <span class="font-semibold text-gray-700 dark:text-gray-300 flex items-center gap-1">
-          <i data-lucide="target" class="w-3.5 h-3.5 text-brand-emerald dark:text-emerald-400"></i>
-          Graduation Rule (Kas Mandiri Target Rp3.500.000):
+          <i data-lucide="target" class="w-3.5 h-3.5 text-brand-emerald dark:text-emerald-400 shrink-0"></i>
+          <span class="hidden sm:inline">Graduation Rule (Kas Mandiri Target Rp3.500.000):</span>
+          <span class="sm:hidden">Kas Mandiri:</span>
         </span>
         <span id="grad-rule-text" class="font-bold text-brand-emerald dark:text-emerald-400 tabular-nums">Rp0 / Rp3.500.000 (0%)</span>
         <span id="grad-rule-badge" class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 border border-amber-300 dark:border-amber-800">
           Mode Bootstrapping (Kas Ditahan 70%)
         </span>
       </div>
-      <div class="flex items-center gap-3 w-full sm:w-auto">
-        <div class="w-full sm:w-48 bg-gray-200 dark:bg-gray-800 rounded-full h-2 overflow-hidden">
-          <div id="grad-rule-bar" class="bg-brand-emerald dark:bg-emerald-500 h-2 rounded-full transition-all duration-500" style="width: 0%;"></div>
+      <div class="flex items-center gap-2 sm:gap-3 w-full sm:w-auto">
+        <div class="flex-1 sm:w-48 bg-gray-200 dark:bg-gray-800 rounded-full h-1.5 sm:h-2 overflow-hidden">
+          <div id="grad-rule-bar" class="bg-brand-emerald dark:bg-emerald-500 h-1.5 sm:h-2 rounded-full transition-all duration-500" style="width: 0%;"></div>
         </div>
-        <span class="text-gray-500 dark:text-gray-400 text-[11px] whitespace-nowrap">Q1 Bootstrapping</span>
+        <span class="text-gray-500 dark:text-gray-400 text-[10px] sm:text-[11px] whitespace-nowrap">Q1 Bootstrapping</span>
       </div>
     </div>
   </div>
@@ -769,7 +770,10 @@
        ======================================================================== -->
   <div id="app-layout-wrapper" class="flex flex-1 overflow-hidden">
 
-    <!-- DESKTOP FIXED SIDEBAR (256px / Collapsible to 72px) -->
+    <!-- MOBILE SIDEBAR BACKDROP OVERLAY -->
+    <div id="mobile-sidebar-backdrop" onclick="closeMobileSidebar()" class="fixed inset-0 bg-black/50 backdrop-blur-xs z-40 hidden md:hidden"></div>
+
+    <!-- DESKTOP FIXED SIDEBAR (256px / Collapsible to 72px) & MOBILE DRAWER -->
     <aside id="main-sidebar" class="w-64 bg-white dark:bg-[#121C18] border-r border-brand-border dark:border-[#23362F] flex-shrink-0 flex flex-col justify-between hidden md:flex transition-all duration-300">
       
       <!-- Studio Header in Sidebar with Official SVG Logo -->
@@ -788,13 +792,18 @@
               <p class="text-[9.5px] font-bold text-brand-amber dark:text-amber-400 tracking-wider uppercase truncate">INTERNAL HUB</p>
             </div>
           </div>
-          <button id="btn-toggle-sidebar-collapse" onclick="toggleSidebarCollapse()" class="sidebar-studio-title p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 transition shrink-0 cursor-pointer" title="Ciutkan / Lebarkan Sidebar" aria-label="Ciutkan atau Lebarkan Sidebar">
-            <i id="sidebar-collapse-icon" data-lucide="panel-left-close" class="w-4 h-4"></i>
-          </button>
+          <div class="flex items-center gap-1 shrink-0">
+            <button id="btn-toggle-sidebar-collapse" onclick="toggleSidebarCollapse()" class="hidden md:inline-flex sidebar-studio-title p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 transition shrink-0 cursor-pointer" title="Ciutkan / Lebarkan Sidebar" aria-label="Ciutkan atau Lebarkan Sidebar">
+              <i id="sidebar-collapse-icon" data-lucide="panel-left-close" class="w-4 h-4"></i>
+            </button>
+            <button type="button" onclick="closeMobileSidebar()" class="md:hidden p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-500 dark:text-gray-400 transition" title="Tutup Menu" aria-label="Tutup Menu Sidebar">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
         </div>
 
         <!-- Navigation Links: 5 Clusters for 13 Modules -->
-        <nav class="p-3 space-y-4 text-xs overflow-y-auto max-h-[calc(100vh-250px)]">
+        <nav class="p-3 space-y-4 text-xs overflow-y-auto max-h-[calc(100dvh-145px)] md:max-h-[calc(100vh-250px)]">
           
           <!-- [1. RINGKASAN & KINERJA] -->
           <div>
@@ -940,24 +949,24 @@
     <div class="flex-1 flex flex-col min-w-0 overflow-hidden">
       
       <!-- TOP ACTION BAR -->
-      <div class="h-14 bg-white dark:bg-[#121C18] border-b border-brand-border dark:border-[#23362F] px-4 flex items-center justify-between gap-3 flex-shrink-0 transition-colors">
+      <div class="h-12 sm:h-14 bg-white dark:bg-[#121C18] border-b border-brand-border dark:border-[#23362F] px-3 sm:px-4 flex items-center justify-between gap-2 sm:gap-3 flex-shrink-0 transition-colors">
         
         <!-- Breadcrumbs & Quick Title -->
         <div class="flex items-center gap-2 min-w-0">
-          <button id="btn-toggle-mobile-menu" class="md:hidden p-1.5 rounded-lg border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800" aria-label="Toggle Menu">
+          <button id="btn-toggle-mobile-menu" class="md:hidden p-1.5 rounded-lg border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 shrink-0" aria-label="Toggle Menu">
             <i data-lucide="menu" class="w-4 h-4"></i>
           </button>
-          <div class="flex items-center gap-1.5 text-xs">
-            <span class="text-gray-400 dark:text-gray-500">KaryaKita Hub</span>
-            <span class="text-gray-300 dark:text-gray-600">/</span>
+          <div class="flex items-center gap-1.5 text-xs min-w-0">
+            <span class="text-gray-400 dark:text-gray-500 hidden sm:inline">KaryaKita Hub</span>
+            <span class="text-gray-300 dark:text-gray-600 hidden sm:inline">/</span>
             <span id="breadcrumb-cluster" class="text-gray-500 dark:text-gray-400 hidden sm:inline">Ringkasan</span>
             <span class="text-gray-300 dark:text-gray-600 hidden sm:inline">/</span>
-            <span id="breadcrumb-current-page" class="font-bold text-gray-800 dark:text-white">Beranda</span>
+            <span id="breadcrumb-current-page" class="font-bold text-gray-800 dark:text-white truncate max-w-[140px] sm:max-w-none">Beranda</span>
           </div>
         </div>
 
         <!-- Global Search & Actions -->
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
           
           <!-- Search input -->
           <div class="relative hidden sm:block">
@@ -967,13 +976,13 @@
           </div>
 
           <!-- Quick Action Button -->
-          <button id="btn-quick-create-task" onclick="openCreateTaskModal()" class="bg-brand-emerald hover:bg-brand-hover text-white text-xs font-semibold px-3 py-1.5 rounded-xl flex items-center gap-1.5 transition shadow-sm cursor-pointer">
+          <button id="btn-quick-create-task" onclick="openCreateTaskModal()" class="bg-brand-emerald hover:bg-brand-hover text-white text-xs font-semibold p-1.5 sm:px-3 sm:py-1.5 rounded-xl flex items-center gap-1.5 transition shadow-sm cursor-pointer">
             <i data-lucide="plus" class="w-3.5 h-3.5"></i>
             <span class="hidden sm:inline">Tambah Tugas</span>
           </button>
 
           <!-- Current Sprint Badge -->
-          <span class="text-[11px] font-semibold bg-gray-100 dark:bg-[#192722] text-gray-700 dark:text-gray-300 px-2.5 py-1 rounded-xl border border-gray-200 dark:border-gray-800 flex items-center gap-1">
+          <span class="text-[11px] font-semibold bg-gray-100 dark:bg-[#192722] text-gray-700 dark:text-gray-300 px-2 sm:px-2.5 py-1 rounded-xl border border-gray-200 dark:border-gray-800 flex items-center gap-1 whitespace-nowrap">
             <i data-lucide="zap" class="w-3 h-3 text-amber-500"></i>
             <span id="topbar-sprint-badge">Sprint 1 (Q1)</span>
           </span>
@@ -982,7 +991,7 @@
       </div>
 
       <!-- MAIN SCROLLABLE VIEW CANVAS -->
-      <main id="main-view-container" class="flex-1 overflow-y-auto p-4 sm:p-6 pb-24 md:pb-8">
+      <main id="main-view-container" class="flex-1 overflow-y-auto p-3 sm:p-6 pb-24 md:pb-8">
         <!-- Views are rendered dynamically into this container by app.js -->
         <div id="view-loading" class="text-center py-20 text-gray-400">
           <i data-lucide="loader-2" class="w-8 h-8 mx-auto animate-spin text-brand-emerald mb-2"></i>
@@ -1026,7 +1035,7 @@
        GEMINI AI STUDIO COPILOT (FLOATING BUTTON & INTERACTIVE CHAT DRAWER)
        ======================================================================== -->
   <!-- Floating Button -->
-  <button id="btn-floating-gemini" onclick="toggleGeminiCopilot()" class="fixed bottom-20 md:bottom-6 right-4 md:right-6 z-[950] flex items-center gap-2 px-3.5 py-2.5 md:px-4 md:py-3 rounded-full bg-gradient-to-r from-emerald-800 via-teal-800 to-sky-800 hover:from-emerald-700 hover:to-sky-700 text-white font-semibold text-xs shadow-2xl border border-emerald-400/50 hover:scale-105 active:scale-95 transition-all duration-200 group" aria-label="Buka AI Copilot Gemini" title="Asisten AI Gemini Studio (Ctrl+Shift+G)">
+  <button id="btn-floating-gemini" onclick="toggleGeminiCopilot()" class="hidden fixed bottom-[76px] md:bottom-6 right-3 md:right-6 z-[950] flex items-center gap-2 p-2.5 sm:px-3.5 sm:py-2.5 md:px-4 md:py-3 rounded-full bg-gradient-to-r from-emerald-800 via-teal-800 to-sky-800 hover:from-emerald-700 hover:to-sky-700 text-white font-semibold text-xs shadow-2xl border border-emerald-400/50 hover:scale-105 active:scale-95 transition-all duration-200 group" aria-label="Buka AI Copilot Gemini" title="Asisten AI Gemini Studio (Ctrl+Shift+G)">
     <div class="relative">
       <i data-lucide="sparkles" class="w-4 h-4 text-amber-300 animate-pulse"></i>
       <span class="absolute -top-1 -right-1 w-2 h-2 bg-emerald-400 rounded-full animate-ping"></span>
@@ -1171,8 +1180,8 @@
        ======================================================================== -->
   
   <!-- MODAL CONTAINER (Dynamic Backdrop) -->
-  <div id="global-modal-backdrop" class="fixed inset-0 modal-backdrop z-[999] hidden flex items-center justify-center p-4">
-    <div id="global-modal-card" class="bg-white rounded-xl border border-brand-border shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+  <div id="global-modal-backdrop" class="fixed inset-0 modal-backdrop z-[999] hidden flex items-center justify-center p-2 sm:p-4">
+    <div id="global-modal-card" class="bg-white dark:bg-[#121C18] rounded-xl border border-brand-border dark:border-[#23362F] shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
       <!-- Injected modal content -->
     </div>
   </div>
@@ -1184,6 +1193,6 @@
   <div id="printable-content" class="hidden"></div>
 
   <!-- Application Logic -->
-  <script src="app.js?v=3.2"></script>
+  <script src="app.js?v=3.3"></script>
 </body>
 </html>

@@ -1064,6 +1064,30 @@ function openQuickActionSheet() {
 // ==============================================================================
 let currentView = 'overview';
 
+function resetSidebarForViewport() {
+  const sidebar = document.getElementById('main-sidebar');
+  const backdrop = document.getElementById('mobile-sidebar-backdrop');
+  if (sidebar) {
+    sidebar.classList.add('hidden', 'md:flex');
+    sidebar.classList.remove('fixed', 'inset-0', 'inset-y-0', 'left-0', 'z-50', 'shadow-2xl');
+  }
+  if (backdrop) backdrop.classList.add('hidden');
+}
+
+function openMobileSidebar() {
+  const sidebar = document.getElementById('main-sidebar');
+  const backdrop = document.getElementById('mobile-sidebar-backdrop');
+  if (sidebar) {
+    sidebar.classList.remove('hidden');
+    sidebar.classList.add('fixed', 'inset-y-0', 'left-0', 'z-50', 'shadow-2xl', 'flex');
+  }
+  if (backdrop) backdrop.classList.remove('hidden');
+}
+
+function closeMobileSidebar() {
+  resetSidebarForViewport();
+}
+
 function toggleSidebarCollapse() {
   const sidebar = document.getElementById('main-sidebar');
   const icon = document.getElementById('sidebar-collapse-icon');
@@ -1107,6 +1131,7 @@ function navigateTo(viewName) {
   if (app) app.classList.remove('hidden');
   if (topbar) topbar.classList.remove('hidden');
   if (banners) banners.classList.remove('hidden');
+  closeMobileSidebar();
 
   window.location.hash = '#/' + (viewName === 'overview' ? 'dashboard' : viewName);
   currentView = viewName;
@@ -1658,12 +1683,12 @@ function renderTasksView() {
       
       <!-- Toolbar Filter & View Switcher -->
       <div class="bg-white p-3.5 rounded-xl border border-brand-border flex flex-wrap items-center justify-between gap-3">
-        <div class="flex flex-wrap items-center gap-2 text-xs">
+        <div class="flex flex-wrap items-center gap-2 text-xs w-full sm:w-auto min-w-0">
           
           <!-- Filter Co-Founder -->
-          <div class="flex items-center gap-1.5">
-            <span class="text-gray-500">PIC:</span>
-            <select id="filter-task-assignee" class="bg-gray-50 border border-gray-300 rounded px-2 py-1 text-xs focus:ring-1 focus:ring-brand-emerald">
+          <div class="flex items-center gap-1.5 min-w-0 flex-1 sm:flex-initial">
+            <span class="text-gray-500 shrink-0">PIC:</span>
+            <select id="filter-task-assignee" class="bg-gray-50 border border-gray-300 rounded px-2 py-1 text-xs focus:ring-1 focus:ring-brand-emerald max-w-full w-full sm:w-auto min-w-0">
               <option value="all" ${taskFilterAssignee === 'all' ? 'selected' : ''}>Semua Co-Founder</option>
               ${Object.values(store.state.users).filter(u => u.id !== 'client_guest').map(u => `
                 <option value="${u.id}" ${taskFilterAssignee === u.id ? 'selected' : ''}>${u.name}</option>
@@ -1672,9 +1697,9 @@ function renderTasksView() {
           </div>
 
           <!-- Filter Unit Bisnis -->
-          <div class="flex items-center gap-1.5">
-            <span class="text-gray-500">Unit:</span>
-            <select id="filter-task-unit" class="bg-gray-50 border border-gray-300 rounded px-2 py-1 text-xs focus:ring-1 focus:ring-brand-emerald">
+          <div class="flex items-center gap-1.5 min-w-0 flex-1 sm:flex-initial">
+            <span class="text-gray-500 shrink-0">Unit:</span>
+            <select id="filter-task-unit" class="bg-gray-50 border border-gray-300 rounded px-2 py-1 text-xs focus:ring-1 focus:ring-brand-emerald max-w-full w-full sm:w-auto min-w-0">
               <option value="all" ${taskFilterUnit === 'all' ? 'selected' : ''}>Semua Unit Bisnis</option>
               ${Object.values(store.state.units).map(u => `
                 <option value="${u.code}" ${taskFilterUnit === u.code ? 'selected' : ''}>${u.name}</option>
@@ -1684,7 +1709,7 @@ function renderTasksView() {
 
         </div>
 
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-between sm:justify-end">
           
           <!-- View Switcher -->
           <div class="flex bg-gray-100 p-0.5 rounded-lg border border-gray-200 text-xs">
@@ -8659,6 +8684,7 @@ function checkAuthAndRender() {
   const mobileNav = document.querySelector('.mobile-bottom-nav');
   const publicHome = document.getElementById('public-homepage');
   const sidebar = document.getElementById('main-sidebar');
+  const floatingGemini = document.getElementById('btn-floating-gemini');
 
   const isAuthenticated = !!(store.state.authSession && store.state.authSession.isAuthenticated && store.state.authSession.userId);
   const isDash = isDashboardRoute();
@@ -8681,19 +8707,18 @@ function checkAuthAndRender() {
       if (topbarSimulator) topbarSimulator.classList.remove('hidden');
       if (dynamicBanners) dynamicBanners.classList.remove('hidden');
       if (mobileNav) mobileNav.classList.remove('hidden');
-      if (sidebar) {
-        sidebar.classList.remove('hidden');
-        sidebar.classList.add('md:flex');
-      }
+      if (floatingGemini) floatingGemini.classList.remove('hidden');
+      resetSidebarForViewport();
       updateTopBanners();
     } else {
       // Standalone clean client portal view for B2B Clients & public visitors
       if (topbarSimulator) topbarSimulator.classList.add('hidden');
       if (dynamicBanners) dynamicBanners.classList.add('hidden');
       if (mobileNav) mobileNav.classList.add('hidden');
+      if (floatingGemini) floatingGemini.classList.add('hidden');
       if (sidebar) {
         sidebar.classList.add('hidden');
-        sidebar.classList.remove('md:flex');
+        sidebar.classList.remove('md:flex', 'fixed', 'inset-y-0', 'left-0', 'z-50');
       }
     }
 
@@ -8715,10 +8740,8 @@ function checkAuthAndRender() {
       if (topbarSimulator) topbarSimulator.classList.remove('hidden');
       if (dynamicBanners) dynamicBanners.classList.remove('hidden');
       if (mobileNav) mobileNav.classList.remove('hidden');
-      if (sidebar) {
-        sidebar.classList.remove('hidden');
-        sidebar.classList.add('md:flex');
-      }
+      if (floatingGemini) floatingGemini.classList.remove('hidden');
+      resetSidebarForViewport();
 
       const targetView = getViewFromHash();
       const viewChanged = targetView && targetView !== currentView;
@@ -8738,6 +8761,7 @@ function checkAuthAndRender() {
       if (topbarSimulator) topbarSimulator.classList.add('hidden');
       if (dynamicBanners) dynamicBanners.classList.add('hidden');
       if (mobileNav) mobileNav.classList.add('hidden');
+      if (floatingGemini) floatingGemini.classList.add('hidden');
 
       updateHomepageCtaState();
       openLoginModal();
@@ -8751,10 +8775,8 @@ function checkAuthAndRender() {
     if (topbarSimulator) topbarSimulator.classList.add('hidden');
     if (dynamicBanners) dynamicBanners.classList.add('hidden');
     if (mobileNav) mobileNav.classList.add('hidden');
-    if (sidebar) {
-      sidebar.classList.remove('hidden');
-      sidebar.classList.add('md:flex');
-    }
+    if (floatingGemini) floatingGemini.classList.add('hidden');
+    resetSidebarForViewport();
 
     updateHomepageCtaState();
   }
@@ -9975,10 +9997,11 @@ document.addEventListener('DOMContentLoaded', () => {
   const sidebar = document.getElementById('main-sidebar');
   if (btnMobileMenu && sidebar) {
     btnMobileMenu.addEventListener('click', () => {
-      sidebar.classList.toggle('hidden');
-      sidebar.classList.toggle('fixed');
-      sidebar.classList.toggle('inset-0');
-      sidebar.classList.toggle('z-50');
+      if (sidebar.classList.contains('hidden')) {
+        openMobileSidebar();
+      } else {
+        closeMobileSidebar();
+      }
     });
   }
 
@@ -10105,17 +10128,17 @@ function viewPublicHomepage() {
   const topbar = document.getElementById('topbar-simulator');
   const banners = document.getElementById('dynamic-banners-container');
   const auth = document.getElementById('auth-screen');
-  const sidebar = document.getElementById('main-sidebar');
+  const mobileNav = document.querySelector('.mobile-bottom-nav');
+  const floatingGemini = document.getElementById('btn-floating-gemini');
 
   if (home) home.classList.remove('hidden');
   if (app) app.classList.add('hidden');
   if (topbar) topbar.classList.add('hidden');
   if (banners) banners.classList.add('hidden');
   if (auth) auth.classList.add('hidden');
-  if (sidebar) {
-    sidebar.classList.remove('hidden');
-    sidebar.classList.add('md:flex');
-  }
+  if (mobileNav) mobileNav.classList.add('hidden');
+  if (floatingGemini) floatingGemini.classList.add('hidden');
+  resetSidebarForViewport();
 
   updateHomepageCtaState();
   window.scrollTo({ top: 0, behavior: 'smooth' });
