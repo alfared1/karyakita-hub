@@ -4037,7 +4037,660 @@ function touchLeadFollowUp(leadId) {
 // ------------------------------------------------------------------------------
 // VIEW 7: KEUANGAN & BAGI HASIL SYIRKAH 'ABDAN / FINANCE (Tahap 2)
 // ------------------------------------------------------------------------------
-let financeActiveTab = 'ledger'; // 'ledger' | 'syirkah' | 'invoice'
+let financeActiveTab = 'ledger'; // 'ledger' | 'cfo-queue' | 'syirkah' | 'invoice'
+
+const cfoQueueState = {
+  pin: (typeof sessionStorage !== 'undefined' && sessionStorage.getItem('kk_hub_cfo_pin')) || '',
+  unlocked: Boolean(typeof sessionStorage !== 'undefined' && sessionStorage.getItem('kk_hub_cfo_pin')),
+  loading: false,
+  error: '',
+  filter: 'all',
+  orders: [],
+  counts: { all: 0, verifying: 0, waiting: 0, verified: 0, rejected: 0, cancelled: 0 },
+  currentCashIdr: 0,
+  targetCashIdr: 3500000,
+  gateway: null,
+  academySettings: {
+    waGroupLink: 'https://chat.whatsapp.com/BY0bTaIxQE22VwmM9jxgoQ?s=cl&p=a&iam=2',
+    zoomLink: 'https://meet.google.com/karyakita-ai-academy-batch1',
+    promptPackUrl: 'https://karyakita-ai.vercel.app/resources/karyakita-prompt-pack-v1.pdf',
+    scheduleLabel: 'Sabtu, 6 Desember 2026 · 09.30 – 12.00 WIB'
+  },
+  academySaving: false,
+  syncingHub: false,
+  calcAmount: '1250000',
+  calcMethod: 'GOPAY',
+  simOrderCode: '',
+  simMethod: 'GOPAY',
+  simRunning: false,
+  simResult: null,
+  loadedOnce: false
+};
+
+function openHubAcademyAdminTab() {
+  financeActiveTab = 'cfo-queue';
+  navigateTo('finance');
+}
+
+function escapeHubHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function estimateHubGatewayFee(amountIdr, methodCode) {
+  const amt = Math.max(0, Number(amountIdr) || 0);
+  if (methodCode === 'BSI_DIRECT') {
+    return { mdrIdr: 0, netToBsiIdr: amt, feeLabel: 'Gratis (0% MDR)' };
+  }
+  if (['GOPAY', 'DANA', 'OVO', 'SHOPEEPAY', 'LINKAJA', 'QRIS'].includes(methodCode)) {
+    const mdrIdr = Math.round(amt * 0.02);
+    return { mdrIdr, netToBsiIdr: Math.max(0, amt - mdrIdr), feeLabel: 'MDR ~2,0% E-Wallet/QRIS' };
+  }
+  const mdrIdr = Math.min(amt, 4000);
+  return { mdrIdr, netToBsiIdr: Math.max(0, amt - mdrIdr), feeLabel: 'Rp4.000 Flat Virtual Account' };
+}
+
+function getOrderStatusBadgeHtml(status) {
+  const map = {
+    VERIFYING_PROOF: 'bg-amber-100 text-amber-900 border-amber-300',
+    WAITING_FULL_100: 'bg-sky-100 text-sky-900 border-sky-300',
+    LOCKED_WAITING_DP: 'bg-sky-100 text-sky-900 border-sky-300',
+    DP_50_VERIFIED: 'bg-emerald-100 text-emerald-900 border-emerald-300',
+    WAITING_FINAL_50: 'bg-indigo-100 text-indigo-900 border-indigo-300',
+    PAID_100_VERIFIED: 'bg-emerald-600 text-white border-emerald-700',
+    REJECTED_PROOF: 'bg-red-100 text-red-800 border-red-300',
+    CANCELLED: 'bg-gray-200 text-gray-700 border-gray-300',
+    EXPIRED: 'bg-gray-200 text-gray-700 border-gray-300'
+  };
+  const cls = map[status] || 'bg-gray-100 text-gray-700 border-gray-300';
+  return `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${cls}">${escapeHubHtml(status)}</span>`;
+}
+
+async function loadCfoQueueData(showSpinner = true) {
+  if (!cfoQueueState.pin) return;
+  if (showSpinner) {
+    cfoQueueState.loading = true;
+    cfoQueueState.error = '';
+    if (currentView === 'finance' && financeActiveTab === 'cfo-queue') {
+      const container = document.getElementById('cfo-queue-dynamic-root');
+      if (container) container.innerHTML = '<div class="p-8 text-center text-xs text-gray-500">Memuat antrean pembayaran & pengaturan AI Academy dari Neon...</div>';
+    }
+  }
+
+  try {
+    const [ordersRes, academyRes] = await Promise.all([
+      fetch(`/api/admin-orders?filter=${encodeURIComponent(cfoQueueState.filter)}`, {
+        headers: { 'x-cfo-pin': cfoQueueState.pin }
+      }),
+      fetch('/api/academy-settings')
+    ]);
+
+    const ordersJson = await ordersRes.json();
+    if (!ordersRes.ok || !ordersJson.success) {
+      if (ordersRes.status === 401) {
+        cfoQueueState.unlocked = false;
+        cfoQueueState.pin = '';
+        if (typeof sessionStorage !== 'undefined') sessionStorage.removeItem('kk_hub_cfo_pin');
+      }
+      throw new Error(ordersJson.error || 'PIN CFO tidak valid atau gagal memuat antrean.');
+    }
+
+    cfoQueueState.unlocked = true;
+    cfoQueueState.loadedOnce = true;
+    cfoQueueState.orders = Array.isArray(ordersJson.orders) ? ordersJson.orders : [];
+    cfoQueueState.counts = ordersJson.counts || cfoQueueState.counts;
+    cfoQueueState.currentCashIdr = Number(ordersJson.currentCashIdr || 0);
+    cfoQueueState.targetCashIdr = Number(ordersJson.targetCashIdr || 3500000);
+    cfoQueueState.gateway = ordersJson.gateway || null;
+
+    if (academyRes.ok) {
+      const acadJson = await academyRes.json();
+      if (acadJson && acadJson.settings) {
+        cfoQueueState.academySettings = acadJson.settings;
+      }
+    }
+  } catch (err) {
+    cfoQueueState.error = err.message || 'Gagal terhubung ke API CFO KaryaKita Hub.';
+  } finally {
+    cfoQueueState.loading = false;
+    if (currentView === 'finance' && financeActiveTab === 'cfo-queue') {
+      renderActiveView();
+    }
+  }
+}
+
+async function unlockCfoQueueDesk(e) {
+  if (e && e.preventDefault) e.preventDefault();
+  const pinInput = document.getElementById('cfo-desk-pin-input');
+  const pinVal = (pinInput ? pinInput.value : '').trim();
+  if (!pinVal) {
+    cfoQueueState.error = 'Masukkan PIN CFO terlebih dahulu.';
+    renderActiveView();
+    return;
+  }
+  cfoQueueState.pin = pinVal;
+  if (typeof sessionStorage !== 'undefined') sessionStorage.setItem('kk_hub_cfo_pin', pinVal);
+  await loadCfoQueueData(true);
+}
+
+function lockCfoQueueDesk() {
+  cfoQueueState.pin = '';
+  cfoQueueState.unlocked = false;
+  cfoQueueState.loadedOnce = false;
+  cfoQueueState.orders = [];
+  if (typeof sessionStorage !== 'undefined') sessionStorage.removeItem('kk_hub_cfo_pin');
+  renderActiveView();
+}
+
+function setCfoQueueFilter(nextFilter) {
+  cfoQueueState.filter = nextFilter;
+  loadCfoQueueData(true);
+}
+
+async function saveHubAcademySettings(e) {
+  if (e && e.preventDefault) e.preventDefault();
+  const waGroupLink = (document.getElementById('hub-acad-wa-link')?.value || '').trim();
+  const scheduleLabel = (document.getElementById('hub-acad-schedule')?.value || '').trim();
+  const zoomLink = (document.getElementById('hub-acad-zoom')?.value || '').trim();
+  const promptPackUrl = (document.getElementById('hub-acad-prompt')?.value || '').trim();
+
+  if (!waGroupLink || !/^https?:\/\//i.test(waGroupLink)) {
+    showToast('Tautan Grup WA harus diawali https:// atau http://', 'error');
+    return;
+  }
+
+  cfoQueueState.academySaving = true;
+  renderActiveView();
+
+  try {
+    const res = await fetch('/api/academy-settings', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-cfo-pin': cfoQueueState.pin
+      },
+      body: JSON.stringify({
+        pin: cfoQueueState.pin,
+        waGroupLink,
+        scheduleLabel,
+        zoomLink,
+        promptPackUrl
+      })
+    });
+    const json = await res.json();
+    if (!res.ok || !json.success) {
+      throw new Error(json.error || 'Gagal menyimpan pengaturan AI Academy.');
+    }
+    cfoQueueState.academySettings = json.settings;
+    showToast('Link Grup WA & Kelas AI Academy tersimpan dan langsung aktif di halaman peserta!');
+  } catch (err) {
+    showToast(err.message || 'Gagal menyimpan pengaturan.', 'error');
+  } finally {
+    cfoQueueState.academySaving = false;
+    renderActiveView();
+  }
+}
+
+async function syncOrdersToHubOs() {
+  cfoQueueState.syncingHub = true;
+  renderActiveView();
+  try {
+    const res = await fetch('/api/admin-orders', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-cfo-pin': cfoQueueState.pin
+      },
+      body: JSON.stringify({ action: 'SYNC_ALL_HUB', pin: cfoQueueState.pin })
+    });
+    const json = await res.json();
+    if (!res.ok || !json.success) {
+      throw new Error(json.error || 'Gagal sinkronisasi ke Hub OS.');
+    }
+    showToast(json.message || 'Sinkronisasi berhasil!');
+    if (typeof store.loadState === 'function') {
+      await store.loadState();
+    }
+    await loadCfoQueueData(false);
+  } catch (err) {
+    showToast(err.message || 'Gagal menyinkronkan ke Hub OS.', 'error');
+    cfoQueueState.syncingHub = false;
+    renderActiveView();
+  } finally {
+    cfoQueueState.syncingHub = false;
+  }
+}
+
+async function runHubSandboxSimulation() {
+  const waitingOrders = cfoQueueState.orders.filter(o =>
+    ['WAITING_FULL_100', 'LOCKED_WAITING_DP', 'WAITING_FINAL_50', 'VERIFYING_PROOF'].includes(o.paymentGateStatus)
+  );
+  const selectedCode = cfoQueueState.simOrderCode || (waitingOrders[0] && waitingOrders[0].orderCode) || '';
+  if (!selectedCode) {
+    showToast('Tidak ada pesanan berstatus menunggu/verifikasi untuk disimulasikan.', 'warning');
+    return;
+  }
+
+  cfoQueueState.simRunning = true;
+  cfoQueueState.simResult = null;
+  renderActiveView();
+
+  try {
+    const res = await fetch('/api/admin-orders', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-cfo-pin': cfoQueueState.pin
+      },
+      body: JSON.stringify({
+        action: 'SANDBOX_SIMULATE',
+        pin: cfoQueueState.pin,
+        orderCode: selectedCode,
+        methodCode: cfoQueueState.simMethod
+      })
+    });
+    const json = await res.json();
+    if (!res.ok || !json.success) {
+      throw new Error(json.error || 'Simulasi Sandbox gagal.');
+    }
+    cfoQueueState.simResult = { ok: true, message: json.message };
+    showToast(json.message);
+    await loadCfoQueueData(false);
+  } catch (err) {
+    cfoQueueState.simResult = { ok: false, message: err.message || 'Simulasi gagal.' };
+    renderActiveView();
+  } finally {
+    cfoQueueState.simRunning = false;
+  }
+}
+
+function openWebOrderActionModal(orderCode) {
+  const order = cfoQueueState.orders.find(o => o.orderCode === orderCode);
+  if (!order) return;
+
+  const formatRp = (num) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(num || 0);
+  const canApprove = ['VERIFYING_PROOF', 'WAITING_FULL_100', 'LOCKED_WAITING_DP', 'WAITING_FINAL_50'].includes(order.paymentGateStatus);
+  const canRequestFinal50 = order.scheme === 'B2B_DP_50_50' && order.paymentGateStatus === 'DP_50_VERIFIED';
+  const canCancel = !['PAID_100_VERIFIED', 'CANCELLED', 'EXPIRED'].includes(order.paymentGateStatus);
+  const isFinalApproval = order.scheme === 'B2B_DP_50_50' && order.paymentGateStatus === 'WAITING_FINAL_50';
+
+  const proofHtml = order.proofUrl
+    ? `<div class="p-3 bg-sky-50 rounded-xl border border-sky-200 text-xs space-y-2">
+         <div class="flex items-center justify-between font-bold text-sky-900">
+           <span>Bukti Transfer Terlampir</span>
+           <a href="${escapeHubHtml(order.proofUrl)}" target="_blank" class="underline text-sky-700">Buka Tautan Bukti &rarr;</a>
+         </div>
+         <div class="max-h-48 overflow-hidden rounded-lg border border-sky-200 bg-white flex items-center justify-center p-1">
+           <img src="${escapeHubHtml(order.proofUrl)}" alt="Bukti Transfer" class="max-h-44 object-contain" onerror="this.style.display='none';">
+         </div>
+       </div>`
+    : `<div class="p-3 bg-amber-50 rounded-xl border border-amber-200 text-xs text-amber-900">Belum ada bukti transfer manual yang diunggah (atau menunggu settlement otomatis via Mayar).</div>`;
+
+  const logsHtml = Array.isArray(order.auditLogs) && order.auditLogs.length > 0
+    ? order.auditLogs.map(l => `
+        <div class="p-2 bg-gray-50 rounded border border-gray-200 text-[11px]">
+          <div class="flex justify-between font-semibold text-gray-800">
+            <span>${escapeHubHtml(l.action)} (${escapeHubHtml(l.actorName)})</span>
+            <span class="text-gray-500 font-mono">${escapeHubHtml(l.beforeStatus)} &rarr; ${escapeHubHtml(l.afterStatus)}</span>
+          </div>
+          <p class="text-gray-600 mt-0.5">${escapeHubHtml(l.note)}</p>
+        </div>
+      `).join('')
+    : '<p class="text-[11px] text-gray-400">Belum ada catatan audit.</p>';
+
+  const modalHtml = `
+    <div class="p-5 space-y-4 max-w-xl w-full">
+      <div class="flex items-start justify-between border-b border-brand-border pb-3">
+        <div>
+          <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-900">${escapeHubHtml(order.orderCode)}</span>
+          <h3 class="font-heading font-bold text-base text-gray-900 mt-1">${escapeHubHtml(order.serviceTitle)}</h3>
+          <p class="text-xs text-gray-500">${escapeHubHtml(order.customerName)} · ${escapeHubHtml(order.customerWhatsapp || '-')}</p>
+        </div>
+        ${getOrderStatusBadgeHtml(order.paymentGateStatus)}
+      </div>
+
+      <div class="grid grid-cols-2 gap-3 bg-gray-50 p-3 rounded-xl border border-gray-200 text-xs">
+        <div><span class="text-gray-500 block text-[10px]">Skema</span><strong>${order.scheme === 'B2B_DP_50_50' ? 'B2B DP 50% / Pelunasan 50%' : 'AI Academy Lunas 100%'}</strong></div>
+        <div><span class="text-gray-500 block text-[10px]">Metode Dipilih</span><strong>${escapeHubHtml(order.paymentMethod || 'BSI_DIRECT')}</strong></div>
+        <div><span class="text-gray-500 block text-[10px]">Tagihan Tahap Ini</span><strong class="font-mono text-brand-emerald">${formatRp(order.requiredAmountIdr)}</strong></div>
+        <div><span class="text-gray-500 block text-[10px]">Total Nilai Kontrak</span><strong class="font-mono text-gray-900">${formatRp(order.contractValueIdr)}</strong></div>
+      </div>
+
+      ${proofHtml}
+
+      <div>
+        <label class="block text-xs font-semibold text-gray-700 mb-1">Alasan Penolakan / Pembatalan (jika ditolak atau dibatalkan)</label>
+        <input type="text" id="hub-order-reason-input" placeholder="Misal: Mutasi rekening BSI belum masuk / dibatalkan atas permintaan klien" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs">
+      </div>
+
+      <div>
+        <span class="block text-[11px] font-bold text-gray-700 mb-1.5">Jejak Audit Terbaru</span>
+        <div class="space-y-1.5 max-h-32 overflow-y-auto">${logsHtml}</div>
+      </div>
+
+      <div class="border-t border-brand-border pt-3 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap gap-2">
+          ${canApprove ? `
+            <button onclick="executeWebOrderAction('${escapeHubHtml(order.orderCode)}', '${isFinalApproval ? 'APPROVE_FULL_100' : 'APPROVE'}')" class="px-3.5 py-2 rounded-lg bg-brand-emerald hover:bg-brand-hover text-white text-xs font-bold transition">
+              ${isFinalApproval ? 'Sahkan Pelunasan 100%' : 'Sahkan Pembayaran'}
+            </button>
+          ` : ''}
+          ${canRequestFinal50 ? `
+            <button onclick="executeWebOrderAction('${escapeHubHtml(order.orderCode)}', 'REQUEST_FINAL_50')" class="px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition">
+              Terbitkan Tagihan Pelunasan 50% (+24 Jam)
+            </button>
+          ` : ''}
+          ${order.paymentGateStatus === 'VERIFYING_PROOF' ? `
+            <button onclick="executeWebOrderAction('${escapeHubHtml(order.orderCode)}', 'REJECT')" class="px-3 py-2 rounded-lg border border-red-300 text-red-700 hover:bg-red-50 text-xs font-semibold transition">
+              Tolak Bukti
+            </button>
+          ` : ''}
+          ${canCancel ? `
+            <button onclick="executeWebOrderAction('${escapeHubHtml(order.orderCode)}', 'CANCEL')" class="px-3 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-100 text-xs font-semibold transition">
+              Batalkan Pesanan
+            </button>
+          ` : ''}
+        </div>
+        <button onclick="closeModal()" class="px-3 py-2 rounded-lg border border-gray-300 text-gray-700 text-xs">Tutup</button>
+      </div>
+    </div>
+  `;
+  openModal(modalHtml);
+}
+
+async function executeWebOrderAction(orderCode, actionType) {
+  const reason = (document.getElementById('hub-order-reason-input')?.value || '').trim();
+  if ((actionType === 'REJECT' || actionType === 'CANCEL') && reason.length < 3) {
+    showToast('Mohon isi alasan penolakan/pembatalan minimal 3 karakter.', 'warning');
+    return;
+  }
+
+  const user = store.getCurrentUser();
+  try {
+    const res = await fetch('/api/verify-payment', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-cfo-pin': cfoQueueState.pin
+      },
+      body: JSON.stringify({
+        orderCode,
+        action: actionType,
+        rejectionReason: reason || undefined,
+        actorId: user?.id || 'novita',
+        actorName: user?.name || 'Novita Rani (CFO)',
+        pin: cfoQueueState.pin
+      })
+    });
+    const json = await res.json();
+    if (!res.ok || !json.success) {
+      throw new Error(json.error || 'Gagal memproses aksi verifikasi pesanan.');
+    }
+    closeModal();
+    showToast(json.message || 'Status pesanan berhasil diperbarui!');
+    if (typeof store.loadState === 'function') {
+      await store.loadState();
+    }
+    await loadCfoQueueData(false);
+  } catch (err) {
+    showToast(err.message || 'Gagal memperbarui status pesanan.', 'error');
+  }
+}
+
+function renderCfoQueueTabHtml(formatRp) {
+  if (!cfoQueueState.unlocked) {
+    return `
+      <div class="card-surface p-6 max-w-md mx-auto my-4 space-y-4">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-emerald-100 text-brand-emerald flex items-center justify-center">
+            <i data-lucide="shield-check" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="font-heading font-bold text-sm text-gray-900">Meja Verifikasi CFO & Pengaturan Kelas</h3>
+            <p class="text-xs text-gray-500">Dilindungi PIN Otorisasi CFO (Novita Rani) — Terhubung ke Neon PostgreSQL & Mayar.</p>
+          </div>
+        </div>
+        ${cfoQueueState.error ? `<div class="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700">${escapeHubHtml(cfoQueueState.error)}</div>` : ''}
+        <form onsubmit="unlockCfoQueueDesk(event)" class="space-y-3">
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 mb-1">Masukkan 6 Digit PIN CFO</label>
+            <input type="password" id="cfo-desk-pin-input" maxlength="12" placeholder="••••••" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm font-mono tracking-widest" required>
+          </div>
+          <button type="submit" class="w-full bg-brand-emerald hover:bg-brand-hover text-white text-xs font-bold py-2.5 rounded-lg transition">
+            Buka Meja Verifikasi CFO & Link AI Academy
+          </button>
+        </form>
+      </div>
+    `;
+  }
+
+  const targetCash = Math.max(1, cfoQueueState.targetCashIdr || 3500000);
+  const currentCash = cfoQueueState.currentCashIdr || 0;
+  const pct = Math.min(100, Math.round((currentCash / targetCash) * 100));
+  const acad = cfoQueueState.academySettings || {};
+  const gw = cfoQueueState.gateway || {};
+  const feePreview = estimateHubGatewayFee(cfoQueueState.calcAmount, cfoQueueState.calcMethod);
+  const waitingOrders = cfoQueueState.orders.filter(o =>
+    ['WAITING_FULL_100', 'LOCKED_WAITING_DP', 'WAITING_FINAL_50', 'VERIFYING_PROOF'].includes(o.paymentGateStatus)
+  );
+
+  const filters = [
+    { key: 'all', label: 'Semua', count: cfoQueueState.counts.all },
+    { key: 'verifying', label: 'Perlu Verifikasi', count: cfoQueueState.counts.verifying },
+    { key: 'waiting', label: 'Menunggu Bayar', count: cfoQueueState.counts.waiting },
+    { key: 'verified', label: 'Sah / Lunas', count: cfoQueueState.counts.verified },
+    { key: 'rejected', label: 'Ditolak', count: cfoQueueState.counts.rejected },
+    { key: 'cancelled', label: 'Batal / Kedaluwarsa', count: cfoQueueState.counts.cancelled }
+  ];
+
+  return `
+    <div id="cfo-queue-dynamic-root" class="space-y-5">
+      <!-- Top Bar & Graduation Meter -->
+      <div class="card-surface p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="space-y-1.5 flex-1">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900">TERHUBUNG NEON DB + HUB OS</span>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900">Settlement: BSI 7350300672</span>
+          </div>
+          <h3 class="font-heading font-bold text-sm text-gray-900">Graduation Rule Kas (Target Rp3.500.000)</h3>
+          <div class="w-full max-w-lg bg-gray-100 rounded-full h-2.5 overflow-hidden border border-gray-200">
+            <div class="bg-brand-emerald h-full transition-all" style="width: ${pct}%"></div>
+          </div>
+          <p class="text-[11px] text-gray-600 tabular-nums">
+            Kas Tercatat: <strong class="text-brand-emerald">${formatRp(currentCash)}</strong> / ${formatRp(targetCash)} (${pct}%) · Rezim: <strong>${currentCash >= targetCash ? '30% Ditahan / 70% Dibagi' : '70% Ditahan / 30% Dibagi'}</strong>
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="loadCfoQueueData(true)" class="px-3 py-2 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-700 flex items-center gap-1.5">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Refresh
+          </button>
+          <button onclick="syncOrdersToHubOs()" ${cfoQueueState.syncingHub ? 'disabled' : ''} class="px-3 py-2 rounded-lg bg-brand-emerald hover:bg-brand-hover text-white text-xs font-semibold flex items-center gap-1.5">
+            <i data-lucide="repeat" class="w-3.5 h-3.5"></i> ${cfoQueueState.syncingHub ? 'Menyinkronkan...' : 'Sinkron ke Hub OS'}
+          </button>
+          <button onclick="lockCfoQueueDesk()" class="px-3 py-2 rounded-lg border border-red-200 text-red-700 hover:bg-red-50 text-xs font-semibold">
+            Kunci Meja CFO
+          </button>
+        </div>
+      </div>
+
+      ${cfoQueueState.error ? `<div class="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700">${escapeHubHtml(cfoQueueState.error)}</div>` : ''}
+
+      <!-- Section A: Pengaturan Link Grup WA & Kelas AI Academy (Live Sync ke Web Peserta) -->
+      <div class="card-surface p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-brand-border pb-3">
+          <div>
+            <h4 class="font-heading font-bold text-sm text-gray-900 flex items-center gap-2">
+              <i data-lucide="graduation-cap" class="w-4 h-4 text-brand-emerald"></i>
+              Pengaturan Link Grup WhatsApp &amp; Kelas AI Academy (Real-Time ke Web Peserta)
+            </h4>
+            <p class="text-xs text-gray-500">Perubahan langsung tampil pada halaman <code>/status/terima-kasih</code> &amp; tiket peserta tanpa perlu redeploy Vercel.</p>
+          </div>
+          <a href="https://karyakita-ai.vercel.app/status/terima-kasih" target="_blank" class="text-xs font-semibold text-brand-emerald hover:underline flex items-center gap-1">
+            Lihat Halaman Peserta &rarr;
+          </a>
+        </div>
+
+        <form onsubmit="saveHubAcademySettings(event)" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+          <div>
+            <label class="block font-semibold text-gray-700 mb-1">Tautan Grup WhatsApp Peserta *</label>
+            <input type="url" id="hub-acad-wa-link" value="${escapeHubHtml(acad.waGroupLink || '')}" placeholder="https://chat.whatsapp.com/..." class="w-full border border-gray-300 rounded-lg px-3 py-2 font-mono text-xs" required>
+          </div>
+          <div>
+            <label class="block font-semibold text-gray-700 mb-1">Jadwal Sesi Kelas</label>
+            <input type="text" id="hub-acad-schedule" value="${escapeHubHtml(acad.scheduleLabel || '')}" placeholder="Sabtu, 6 Desember 2026 · 09.30 – 12.00 WIB" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs">
+          </div>
+          <div>
+            <label class="block font-semibold text-gray-700 mb-1">Link Ruang Kelas (Google Meet / Zoom)</label>
+            <input type="url" id="hub-acad-zoom" value="${escapeHubHtml(acad.zoomLink || '')}" placeholder="https://meet.google.com/..." class="w-full border border-gray-300 rounded-lg px-3 py-2 font-mono text-xs">
+          </div>
+          <div>
+            <label class="block font-semibold text-gray-700 mb-1">Link Prompt Pack / Materi PDF</label>
+            <input type="url" id="hub-acad-prompt" value="${escapeHubHtml(acad.promptPackUrl || '')}" placeholder="https://karyakita-ai.vercel.app/resources/..." class="w-full border border-gray-300 rounded-lg px-3 py-2 font-mono text-xs">
+          </div>
+          <div class="md:col-span-2 flex justify-end pt-1">
+            <button type="submit" ${cfoQueueState.academySaving ? 'disabled' : ''} class="px-4 py-2 rounded-lg bg-brand-emerald hover:bg-brand-hover text-white text-xs font-bold transition">
+              ${cfoQueueState.academySaving ? 'Menyimpan...' : 'Simpan Pengaturan Link AI Academy'}
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Section B: Antrean Pesanan Web (PublicOrder) -->
+      <div class="card-surface p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h4 class="font-heading font-bold text-sm text-gray-900">Antrean Pembayaran Website &amp; B2B (<code>PublicOrder</code>)</h4>
+            <p class="text-xs text-gray-500">Klik tombol aksi untuk melihat bukti transfer, mengesahkan pelunasan/DP, atau menolak bukti.</p>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            ${filters.map(f => `
+              <button onclick="setCfoQueueFilter('${f.key}')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition ${cfoQueueState.filter === f.key ? 'bg-brand-emerald text-white border-brand-emerald' : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'}">
+                ${f.label} (${f.count || 0})
+              </button>
+            `).join('')}
+          </div>
+        </div>
+
+        <div class="overflow-x-auto border border-gray-200 rounded-xl">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-gray-50 text-gray-600 uppercase text-[10px]">
+              <tr>
+                <th class="px-3 py-2.5">Order &amp; Layanan</th>
+                <th class="px-3 py-2.5">Klien / Peserta</th>
+                <th class="px-3 py-2.5 text-right">Tagihan</th>
+                <th class="px-3 py-2.5">Status</th>
+                <th class="px-3 py-2.5 text-right">Aksi CFO</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-200 bg-white">
+              ${cfoQueueState.orders.length === 0 ? `
+                <tr><td colspan="5" class="px-4 py-8 text-center text-gray-400">Belum ada transaksi pada filter ini.</td></tr>
+              ` : cfoQueueState.orders.map(o => `
+                <tr class="hover:bg-gray-50">
+                  <td class="px-3 py-2.5">
+                    <div class="font-mono font-bold text-brand-emerald">${escapeHubHtml(o.orderCode)}</div>
+                    <div class="text-gray-800 font-semibold">${escapeHubHtml(o.serviceTitle)}</div>
+                    <span class="text-[10px] text-gray-500">${o.scheme === 'B2B_DP_50_50' ? 'B2B DP 50%' : 'AI Academy'} · ${escapeHubHtml(o.paymentMethod || 'BSI_DIRECT')}</span>
+                  </td>
+                  <td class="px-3 py-2.5">
+                    <div class="font-semibold text-gray-900">${escapeHubHtml(o.customerName)}</div>
+                    <div class="text-[11px] text-gray-500 font-mono">${escapeHubHtml(o.customerWhatsapp || '-')}</div>
+                  </td>
+                  <td class="px-3 py-2.5 text-right tabular-nums">
+                    <div class="font-bold text-gray-900">${formatRp(o.requiredAmountIdr)}</div>
+                    ${o.scheme === 'B2B_DP_50_50' ? `<div class="text-[10px] text-gray-500">Total: ${formatRp(o.contractValueIdr)}</div>` : ''}
+                  </td>
+                  <td class="px-3 py-2.5">
+                    ${getOrderStatusBadgeHtml(o.paymentGateStatus)}
+                    ${o.proofUrl ? `<a href="${escapeHubHtml(o.proofUrl)}" target="_blank" class="block text-[10px] text-sky-700 underline mt-1">Lihat Bukti</a>` : ''}
+                  </td>
+                  <td class="px-3 py-2.5 text-right">
+                    <button onclick="openWebOrderActionModal('${escapeHubHtml(o.orderCode)}')" class="px-3 py-1.5 rounded-lg bg-brand-emerald hover:bg-brand-hover text-white text-[11px] font-semibold transition">
+                      Periksa / Verifikasi
+                    </button>
+                  </td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Section C: Status Mayar, Kalkulator MDR BSI & Simulasi Webhook -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="card-surface p-5 space-y-3 text-xs">
+          <h4 class="font-heading font-bold text-sm text-gray-900 flex items-center gap-2">
+            <i data-lucide="zap" class="w-4 h-4 text-brand-emerald"></i>
+            Status Integrasi Mayar &amp; Kalkulator Net Settlement BSI
+          </h4>
+          <div class="p-3 rounded-lg bg-emerald-50 border border-emerald-200 space-y-1">
+            <div>Provider Aktif: <strong>Mayar (${escapeHubHtml(gw.mayarMode || 'PAYMENT_LINK')})</strong></div>
+            <div>Link Batch 1: <a href="${escapeHubHtml(gw.paymentLinkUrl || 'https://karyakita.myr.id/pl/ai-academy-karyakita-batch-1')}" target="_blank" class="text-brand-emerald underline font-mono break-all">${escapeHubHtml(gw.paymentLinkUrl || 'https://karyakita.myr.id/pl/ai-academy-karyakita-batch-1')}</a></div>
+            <div>Webhook URL: <code class="font-mono text-[11px]">${escapeHubHtml(gw.webhookEndpoint || 'https://karyakita-ai.vercel.app/api/webhooks/mayar')}</code></div>
+            <div>Rekening Settlement: <strong>BSI (451) · 7350300672 a.n. Syauqi Muhammad Al Fatih</strong></div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 pt-1">
+            <div>
+              <label class="block font-semibold text-gray-700 mb-1">Nominal Transaksi (Rp)</label>
+              <input type="number" value="${escapeHubHtml(cfoQueueState.calcAmount)}" oninput="updateHubCalcPreview(this.value, cfoQueueState.calcMethod);" class="w-full border border-gray-300 rounded-lg px-2.5 py-1.5 font-mono">
+            </div>
+            <div>
+              <label class="block font-semibold text-gray-700 mb-1">Kanal Pembayaran</label>
+              <select onchange="updateHubCalcPreview(cfoQueueState.calcAmount, this.value);" class="w-full border border-gray-300 rounded-lg px-2.5 py-1.5">
+                <option value="BSI_DIRECT" ${cfoQueueState.calcMethod === 'BSI_DIRECT' ? 'selected' : ''}>Transfer BSI Manual (0%)</option>
+                <option value="GOPAY" ${cfoQueueState.calcMethod === 'GOPAY' ? 'selected' : ''}>QRIS / GoPay / E-Wallet (~2%)</option>
+                <option value="VA_BSI" ${cfoQueueState.calcMethod === 'VA_BSI' ? 'selected' : ''}>Virtual Account Bank (Rp4.000)</option>
+              </select>
+            </div>
+          </div>
+          <div id="hub-cfo-calc-preview" class="p-3 rounded-lg bg-gray-50 border border-gray-200 flex items-center justify-between tabular-nums">
+            <span>Estimasi Biaya MDR (${escapeHubHtml(feePreview.feeLabel)}): <strong>${formatRp(feePreview.mdrIdr)}</strong></span>
+            <span class="text-brand-emerald font-bold">Masuk ke BSI: ${formatRp(feePreview.netToBsiIdr)}</span>
+          </div>
+        </div>
+
+        <div class="card-surface p-5 space-y-3 text-xs">
+          <h4 class="font-heading font-bold text-sm text-gray-900 flex items-center gap-2">
+            <i data-lucide="flask-conical" class="w-4 h-4 text-amber-700"></i>
+            Simulator Settlement Sandbox (Uji Alur Order Web)
+          </h4>
+          <p class="text-gray-500">Pilih pesanan berstatus Menunggu / Perlu Verifikasi untuk menyimulasikan pelunasan instan ke Neon DB.</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div>
+              <label class="block font-semibold text-gray-700 mb-1">Pilih Order Code</label>
+              <select onchange="cfoQueueState.simOrderCode=this.value" class="w-full border border-gray-300 rounded-lg px-2.5 py-1.5 font-mono">
+                ${waitingOrders.length === 0 ? '<option value="">Tidak ada order menunggu</option>' : waitingOrders.map(o => `
+                  <option value="${escapeHubHtml(o.orderCode)}" ${cfoQueueState.simOrderCode === o.orderCode ? 'selected' : ''}>${escapeHubHtml(o.orderCode)} (${escapeHubHtml(o.customerName)})</option>
+                `).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block font-semibold text-gray-700 mb-1">Metode Simulasi</label>
+              <select onchange="cfoQueueState.simMethod=this.value" class="w-full border border-gray-300 rounded-lg px-2.5 py-1.5">
+                <option value="GOPAY" ${cfoQueueState.simMethod === 'GOPAY' ? 'selected' : ''}>QRIS / GoPay</option>
+                <option value="VA_BSI" ${cfoQueueState.simMethod === 'VA_BSI' ? 'selected' : ''}>VA Bank Syariah Indonesia</option>
+                <option value="VA_BCA" ${cfoQueueState.simMethod === 'VA_BCA' ? 'selected' : ''}>VA BCA</option>
+              </select>
+            </div>
+          </div>
+          <button onclick="runHubSandboxSimulation()" ${cfoQueueState.simRunning || waitingOrders.length === 0 ? 'disabled' : ''} class="px-4 py-2 rounded-lg bg-amber-700 hover:bg-amber-800 disabled:opacity-50 text-white font-bold transition">
+            ${cfoQueueState.simRunning ? 'Menjalankan Simulasi...' : 'Jalankan Simulasi Settlement Sandbox'}
+          </button>
+          ${cfoQueueState.simResult ? `
+            <div class="p-2.5 rounded-lg border ${cfoQueueState.simResult.ok ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-red-50 border-red-200 text-red-700'}">
+              ${escapeHubHtml(cfoQueueState.simResult.message)}
+            </div>
+          ` : ''}
+        </div>
+      </div>
+    </div>
+  `;
+}
 
 function renderFinanceView() {
   const user = store.getCurrentUser();
@@ -4124,10 +4777,14 @@ function renderFinanceView() {
       </div>
 
       <!-- Navigation Tabs -->
-      <div class="flex border-b border-brand-border bg-white px-4 pt-2 rounded-t-xl text-xs font-semibold gap-4">
+      <div class="flex flex-wrap border-b border-brand-border bg-white px-4 pt-2 rounded-t-xl text-xs font-semibold gap-4">
         <button id="tab-fin-ledger" class="py-2.5 border-b-2 ${financeActiveTab === 'ledger' ? 'border-brand-emerald text-brand-emerald' : 'border-transparent text-gray-500 hover:text-gray-800'} transition flex items-center gap-1.5">
           <i data-lucide="receipt" class="w-3.5 h-3.5"></i>
           <span>Buku Kas & Pelacak Qardh</span>
+        </button>
+        <button id="tab-fin-cfo-queue" class="py-2.5 border-b-2 ${financeActiveTab === 'cfo-queue' ? 'border-brand-emerald text-brand-emerald' : 'border-transparent text-gray-500 hover:text-gray-800'} transition flex items-center gap-1.5">
+          <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+          <span>Meja CFO: Antrean Web, Mayar & Link WA</span>
         </button>
         <button id="tab-fin-syirkah" class="py-2.5 border-b-2 ${financeActiveTab === 'syirkah' ? 'border-brand-emerald text-brand-emerald' : 'border-transparent text-gray-500 hover:text-gray-800'} transition flex items-center gap-1.5">
           <i data-lucide="calculator" class="w-3.5 h-3.5"></i>
@@ -4139,7 +4796,7 @@ function renderFinanceView() {
         </button>
       </div>
 
-      ${financeActiveTab === 'ledger' ? `
+      ${financeActiveTab === 'cfo-queue' ? renderCfoQueueTabHtml(formatRp) : financeActiveTab === 'ledger' ? `
         <!-- TAB 1: CASHFLOW LEDGER & QARDH -->
         <div class="space-y-4">
           
@@ -4441,14 +5098,36 @@ function renderFinanceView() {
   `;
 }
 
+function updateHubCalcPreview(amountVal, methodVal) {
+  cfoQueueState.calcAmount = String(amountVal ?? '0');
+  cfoQueueState.calcMethod = methodVal || 'GOPAY';
+  const el = document.getElementById('hub-cfo-calc-preview');
+  if (!el) return;
+  const formatRp = (num) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(num || 0);
+  const feePreview = estimateHubGatewayFee(cfoQueueState.calcAmount, cfoQueueState.calcMethod);
+  el.innerHTML = `<span>Estimasi Biaya MDR (${escapeHubHtml(feePreview.feeLabel)}): <strong>${formatRp(feePreview.mdrIdr)}</strong></span><span class="text-brand-emerald font-bold">Masuk ke BSI: ${formatRp(feePreview.netToBsiIdr)}</span>`;
+}
+
 function initFinanceEvents() {
   const tabLedger = document.getElementById('tab-fin-ledger');
+  const tabCfoQueue = document.getElementById('tab-fin-cfo-queue');
   const tabSyirkah = document.getElementById('tab-fin-syirkah');
   const tabInvoice = document.getElementById('tab-fin-invoice');
 
   if (tabLedger) tabLedger.addEventListener('click', () => { financeActiveTab = 'ledger'; renderActiveView(); });
+  if (tabCfoQueue) tabCfoQueue.addEventListener('click', () => {
+    financeActiveTab = 'cfo-queue';
+    renderActiveView();
+    if (cfoQueueState.unlocked && !cfoQueueState.loadedOnce && !cfoQueueState.loading) {
+      loadCfoQueueData(true);
+    }
+  });
   if (tabSyirkah) tabSyirkah.addEventListener('click', () => { financeActiveTab = 'syirkah'; renderActiveView(); });
   if (tabInvoice) tabInvoice.addEventListener('click', () => { financeActiveTab = 'invoice'; renderActiveView(); });
+
+  if (financeActiveTab === 'cfo-queue' && cfoQueueState.unlocked && !cfoQueueState.loadedOnce && !cfoQueueState.loading) {
+    loadCfoQueueData(true);
+  }
 }
 
 function openRecordCashflowModal() {
@@ -4768,7 +5447,11 @@ function renderAcademyView() {
             Admin: Alfatih (Kepala AI) & Nazwa (CRO). Workshop Publik Rp75.000 & Pelatihan Korporat B2B.
           </p>
         </div>
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="openHubAcademyAdminTab()" class="border border-brand-emerald text-brand-emerald hover:bg-emerald-50 text-xs font-semibold px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition">
+            <i data-lucide="settings" class="w-3.5 h-3.5"></i>
+            <span>Atur Link Grup WA & Verifikasi Web</span>
+          </button>
           <button onclick="copyPaidParticipantsWa()" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition">
             <i data-lucide="copy" class="w-3.5 h-3.5"></i>
             <span>Salin WA Peserta Lunas</span>

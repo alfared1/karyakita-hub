@@ -129,37 +129,87 @@ module.exports = async function handler(req, res) {
       afterStatus = 'PAID_100_VERIFIED';
       auditAction = 'APPROVE_PAYMENT_FULL';
       isApproval = true;
-      paymentAmount = existingOrder ? Number(existingOrder.contractValueIdr) / 2 : (project ? project.contractValueIdr / 2 : 0);
-      auditNote = `Pelunasan 100% disahkan oleh ${actorName}. Seluruh kewajiban lunas.`;
+      paymentAmount = existingOrder
+        ? Math.max(0, Number(existingOrder.contractValueIdr) - (existingOrder.paymentGateStatus === 'WAITING_FINAL_50' ? Number(existingOrder.requiredAmountIdr) : 0))
+        : (project ? project.contractValueIdr / 2 : 0);
+      if (existingOrder && existingOrder.scheme === 'B2B_DP_50_50' && existingOrder.paymentGateStatus !== 'DP_50_VERIFIED' && existingOrder.paymentGateStatus !== 'WAITING_FINAL_50') {
+        paymentAmount = Number(existingOrder.requiredAmountIdr);
+      }
+      auditNote = `Pelunasan 100% disahkan sebesar Rp${paymentAmount.toLocaleString('id-ID')} oleh ${actorName}. Seluruh kewajiban lunas.`;
     } else if (action === 'APPROVE_DP_50' || action === 'APPROVE') {
-      afterStatus = existingOrder && existingOrder.scheme === 'PUBLIC_FULL_100' ? 'PAID_100_VERIFIED' : 'DP_50_VERIFIED';
-      auditAction = 'APPROVE_PAYMENT_DP';
+      const isPublic = existingOrder && existingOrder.scheme === 'PUBLIC_FULL_100';
+      const isFinalPhase = existingOrder && (existingOrder.paymentGateStatus === 'WAITING_FINAL_50' || (existingOrder.paymentGateStatus === 'VERIFYING_PROOF' && existingOrder.scheme === 'B2B_DP_50_50' && Number(existingOrder.requiredAmountIdr) > 0 && Number(existingOrder.contractValueIdr) > 0 && existingOrder.verifiedById));
+      afterStatus = isPublic || isFinalPhase ? 'PAID_100_VERIFIED' : 'DP_50_VERIFIED';
+      auditAction = afterStatus === 'PAID_100_VERIFIED' ? 'APPROVE_PAYMENT_FULL' : 'APPROVE_PAYMENT_DP';
       isApproval = true;
       paymentAmount = existingOrder ? Number(existingOrder.requiredAmountIdr) : (project ? project.contractValueIdr / 2 : 0);
       auditNote = `Pembayaran (${afterStatus}) disahkan sebesar Rp${paymentAmount.toLocaleString('id-ID')} oleh ${actorName}.`;
+    } else if (action === 'REQUEST_FINAL_50') {
+      afterStatus = 'WAITING_FINAL_50';
+      auditAction = 'REQUEST_FINAL_50';
+      auditNote = `Tagihan pelunasan 50% diterbitkan oleh ${actorName}. Batas waktu pembayaran 24 jam.`;
     } else if (action === 'REJECT') {
       afterStatus = 'REJECTED_PROOF';
       auditAction = 'REJECT_PAYMENT';
       auditNote = `Bukti pembayaran ditolak oleh ${actorName}: ${rejectionReason || 'Bukti transfer tidak valid/mutasi belum masuk'}`;
+    } else if (action === 'CANCEL') {
+      afterStatus = 'CANCELLED';
+      auditAction = 'CANCEL_ORDER';
+      auditNote = `Pesanan dibatalkan oleh ${actorName}: ${rejectionReason || 'Dibatalkan oleh admin keuangan.'}`;
+    }
+
+    // 2b. Ambil academy_settings terbaru dari studio_state agar link Grup WA & Zoom selalu sinkron
+    let academySettings = {
+      waGroupLink: process.env.NEXT_PUBLIC_ACADEMY_WA_GROUP_URL || 'https://chat.whatsapp.com/BY0bTaIxQE22VwmM9jxgoQ?s=cl&p=a&iam=2',
+      zoomLink: process.env.NEXT_PUBLIC_ACADEMY_ZOOM_URL || 'https://meet.google.com/karyakita-ai-academy-batch1',
+      promptPackUrl: process.env.NEXT_PUBLIC_ACADEMY_PROMPT_PACK_URL || `${APP_URL}/resources/karyakita-prompt-pack-v1.pdf`
+    };
+    try {
+      const acadRows = await sql`SELECT state FROM studio_state WHERE key = 'academy_settings' LIMIT 1;`;
+      if (acadRows && acadRows.length > 0 && acadRows[0].state) {
+        academySettings = { ...academySettings, ...acadRows[0].state };
+      }
+    } catch (e) {
+      console.warn('[Academy Settings Read Fallback]:', e.message);
     }
 
     // 3. Update tabel PublicOrder & OrderAuditLog di database Neon
     if (existingOrder) {
+      let existingFulfillment = {};
+      if (existingOrder.fulfillmentJson && typeof existingOrder.fulfillmentJson === 'object') {
+        existingFulfillment = existingOrder.fulfillmentJson;
+      }
+
       let fulfillmentPayload = null;
       if (afterStatus === 'PAID_100_VERIFIED') {
         if (existingOrder.scheme === 'PUBLIC_FULL_100') {
           fulfillmentPayload = JSON.stringify({
-            zoomLink: 'https://meet.google.com/karyakita-ai-academy-batch1',
-            waGroupLink: 'https://chat.whatsapp.com/KaryaKitaAIAcademyB1',
-            promptPackUrl: `${APP_URL}/resources/karyakita-prompt-pack-v1.pdf`,
+            ...existingFulfillment,
+            zoomLink: academySettings.zoomLink,
+            waGroupLink: academySettings.waGroupLink,
+            promptPackUrl: academySettings.promptPackUrl,
             message: 'Selamat! Pembayaran Anda telah disahkan oleh CFO KaryaKita Hub. Silakan gabung ke grup koordinasi.'
           });
         } else {
           fulfillmentPayload = JSON.stringify({
+            ...existingFulfillment,
             projectFilesUrl: 'https://drive.google.com/drive/folders/karyakita-master-handoff',
             message: 'Seluruh kewajiban lunas. Berkas master final dan hak cipta telah diserahkan.'
           });
         }
+      } else if (afterStatus === 'WAITING_FINAL_50') {
+        const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+        fulfillmentPayload = JSON.stringify({
+          ...existingFulfillment,
+          paymentExpiresAt: expiresAt,
+          finalInvoiceNote: 'Proyek telah memasuki tahap finalisasi. Silakan selesaikan pelunasan 50% sebelum batas waktu berakhir.'
+        });
+      } else if (afterStatus === 'CANCELLED') {
+        fulfillmentPayload = JSON.stringify({
+          ...existingFulfillment,
+          cancelledAt: new Date().toISOString(),
+          cancellationReason: rejectionReason || 'Dibatalkan oleh admin keuangan.'
+        });
       }
 
       const orderLogId = 'log-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
@@ -168,10 +218,10 @@ module.exports = async function handler(req, res) {
         UPDATE "PublicOrder"
         SET 
           "paymentGateStatus" = ${afterStatus}::"PaymentGateStatus",
-          "rejectionReason" = ${action === 'REJECT' ? (rejectionReason || 'Bukti transfer tidak valid') : null},
-          "verifiedById" = ${actorName},
-          "verifiedAt" = NOW(),
-          "fulfillmentJson" = ${fulfillmentPayload ? fulfillmentPayload : existingOrder.fulfillmentJson}::jsonb,
+          "rejectionReason" = ${(action === 'REJECT' || action === 'CANCEL') ? (rejectionReason || (action === 'CANCEL' ? 'Dibatalkan oleh admin keuangan.' : 'Bukti transfer tidak valid')) : null},
+          "verifiedById" = ${(isApproval || action === 'REJECT') ? actorName : existingOrder.verifiedById},
+          "verifiedAt" = ${isApproval ? new Date().toISOString() : existingOrder.verifiedAt},
+          "fulfillmentJson" = ${fulfillmentPayload ? fulfillmentPayload : (existingOrder.fulfillmentJson ? JSON.stringify(existingOrder.fulfillmentJson) : null)}::jsonb,
           "updatedAt" = NOW()
         WHERE "orderCode" = ${orderCode};
       `;
@@ -214,20 +264,23 @@ module.exports = async function handler(req, res) {
     }
 
     let createdCashEntry = null;
-    if (isApproval && project) {
+    if (isApproval && (project || existingOrder)) {
       const isDp50 = afterStatus === 'DP_50_VERIFIED';
       const cashflowId = `cf-${orderCode || project.id}-${isDp50 ? 'dp50' : 'paid100'}`;
       const existingCashIndex = state.cashflow.findIndex(c => c.id === cashflowId);
+      const unitId = (project && project.unitId) || (existingOrder && existingOrder.unitCode) || 'academy';
+      const titleLabel = (project && project.title) || (existingOrder && existingOrder.serviceTitle) || orderCode;
+      const clientLabel = (project && project.clientName) || (existingOrder && existingOrder.customerName) || 'Klien';
 
       createdCashEntry = {
         id: cashflowId,
         date: todayStr,
         type: 'INCOME',
-        unitId: project.unitId,
-        projectId: project.id,
-        category: (state.units && state.units[project.unitId]?.name) || 'Proyek B2B',
-        amountIdr: paymentAmount || (project.contractValueIdr / 2),
-        description: `${isDp50 ? 'DP 50%' : 'Pelunasan 100%'} Kontrak Proyek ${project.title} (${project.clientName})`,
+        unitId,
+        projectId: project ? project.id : null,
+        category: (state.units && state.units[unitId]?.name) || (existingOrder?.scheme === 'PUBLIC_FULL_100' ? 'AI Academy' : 'Proyek B2B'),
+        amountIdr: paymentAmount || (project ? project.contractValueIdr / 2 : 0),
+        description: `${existingOrder?.scheme === 'PUBLIC_FULL_100' ? 'Pendaftaran Lunas' : (isDp50 ? 'DP 50%' : 'Pelunasan 100%')} ${titleLabel} (${clientLabel})`,
         proofUrl: finalProofUrl,
         createdById: actorId,
         _updatedAt: now
@@ -244,7 +297,7 @@ module.exports = async function handler(req, res) {
       id: `aud-hub-${now}-${Math.random().toString(36).slice(2, 6)}`,
       actorName: actorName,
       action: auditAction,
-      entity: `Project: ${project ? project.title : orderCode}`,
+      entity: `Order/Project: ${project ? project.title : orderCode}`,
       details: auditNote,
       timestamp: new Date().toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }) + ' WIB',
       _updatedAt: now
@@ -265,9 +318,17 @@ module.exports = async function handler(req, res) {
     const targetCustomerName = (existingOrder && existingOrder.customerName) || (project && project.clientName) || 'Klien';
 
     if (targetWhatsapp) {
-      const notifMsg = isApproval
-        ? `*Halo ${targetCustomerName}!*\n\nPembayaran Anda untuk pesanan *${orderCode}* telah *DISETUJUI & DISAHKAN* oleh Novita (CFO KaryaKita) melalui Dashboard Studio KaryaKita Hub.\n\nCek status proyek & akses layanan Anda di:\n${APP_URL}/status/${orderCode}\n\nTerima kasih telah berkolaborasi bersama KaryaKita Studio!`
-        : `*Halo ${targetCustomerName}*,\n\nMohon maaf, bukti transfer untuk pesanan *${orderCode}* belum dapat kami sahkan dengan alasan:\n"${rejectionReason || 'Bukti transfer tidak sesuai / mutasi belum tercatat'}"\n\nSilakan unggah ulang bukti yang benar di:\n${APP_URL}/status/${orderCode}`;
+      let notifMsg = '';
+      if (isApproval) {
+        notifMsg = `*Halo ${targetCustomerName}!*\n\nPembayaran Anda untuk pesanan *${orderCode}* telah *DISETUJUI & DISAHKAN* oleh Novita (CFO KaryaKita) melalui Dashboard KaryaKita Hub.\n\nCek status & akses layanan Anda di:\n${APP_URL}/status/${orderCode}\n\nTerima kasih telah berkolaborasi bersama KaryaKita Studio!`;
+      } else if (action === 'REQUEST_FINAL_50') {
+        const payLink = (existingOrder && existingOrder.magicLinkToken) ? `${APP_URL}/pay/${existingOrder.magicLinkToken}` : `${APP_URL}/status/${orderCode}`;
+        notifMsg = `*Halo ${targetCustomerName}!*\n\nProyek pesanan *${orderCode}* telah selesai dan siap serah terima. Silakan selesaikan *Pelunasan 50%* melalui tautan berikut (batas waktu 24 jam):\n${payLink}\n\nTerima kasih!`;
+      } else if (action === 'CANCEL') {
+        notifMsg = `*Halo ${targetCustomerName}*,\n\nPesanan *${orderCode}* telah dibatalkan oleh tim keuangan KaryaKita dengan catatan:\n"${rejectionReason || 'Dibatalkan oleh admin keuangan.'}"`;
+      } else {
+        notifMsg = `*Halo ${targetCustomerName}*,\n\nMohon maaf, bukti transfer untuk pesanan *${orderCode}* belum dapat kami sahkan dengan alasan:\n"${rejectionReason || 'Bukti transfer tidak sesuai / mutasi belum tercatat'}"\n\nSilakan unggah ulang bukti yang benar di:\n${APP_URL}/status/${orderCode}`;
+      }
 
       await sendWhatsAppNotification(targetWhatsapp, notifMsg);
     }
