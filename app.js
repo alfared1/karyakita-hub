@@ -4060,8 +4060,14 @@ const cfoQueueState = {
     waGroupLink: 'https://chat.whatsapp.com/BY0bTaIxQE22VwmM9jxgoQ?s=cl&p=a&iam=2',
     zoomLink: 'https://meet.google.com/karyakita-ai-academy-batch1',
     promptPackUrl: 'https://karyakita-ai.vercel.app/resources/karyakita-prompt-pack-v1.pdf',
-    scheduleLabel: 'Sabtu, 6 Desember 2026 · 09.30 – 12.00 WIB'
+    scheduleLabel: 'Sabtu, 6 Desember 2026 · 09.30 – 12.00 WIB',
+    batchBadge: 'KARYAKITA AI ACADEMY · BATCH 1',
+    workshopTitle: 'Prompt Engineering Praktis & AI Workflow Mastery',
+    workshopDate: 'Sabtu, 6 Desember 2026',
+    workshopTime: '09.30 – 12.00 WIB (2,5 Jam Praktik)',
+    workshopPlatform: 'Google Meet Interaktif'
   },
+  academyLoadedOnce: false,
   academySaving: false,
   syncingHub: false,
   calcAmount: '1250000',
@@ -4076,13 +4082,14 @@ const cfoQueueState = {
 function isCfoQueueViewActive() {
   return (
     (currentView === 'finance' && financeActiveTab === 'cfo-queue') ||
-    (currentView === 'system' && systemActiveTab === 'cfo-queue')
+    (currentView === 'system' && systemActiveTab === 'cfo-queue') ||
+    (currentView === 'academy' && academyActiveTab === 'live-schedule')
   );
 }
 
 function openHubAcademyAdminTab() {
-  financeActiveTab = 'cfo-queue';
-  navigateTo('finance');
+  academyActiveTab = 'live-schedule';
+  navigateTo('academy');
 }
 
 function openCeoPaymentAdminTab() {
@@ -4208,10 +4215,33 @@ function setCfoQueueFilter(nextFilter) {
   loadCfoQueueData(true);
 }
 
+async function loadAcademySettingsOnly() {
+  try {
+    const res = await fetch('/api/academy-settings');
+    if (res.ok) {
+      const json = await res.json();
+      if (json && json.settings) {
+        cfoQueueState.academySettings = { ...cfoQueueState.academySettings, ...json.settings };
+        cfoQueueState.academyLoadedOnce = true;
+        if (currentView === 'academy' && academyActiveTab === 'live-schedule') {
+          renderActiveView();
+        }
+      }
+    }
+  } catch (err) {
+    console.warn('Gagal memuat pengaturan AI Academy:', err);
+  }
+}
+
 async function saveHubAcademySettings(e) {
   if (e && e.preventDefault) e.preventDefault();
   const waGroupLink = (document.getElementById('hub-acad-wa-link')?.value || '').trim();
-  const scheduleLabel = (document.getElementById('hub-acad-schedule')?.value || '').trim();
+  const batchBadge = (document.getElementById('hub-acad-batch-badge')?.value || '').trim();
+  const workshopTitle = (document.getElementById('hub-acad-title')?.value || '').trim();
+  const workshopDate = (document.getElementById('hub-acad-date')?.value || '').trim();
+  const workshopTime = (document.getElementById('hub-acad-time')?.value || '').trim();
+  const workshopPlatform = (document.getElementById('hub-acad-platform')?.value || '').trim();
+  const scheduleLabelInput = (document.getElementById('hub-acad-schedule')?.value || '').trim();
   const zoomLink = (document.getElementById('hub-acad-zoom')?.value || '').trim();
   const promptPackUrl = (document.getElementById('hub-acad-prompt')?.value || '').trim();
 
@@ -4219,6 +4249,12 @@ async function saveHubAcademySettings(e) {
     showToast('Tautan Grup WA harus diawali https:// atau http://', 'error');
     return;
   }
+  if (!workshopTitle || !workshopDate || !workshopTime) {
+    showToast('Judul workshop, hari/tanggal, dan waktu sesi wajib diisi.', 'warning');
+    return;
+  }
+
+  const scheduleLabel = scheduleLabelInput || `${workshopDate} · ${workshopTime}`;
 
   cfoQueueState.academySaving = true;
   renderActiveView();
@@ -4233,6 +4269,11 @@ async function saveHubAcademySettings(e) {
       body: JSON.stringify({
         pin: cfoQueueState.pin,
         waGroupLink,
+        batchBadge,
+        workshopTitle,
+        workshopDate,
+        workshopTime,
+        workshopPlatform,
         scheduleLabel,
         zoomLink,
         promptPackUrl
@@ -4240,10 +4281,11 @@ async function saveHubAcademySettings(e) {
     });
     const json = await res.json();
     if (!res.ok || !json.success) {
-      throw new Error(json.error || 'Gagal menyimpan pengaturan AI Academy.');
+      throw new Error(json.error || 'Gagal menyimpan pengaturan Jadwal Workshop Live.');
     }
     cfoQueueState.academySettings = json.settings;
-    showToast('Link Grup WA & Kelas AI Academy tersimpan dan langsung aktif di halaman peserta!');
+    cfoQueueState.academyLoadedOnce = true;
+    showToast('Jadwal Workshop Live & Link Grup WA tersimpan dan langsung aktif di website!');
   } catch (err) {
     showToast(err.message || 'Gagal menyimpan pengaturan.', 'error');
   } finally {
@@ -4458,6 +4500,105 @@ async function executeWebOrderAction(orderCode, actionType) {
   }
 }
 
+function renderAcademySettingsAdminCardHtml() {
+  const acad = cfoQueueState.academySettings || {};
+  return `
+    <div class="card-surface p-5 space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-brand-border pb-3">
+        <div>
+          <h4 class="font-heading font-bold text-sm text-gray-900 flex items-center gap-2">
+            <i data-lucide="calendar-clock" class="w-4 h-4 text-brand-emerald"></i>
+            Pengaturan Jadwal Workshop Live &amp; Link Kelas AI Academy (Real-Time ke Web Publik)
+          </h4>
+          <p class="text-xs text-gray-500">Perubahan langsung tampil pada kartu <strong>Jadwal Workshop Live</strong> di <code>/daftar/ai-academy</code> serta halaman peserta <code>/status/terima-kasih</code>.</p>
+        </div>
+        <div class="flex items-center gap-3 shrink-0">
+          <a href="https://karyakita-ai.vercel.app/daftar/ai-academy" target="_blank" class="text-xs font-semibold text-brand-emerald hover:underline flex items-center gap-1">
+            Lihat /daftar/ai-academy &rarr;
+          </a>
+          <a href="https://karyakita-ai.vercel.app/status/terima-kasih" target="_blank" class="text-xs font-semibold text-sky-700 hover:underline flex items-center gap-1">
+            Lihat /status/terima-kasih &rarr;
+          </a>
+        </div>
+      </div>
+
+      ${!cfoQueueState.unlocked ? `
+        <form onsubmit="unlockCfoQueueDesk(event)" class="p-4 rounded-xl bg-amber-50 border border-amber-200 flex flex-col sm:flex-row sm:items-end gap-3 text-xs">
+          <div class="flex-1">
+            <label class="block font-bold text-amber-950 mb-1">Masukkan PIN Otorisasi CFO/Admin untuk Mengedit Jadwal Live Website</label>
+            <input type="password" id="cfo-desk-pin-input" maxlength="12" placeholder="••••••" class="w-full border border-amber-300 bg-white rounded-lg px-3 py-2 font-mono tracking-widest" required>
+          </div>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-brand-emerald hover:bg-brand-hover text-white font-bold transition shrink-0">
+            Buka Akses Edit Jadwal
+          </button>
+        </form>
+      ` : ''}
+
+      <!-- Preview Kartu Jadwal Live Seperti di Website -->
+      <div class="p-4 rounded-xl bg-[#F8FAF9] border border-[#CFE0D8] grid grid-cols-1 md:grid-cols-2 gap-4 items-center text-xs">
+        <div class="space-y-1.5">
+          <span class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#EEF5F2] text-[#0F4C3A] border border-[#CFE0D8]">
+            ${escapeHubHtml(acad.batchBadge || 'KARYAKITA AI ACADEMY · BATCH 1')}
+          </span>
+          <div class="font-bold text-sm text-gray-900">${escapeHubHtml(acad.workshopTitle || '')}</div>
+          <div class="text-gray-600">Hari &amp; Tanggal: <strong>${escapeHubHtml(acad.workshopDate || '')}</strong></div>
+          <div class="text-gray-600">Waktu: <strong>${escapeHubHtml(acad.workshopTime || '')}</strong></div>
+          <div class="text-gray-600">Platform: <strong>${escapeHubHtml(acad.workshopPlatform || '')}</strong></div>
+        </div>
+        <div class="p-3 rounded-lg bg-white border border-gray-200 space-y-1">
+          <span class="text-[10px] font-bold uppercase text-gray-500 block">Status Sinkronisasi Web Publik</span>
+          <div class="text-xs font-semibold text-brand-emerald">Aktif Terhubung ke Neon PostgreSQL (studio_state)</div>
+          <div class="text-[11px] text-gray-500 break-all">Grup WA: ${escapeHubHtml(acad.waGroupLink || '')}</div>
+        </div>
+      </div>
+
+      <form onsubmit="saveHubAcademySettings(event)" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+        <div>
+          <label class="block font-semibold text-gray-700 mb-1">Label Batch / Badge Atas</label>
+          <input type="text" id="hub-acad-batch-badge" value="${escapeHubHtml(acad.batchBadge || '')}" placeholder="KARYAKITA AI ACADEMY · BATCH 1" ${!cfoQueueState.unlocked ? 'disabled' : ''} class="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs disabled:bg-gray-100">
+        </div>
+        <div>
+          <label class="block font-semibold text-gray-700 mb-1">Judul / Topik Workshop Live *</label>
+          <input type="text" id="hub-acad-title" value="${escapeHubHtml(acad.workshopTitle || '')}" placeholder="Prompt Engineering Praktis & AI Workflow Mastery" ${!cfoQueueState.unlocked ? 'disabled' : ''} class="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs disabled:bg-gray-100" required>
+        </div>
+        <div>
+          <label class="block font-semibold text-gray-700 mb-1">Hari &amp; Tanggal Live *</label>
+          <input type="text" id="hub-acad-date" value="${escapeHubHtml(acad.workshopDate || '')}" placeholder="Sabtu, 6 Desember 2026" ${!cfoQueueState.unlocked ? 'disabled' : ''} class="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs disabled:bg-gray-100" required>
+        </div>
+        <div>
+          <label class="block font-semibold text-gray-700 mb-1">Waktu &amp; Durasi Sesi *</label>
+          <input type="text" id="hub-acad-time" value="${escapeHubHtml(acad.workshopTime || '')}" placeholder="09.30 – 12.00 WIB (2,5 Jam Praktik)" ${!cfoQueueState.unlocked ? 'disabled' : ''} class="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs disabled:bg-gray-100" required>
+        </div>
+        <div>
+          <label class="block font-semibold text-gray-700 mb-1">Platform Kelas</label>
+          <input type="text" id="hub-acad-platform" value="${escapeHubHtml(acad.workshopPlatform || '')}" placeholder="Google Meet Interaktif" ${!cfoQueueState.unlocked ? 'disabled' : ''} class="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs disabled:bg-gray-100">
+        </div>
+        <div>
+          <label class="block font-semibold text-gray-700 mb-1">Ringkasan Jadwal (Halaman Terima Kasih)</label>
+          <input type="text" id="hub-acad-schedule" value="${escapeHubHtml(acad.scheduleLabel || '')}" placeholder="Otomatis dari tanggal & waktu jika dikosongkan" ${!cfoQueueState.unlocked ? 'disabled' : ''} class="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs disabled:bg-gray-100">
+        </div>
+        <div>
+          <label class="block font-semibold text-gray-700 mb-1">Tautan Grup WhatsApp Peserta *</label>
+          <input type="url" id="hub-acad-wa-link" value="${escapeHubHtml(acad.waGroupLink || '')}" placeholder="https://chat.whatsapp.com/..." ${!cfoQueueState.unlocked ? 'disabled' : ''} class="w-full border border-gray-300 rounded-lg px-3 py-2 font-mono text-xs disabled:bg-gray-100" required>
+        </div>
+        <div>
+          <label class="block font-semibold text-gray-700 mb-1">Link Ruang Kelas (Google Meet / Zoom)</label>
+          <input type="url" id="hub-acad-zoom" value="${escapeHubHtml(acad.zoomLink || '')}" placeholder="https://meet.google.com/..." ${!cfoQueueState.unlocked ? 'disabled' : ''} class="w-full border border-gray-300 rounded-lg px-3 py-2 font-mono text-xs disabled:bg-gray-100">
+        </div>
+        <div class="md:col-span-2">
+          <label class="block font-semibold text-gray-700 mb-1">Link Prompt Pack / Materi PDF</label>
+          <input type="url" id="hub-acad-prompt" value="${escapeHubHtml(acad.promptPackUrl || '')}" placeholder="https://karyakita-ai.vercel.app/resources/..." ${!cfoQueueState.unlocked ? 'disabled' : ''} class="w-full border border-gray-300 rounded-lg px-3 py-2 font-mono text-xs disabled:bg-gray-100">
+        </div>
+        <div class="md:col-span-2 flex justify-end pt-1">
+          <button type="submit" ${(!cfoQueueState.unlocked || cfoQueueState.academySaving) ? 'disabled' : ''} class="px-4 py-2 rounded-lg bg-brand-emerald hover:bg-brand-hover disabled:opacity-50 text-white text-xs font-bold transition">
+            ${cfoQueueState.academySaving ? 'Menyimpan...' : 'Simpan Jadwal Workshop Live & Link Kelas'}
+          </button>
+        </div>
+      </form>
+    </div>
+  `;
+}
+
 function renderCfoQueueTabHtml(formatRp) {
   if (!cfoQueueState.unlocked) {
     return `
@@ -4537,45 +4678,8 @@ function renderCfoQueueTabHtml(formatRp) {
 
       ${cfoQueueState.error ? `<div class="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700">${escapeHubHtml(cfoQueueState.error)}</div>` : ''}
 
-      <!-- Section A: Pengaturan Link Grup WA & Kelas AI Academy (Live Sync ke Web Peserta) -->
-      <div class="card-surface p-5 space-y-4">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-brand-border pb-3">
-          <div>
-            <h4 class="font-heading font-bold text-sm text-gray-900 flex items-center gap-2">
-              <i data-lucide="graduation-cap" class="w-4 h-4 text-brand-emerald"></i>
-              Pengaturan Link Grup WhatsApp &amp; Kelas AI Academy (Real-Time ke Web Peserta)
-            </h4>
-            <p class="text-xs text-gray-500">Perubahan langsung tampil pada halaman <code>/status/terima-kasih</code> &amp; tiket peserta tanpa perlu redeploy Vercel.</p>
-          </div>
-          <a href="https://karyakita-ai.vercel.app/status/terima-kasih" target="_blank" class="text-xs font-semibold text-brand-emerald hover:underline flex items-center gap-1">
-            Lihat Halaman Peserta &rarr;
-          </a>
-        </div>
-
-        <form onsubmit="saveHubAcademySettings(event)" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-          <div>
-            <label class="block font-semibold text-gray-700 mb-1">Tautan Grup WhatsApp Peserta *</label>
-            <input type="url" id="hub-acad-wa-link" value="${escapeHubHtml(acad.waGroupLink || '')}" placeholder="https://chat.whatsapp.com/..." class="w-full border border-gray-300 rounded-lg px-3 py-2 font-mono text-xs" required>
-          </div>
-          <div>
-            <label class="block font-semibold text-gray-700 mb-1">Jadwal Sesi Kelas</label>
-            <input type="text" id="hub-acad-schedule" value="${escapeHubHtml(acad.scheduleLabel || '')}" placeholder="Sabtu, 6 Desember 2026 · 09.30 – 12.00 WIB" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs">
-          </div>
-          <div>
-            <label class="block font-semibold text-gray-700 mb-1">Link Ruang Kelas (Google Meet / Zoom)</label>
-            <input type="url" id="hub-acad-zoom" value="${escapeHubHtml(acad.zoomLink || '')}" placeholder="https://meet.google.com/..." class="w-full border border-gray-300 rounded-lg px-3 py-2 font-mono text-xs">
-          </div>
-          <div>
-            <label class="block font-semibold text-gray-700 mb-1">Link Prompt Pack / Materi PDF</label>
-            <input type="url" id="hub-acad-prompt" value="${escapeHubHtml(acad.promptPackUrl || '')}" placeholder="https://karyakita-ai.vercel.app/resources/..." class="w-full border border-gray-300 rounded-lg px-3 py-2 font-mono text-xs">
-          </div>
-          <div class="md:col-span-2 flex justify-end pt-1">
-            <button type="submit" ${cfoQueueState.academySaving ? 'disabled' : ''} class="px-4 py-2 rounded-lg bg-brand-emerald hover:bg-brand-hover text-white text-xs font-bold transition">
-              ${cfoQueueState.academySaving ? 'Menyimpan...' : 'Simpan Pengaturan Link AI Academy'}
-            </button>
-          </div>
-        </form>
-      </div>
+      <!-- Section A: Pengaturan Jadwal Workshop Live & Link Kelas AI Academy (Live Sync ke Web Peserta) -->
+      ${renderAcademySettingsAdminCardHtml()}
 
       <!-- Section B: Antrean Pesanan Web (PublicOrder) -->
       <div class="card-surface p-5 space-y-4">
@@ -5450,6 +5554,8 @@ function previewInvoice() {
 // ------------------------------------------------------------------------------
 // VIEW 8: AI ACADEMY / ACADEMY (Tahap 2)
 // ------------------------------------------------------------------------------
+let academyActiveTab = 'batches'; // 'batches' | 'live-schedule'
+
 function renderAcademyView() {
   const batches = store.state.academyBatches;
 
@@ -5462,13 +5568,13 @@ function renderAcademyView() {
             KaryaKita AI Academy (Lini 5 — Mesin Pendapatan Berulang)
           </h3>
           <p class="text-xs text-gray-500 mt-0.5">
-            Admin: Alfatih (Kepala AI) & Nazwa (CRO). Workshop Publik Rp75.000 & Pelatihan Korporat B2B.
+            Admin: Alfatih (Kepala AI) & Nazwa (CRO). Workshop Publik & Pelatihan Korporat B2B.
           </p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
-          <button onclick="openHubAcademyAdminTab()" class="border border-brand-emerald text-brand-emerald hover:bg-emerald-50 text-xs font-semibold px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition">
-            <i data-lucide="settings" class="w-3.5 h-3.5"></i>
-            <span>Atur Link Grup WA & Verifikasi Web</span>
+          <button onclick="academyActiveTab='live-schedule'; renderActiveView();" class="border border-brand-emerald text-brand-emerald hover:bg-emerald-50 text-xs font-semibold px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition">
+            <i data-lucide="calendar-clock" class="w-3.5 h-3.5"></i>
+            <span>Admin Jadwal Live &amp; Grup WA</span>
           </button>
           <button onclick="copyPaidParticipantsWa()" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition">
             <i data-lucide="copy" class="w-3.5 h-3.5"></i>
@@ -5481,6 +5587,19 @@ function renderAcademyView() {
         </div>
       </div>
 
+      <!-- Sub-Navigation Tabs AI Academy -->
+      <div class="flex border-b border-brand-border bg-white px-4 pt-2 rounded-t-xl text-xs font-semibold gap-4">
+        <button id="tab-acad-batches" class="py-2.5 border-b-2 ${academyActiveTab === 'batches' ? 'border-brand-emerald text-brand-emerald font-bold' : 'border-transparent text-gray-500 hover:text-gray-800'} transition flex items-center gap-1.5">
+          <i data-lucide="layers" class="w-3.5 h-3.5"></i>
+          <span>Daftar Batch Pelatihan (${batches.length})</span>
+        </button>
+        <button id="tab-acad-live-schedule" class="py-2.5 border-b-2 ${academyActiveTab === 'live-schedule' ? 'border-brand-emerald text-brand-emerald font-bold' : 'border-transparent text-gray-500 hover:text-gray-800'} transition flex items-center gap-1.5">
+          <i data-lucide="calendar-clock" class="w-3.5 h-3.5"></i>
+          <span>Admin Jadwal Workshop Live &amp; Link Kelas Web</span>
+        </button>
+      </div>
+
+      ${academyActiveTab === 'live-schedule' ? renderAcademySettingsAdminCardHtml() : `
       <!-- Batch Cards -->
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         ${batches.length === 0 ? `
@@ -5551,12 +5670,26 @@ function renderAcademyView() {
           </div>
         `).join('')}
       </div>
+      `}
 
     </div>
   `;
 }
 
-function initAcademyEvents() {}
+function initAcademyEvents() {
+  const tabBatches = document.getElementById('tab-acad-batches');
+  const tabLiveSchedule = document.getElementById('tab-acad-live-schedule');
+  if (tabBatches) tabBatches.addEventListener('click', () => { academyActiveTab = 'batches'; renderActiveView(); });
+  if (tabLiveSchedule) tabLiveSchedule.addEventListener('click', () => {
+    academyActiveTab = 'live-schedule';
+    renderActiveView();
+    if (!cfoQueueState.academyLoadedOnce) loadAcademySettingsOnly();
+  });
+
+  if (academyActiveTab === 'live-schedule' && !cfoQueueState.academyLoadedOnce) {
+    loadAcademySettingsOnly();
+  }
+}
 
 function copyPaidParticipantsWa() {
   if (!store.state.academyBatches || store.state.academyBatches.length === 0) {

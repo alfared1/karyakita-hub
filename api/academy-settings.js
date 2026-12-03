@@ -14,7 +14,12 @@ const DEFAULT_ACADEMY_SETTINGS = {
   promptPackUrl:
     process.env.NEXT_PUBLIC_ACADEMY_PROMPT_PACK_URL ||
     `${APP_URL}/resources/karyakita-prompt-pack-v1.pdf`,
-  scheduleLabel: 'Sabtu, 6 Desember 2026 · 09.30 – 12.00 WIB'
+  scheduleLabel: 'Sabtu, 6 Desember 2026 · 09.30 – 12.00 WIB',
+  batchBadge: 'KARYAKITA AI ACADEMY · BATCH 1',
+  workshopTitle: 'Prompt Engineering Praktis & AI Workflow Mastery',
+  workshopDate: 'Sabtu, 6 Desember 2026',
+  workshopTime: '09.30 – 12.00 WIB (2,5 Jam Praktik)',
+  workshopPlatform: 'Google Meet Interaktif'
 };
 
 function isAuthorized(req, body) {
@@ -49,11 +54,18 @@ module.exports = async function handler(req, res) {
         SELECT state, updated_at FROM studio_state WHERE key = 'academy_settings' LIMIT 1;
       `;
       const saved = rows && rows.length > 0 && rows[0].state ? rows[0].state : {};
+      const workshopDate = saved.workshopDate || DEFAULT_ACADEMY_SETTINGS.workshopDate;
+      const workshopTime = saved.workshopTime || DEFAULT_ACADEMY_SETTINGS.workshopTime;
       const settings = {
         waGroupLink: saved.waGroupLink || DEFAULT_ACADEMY_SETTINGS.waGroupLink,
         zoomLink: saved.zoomLink || DEFAULT_ACADEMY_SETTINGS.zoomLink,
         promptPackUrl: saved.promptPackUrl || DEFAULT_ACADEMY_SETTINGS.promptPackUrl,
-        scheduleLabel: saved.scheduleLabel || DEFAULT_ACADEMY_SETTINGS.scheduleLabel
+        scheduleLabel: saved.scheduleLabel || `${workshopDate} · ${workshopTime}`,
+        batchBadge: saved.batchBadge || DEFAULT_ACADEMY_SETTINGS.batchBadge,
+        workshopTitle: saved.workshopTitle || DEFAULT_ACADEMY_SETTINGS.workshopTitle,
+        workshopDate,
+        workshopTime,
+        workshopPlatform: saved.workshopPlatform || DEFAULT_ACADEMY_SETTINGS.workshopPlatform
       };
       return res.status(200).json({
         success: true,
@@ -78,7 +90,12 @@ module.exports = async function handler(req, res) {
       const waGroupLink = String(body?.waGroupLink || '').trim();
       const zoomLink = String(body?.zoomLink || '').trim();
       const promptPackUrl = String(body?.promptPackUrl || '').trim();
-      const scheduleLabel = String(body?.scheduleLabel || '').trim() || DEFAULT_ACADEMY_SETTINGS.scheduleLabel;
+      const batchBadge = String(body?.batchBadge || '').trim();
+      const workshopTitle = String(body?.workshopTitle || '').trim();
+      const workshopDate = String(body?.workshopDate || '').trim();
+      const workshopTime = String(body?.workshopTime || '').trim();
+      const workshopPlatform = String(body?.workshopPlatform || '').trim();
+      const scheduleLabel = String(body?.scheduleLabel || '').trim();
 
       if (!waGroupLink || !/^https?:\/\//i.test(waGroupLink)) {
         return res.status(400).json({
@@ -90,11 +107,18 @@ module.exports = async function handler(req, res) {
       const rows = await sql`SELECT state FROM studio_state WHERE key = 'academy_settings' LIMIT 1;`;
       const prev = rows && rows.length > 0 && rows[0].state ? rows[0].state : {};
 
+      const nextDate = workshopDate || prev.workshopDate || DEFAULT_ACADEMY_SETTINGS.workshopDate;
+      const nextTime = workshopTime || prev.workshopTime || DEFAULT_ACADEMY_SETTINGS.workshopTime;
       const nextSettings = {
         waGroupLink,
         zoomLink: zoomLink || prev.zoomLink || DEFAULT_ACADEMY_SETTINGS.zoomLink,
         promptPackUrl: promptPackUrl || prev.promptPackUrl || DEFAULT_ACADEMY_SETTINGS.promptPackUrl,
-        scheduleLabel
+        batchBadge: batchBadge || prev.batchBadge || DEFAULT_ACADEMY_SETTINGS.batchBadge,
+        workshopTitle: workshopTitle || prev.workshopTitle || DEFAULT_ACADEMY_SETTINGS.workshopTitle,
+        workshopDate: nextDate,
+        workshopTime: nextTime,
+        workshopPlatform: workshopPlatform || prev.workshopPlatform || DEFAULT_ACADEMY_SETTINGS.workshopPlatform,
+        scheduleLabel: scheduleLabel || `${nextDate} · ${nextTime}`
       };
 
       await sql`
