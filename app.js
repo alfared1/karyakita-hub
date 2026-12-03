@@ -1339,7 +1339,7 @@ function renderOverviewView() {
           </div>
 
           <!-- Quick Action Buttons -->
-          <div class="flex items-center gap-2">
+          <div class="flex flex-wrap items-center gap-2">
             <button onclick="navigateTo('tasks')" class="px-3.5 py-2 rounded-xl bg-brand-emerald hover:bg-brand-hover text-white text-xs font-semibold shadow-xs transition flex items-center gap-1.5 cursor-pointer" aria-label="Buat Tugas Baru di Papan Tugas">
               <i data-lucide="plus" class="w-3.5 h-3.5"></i>
               <span>Tugas Baru</span>
@@ -1348,6 +1348,12 @@ function renderOverviewView() {
               <i data-lucide="message-square-heart" class="w-3.5 h-3.5 text-amber-500"></i>
               <span>Lapor Rabu</span>
             </button>
+            ${['SUPER_ADMIN', 'FINANCE_ADMIN', 'OPS_ADMIN'].includes(user.role) ? `
+              <button onclick="openCeoPaymentAdminTab()" class="px-3 py-2 rounded-xl border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-brand-emerald text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer" aria-label="Panel Admin Pembayaran Web & AI Academy">
+                <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+                <span>Panel Admin Web &amp; WA</span>
+              </button>
+            ` : ''}
           </div>
 
         </div>
@@ -4067,9 +4073,21 @@ const cfoQueueState = {
   loadedOnce: false
 };
 
+function isCfoQueueViewActive() {
+  return (
+    (currentView === 'finance' && financeActiveTab === 'cfo-queue') ||
+    (currentView === 'system' && systemActiveTab === 'cfo-queue')
+  );
+}
+
 function openHubAcademyAdminTab() {
   financeActiveTab = 'cfo-queue';
   navigateTo('finance');
+}
+
+function openCeoPaymentAdminTab() {
+  systemActiveTab = 'cfo-queue';
+  navigateTo('system');
 }
 
 function escapeHubHtml(str) {
@@ -4114,7 +4132,7 @@ async function loadCfoQueueData(showSpinner = true) {
   if (showSpinner) {
     cfoQueueState.loading = true;
     cfoQueueState.error = '';
-    if (currentView === 'finance' && financeActiveTab === 'cfo-queue') {
+    if (isCfoQueueViewActive()) {
       const container = document.getElementById('cfo-queue-dynamic-root');
       if (container) container.innerHTML = '<div class="p-8 text-center text-xs text-gray-500">Memuat antrean pembayaran & pengaturan AI Academy dari Neon...</div>';
     }
@@ -4156,7 +4174,7 @@ async function loadCfoQueueData(showSpinner = true) {
     cfoQueueState.error = err.message || 'Gagal terhubung ke API CFO KaryaKita Hub.';
   } finally {
     cfoQueueState.loading = false;
-    if (currentView === 'finance' && financeActiveTab === 'cfo-queue') {
+    if (isCfoQueueViewActive()) {
       renderActiveView();
     }
   }
@@ -6757,6 +6775,7 @@ async function confirmExecuteStudioReset(event) {
 
 function renderSystemView() {
   const currentUser = store.getCurrentUser();
+  const formatRp = (num) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(num || 0);
   return `
     <div class="space-y-6">
       
@@ -6764,6 +6783,10 @@ function renderSystemView() {
       <div class="flex border-b border-brand-border bg-white px-4 pt-2 rounded-t-xl text-xs font-semibold gap-4 overflow-x-auto">
         <button id="tab-sys-users" class="py-2.5 border-b-2 whitespace-nowrap ${systemActiveTab === 'users' ? 'border-brand-emerald text-brand-emerald font-bold' : 'border-transparent text-gray-500'}">
           Manajemen Whitelist 7 Co-Founder
+        </button>
+        <button id="tab-sys-cfo-queue" class="py-2.5 border-b-2 whitespace-nowrap flex items-center gap-1.5 ${systemActiveTab === 'cfo-queue' ? 'border-brand-emerald text-brand-emerald font-bold' : 'border-transparent text-gray-500 hover:text-brand-emerald'}">
+          <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+          <span>Panel Admin Web, Mayar &amp; Link WA (CEO/CFO)</span>
         </button>
         <button id="tab-sys-calendar" class="py-2.5 border-b-2 whitespace-nowrap ${systemActiveTab === 'calendar' ? 'border-brand-emerald text-brand-emerald font-bold' : 'border-transparent text-gray-500'}">
           Kalender Akademik & Freeze Mode
@@ -6780,7 +6803,7 @@ function renderSystemView() {
         </button>
       </div>
 
-      ${systemActiveTab === 'users' ? `
+      ${systemActiveTab === 'cfo-queue' ? renderCfoQueueTabHtml(formatRp) : systemActiveTab === 'users' ? `
         <!-- TAB 1: USERS & CREDENTIAL MANAGEMENT -->
         <div class="card-surface p-5 space-y-4">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-brand-border pb-3">
@@ -7012,16 +7035,28 @@ function renderSystemView() {
 
 function initSystemEvents() {
   const tabUsers = document.getElementById('tab-sys-users');
+  const tabCfoQueue = document.getElementById('tab-sys-cfo-queue');
   const tabCalendar = document.getElementById('tab-sys-calendar');
   const tabAudit = document.getElementById('tab-sys-audit');
   const tabSync = document.getElementById('tab-sys-sync');
   const tabReset = document.getElementById('tab-sys-reset');
 
   if (tabUsers) tabUsers.addEventListener('click', () => { systemActiveTab = 'users'; renderActiveView(); });
+  if (tabCfoQueue) tabCfoQueue.addEventListener('click', () => {
+    systemActiveTab = 'cfo-queue';
+    renderActiveView();
+    if (cfoQueueState.unlocked && !cfoQueueState.loadedOnce && !cfoQueueState.loading) {
+      loadCfoQueueData(true);
+    }
+  });
   if (tabCalendar) tabCalendar.addEventListener('click', () => { systemActiveTab = 'calendar'; renderActiveView(); });
   if (tabAudit) tabAudit.addEventListener('click', () => { systemActiveTab = 'audit'; renderActiveView(); });
   if (tabSync) tabSync.addEventListener('click', () => { systemActiveTab = 'sync'; renderActiveView(); });
   if (tabReset) tabReset.addEventListener('click', () => { systemActiveTab = 'reset'; renderActiveView(); });
+
+  if (systemActiveTab === 'cfo-queue' && cfoQueueState.unlocked && !cfoQueueState.loadedOnce && !cfoQueueState.loading) {
+    loadCfoQueueData(true);
+  }
 
   const btnFreeze = document.getElementById('btn-toggle-freeze-sys');
   if (btnFreeze) {
