@@ -232,6 +232,101 @@ h1, h2, h3, h4, h5, h6, .font-heading {
   background-color: #1C3028;
 }
 
+/* ==========================================================================
+   NOTION-STYLE DASHBOARD CANVAS, HEADERS, TABS & KANBAN (#/dashboard)
+   Enforces DESIGN.md: #F8FAF9 Canvas -> #FFFFFF 12px Hairline Cards (0 shadow)
+   ========================================================================== */
+#main-view-container {
+  background-color: var(--color-app-bg);
+}
+
+#main-view-container > div {
+  max-width: 1320px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* Remove shadows on all content cards inside dashboard canvas (DESIGN.md Elevation Rule) */
+#main-view-container .card-surface,
+#main-view-container .shadow-xs,
+#main-view-container .shadow-sm,
+#main-view-container .shadow-md {
+  box-shadow: none !important;
+}
+
+.kk-page-header {
+  background-color: var(--color-card-surface);
+  border: 1px solid var(--color-card-border);
+  border-radius: 12px;
+  padding: 20px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+@media (min-width: 768px) {
+  .kk-page-header {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+
+.kk-page-title {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--color-text-primary);
+  line-height: 1.2;
+}
+
+.kk-page-subtitle {
+  font-family: 'Source Serif 4', Georgia, serif;
+  color: var(--color-text-muted);
+  line-height: 1.5;
+}
+
+/* Segmented Notion Tab Strip */
+.kk-tab-strip {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  gap: 4px;
+  padding: 4px;
+  background-color: #EEF5F2;
+  border: 1px solid #CFE0D8;
+  border-radius: 10px;
+}
+.dark .kk-tab-strip {
+  background-color: #162620;
+  border-color: #23362F;
+}
+
+/* Kanban Columns & Task Cards (DESIGN.md #5) */
+.kk-kanban-col {
+  background-color: rgba(238, 245, 242, 0.55);
+  border: 1px solid #CFE0D8;
+  border-radius: 12px;
+  padding: 12px;
+}
+.dark .kk-kanban-col {
+  background-color: rgba(22, 38, 32, 0.6);
+  border-color: #23362F;
+}
+
+.kk-kanban-card {
+  background-color: var(--color-card-surface);
+  border: 1px solid var(--color-card-border);
+  border-radius: 8px;
+  padding: 12px;
+  transition: border-color 200ms ease, background-color 200ms ease;
+}
+.kk-kanban-card:hover {
+  border-color: #0F4C3A;
+}
+.dark .kk-kanban-card:hover {
+  border-color: #10B981;
+}
+
 /* Top Accent Line for 5 Business Units */
 .bento-accent-lini1 { border-top: 5px solid #7C3AED !important; }
 .bento-accent-lini2 { border-top: 5px solid #0284C7 !important; }

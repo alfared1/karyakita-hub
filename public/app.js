@@ -1298,24 +1298,24 @@ function renderOverviewView() {
   return `
     <div class="space-y-6">
       
-      <!-- Studio Hero Header with Financial & Operational Pulse (Flat Notion Hairline Surface) -->
-      <div class="card-surface p-4 sm:p-5 bg-white dark:bg-[#121C18] border border-[#CFE0D8] dark:border-[#23362F] flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+      <!-- Studio Hero Header with Financial & Operational Pulse (Notion Editorial Page Header) -->
+      <div class="kk-page-header xl:flex-row xl:items-center">
         
         <!-- Left: Greetings & Context -->
-        <div class="space-y-1 min-w-0">
+        <div class="space-y-1.5 min-w-0">
           <div class="flex items-center gap-2">
-            <span class="inline-flex items-center gap-1.5 text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-[#EEF5F2] dark:bg-[#162620] text-[#0F4C3A] dark:text-emerald-300 border border-[#CFE0D8] dark:border-[#23362F]">
+            <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#EEF5F2] dark:bg-[#162620] text-[#0F4C3A] dark:text-emerald-300 border border-[#CFE0D8] dark:border-[#23362F]">
               <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
               Sprint ${store.state.currentSprint || 1} &middot; Q1 Bootstrapping
             </span>
             <span class="text-xs text-gray-400 dark:text-gray-500">&middot;</span>
             <span class="text-xs text-[#4B5563] dark:text-gray-400">STMIK Tazkia</span>
           </div>
-          <h2 class="font-heading font-bold text-lg sm:text-xl tracking-display-section text-[#1F2937] dark:text-white leading-tight">
+          <h2 class="kk-page-title text-xl sm:text-[26px]">
             Assalamu&apos;alaikum, ${user.name.split(' ')[0]}
           </h2>
-          <p class="text-xs text-[#4B5563] dark:text-gray-400">
-            Pusat Komando Operasional, Keuangan Syariah &amp; Eksekusi KaryaKita Hub.
+          <p class="kk-page-subtitle text-xs sm:text-sm">
+            Pusat komando operasional harian, disiplin kas syariah, dan kolaborasi 7 Co-Founder KaryaKita.
           </p>
         </div>
 
@@ -1689,16 +1689,40 @@ function renderTasksView() {
   ];
 
   return `
-    <div class="space-y-4">
+    <div class="space-y-5">
       
+      <!-- Notion Editorial Page Header -->
+      <div class="kk-page-header">
+        <div class="space-y-1 min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#EEF5F2] dark:bg-[#162620] text-[#0F4C3A] dark:text-emerald-300 border border-[#CFE0D8] dark:border-[#23362F]">Eksekusi &amp; Kolaborasi</span>
+            <span class="text-xs text-[#4B5563] dark:text-gray-400 tabular-nums">${tasks.length} Tugas</span>
+          </div>
+          <h2 class="kk-page-title text-xl sm:text-2xl">Papan Tugas &amp; Eksekusi</h2>
+          <p class="kk-page-subtitle text-xs sm:text-sm">Kelola alur kerja mingguan 5 unit bisnis dalam batas sehat 3&ndash;5 jam per pekan.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          ${['SUPER_ADMIN', 'OPS_ADMIN'].includes(user.role) && (store.state.tasks.length > 0 || store.state.projects.length > 0) ? `
+            <button type="button" onclick="openResetDataModal(['kerja'])" class="px-3 py-2 rounded-lg border border-rose-200 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 text-rose-700 dark:text-rose-300 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer" title="Reset Data Kerja (Tugas, Proyek, Triase, Arsip)">
+              <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+              <span>Reset Data Kerja</span>
+            </button>
+          ` : ''}
+          <button id="btn-open-create-task" class="btn-kk-primary text-xs font-semibold px-3.5 py-2 rounded-lg flex items-center gap-1.5 cursor-pointer">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+            <span>Buat Tugas</span>
+          </button>
+        </div>
+      </div>
+
       <!-- Toolbar Filter & View Switcher -->
-      <div class="bg-white p-3.5 rounded-xl border border-brand-border flex flex-wrap items-center justify-between gap-3">
+      <div class="bg-white dark:bg-[#121C18] p-3.5 rounded-xl border border-[#CFE0D8] dark:border-[#23362F] flex flex-wrap items-center justify-between gap-3">
         <div class="flex flex-wrap items-center gap-2 text-xs w-full sm:w-auto min-w-0">
           
           <!-- Filter Co-Founder -->
           <div class="flex items-center gap-1.5 min-w-0 flex-1 sm:flex-initial">
-            <span class="text-gray-500 shrink-0">PIC:</span>
-            <select id="filter-task-assignee" class="bg-gray-50 border border-gray-300 rounded px-2 py-1 text-xs focus:ring-1 focus:ring-brand-emerald max-w-full w-full sm:w-auto min-w-0">
+            <span class="text-[#4B5563] shrink-0 font-medium">PIC:</span>
+            <select id="filter-task-assignee" class="bg-[#F8FAF9] border border-[#CFE0D8] rounded-lg px-2.5 py-1.5 text-xs focus:ring-1 focus:ring-[#0F4C3A] max-w-full w-full sm:w-auto min-w-0">
               <option value="all" ${taskFilterAssignee === 'all' ? 'selected' : ''}>Semua Co-Founder</option>
               ${Object.values(store.state.users).filter(u => u.id !== 'client_guest').map(u => `
                 <option value="${u.id}" ${taskFilterAssignee === u.id ? 'selected' : ''}>${u.name}</option>
@@ -1708,8 +1732,8 @@ function renderTasksView() {
 
           <!-- Filter Unit Bisnis -->
           <div class="flex items-center gap-1.5 min-w-0 flex-1 sm:flex-initial">
-            <span class="text-gray-500 shrink-0">Unit:</span>
-            <select id="filter-task-unit" class="bg-gray-50 border border-gray-300 rounded px-2 py-1 text-xs focus:ring-1 focus:ring-brand-emerald max-w-full w-full sm:w-auto min-w-0">
+            <span class="text-[#4B5563] shrink-0 font-medium">Unit:</span>
+            <select id="filter-task-unit" class="bg-[#F8FAF9] border border-[#CFE0D8] rounded-lg px-2.5 py-1.5 text-xs focus:ring-1 focus:ring-[#0F4C3A] max-w-full w-full sm:w-auto min-w-0">
               <option value="all" ${taskFilterUnit === 'all' ? 'selected' : ''}>Semua Unit Bisnis</option>
               ${Object.values(store.state.units).map(u => `
                 <option value="${u.code}" ${taskFilterUnit === u.code ? 'selected' : ''}>${u.name}</option>
@@ -1721,28 +1745,15 @@ function renderTasksView() {
 
         <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-between sm:justify-end">
           
-          <!-- View Switcher -->
-          <div class="flex bg-gray-100 p-0.5 rounded-lg border border-gray-200 text-xs">
-            <button id="btn-view-kanban" class="px-2.5 py-1 rounded-md font-medium ${taskViewMode === 'kanban' ? 'bg-white shadow-xs text-brand-emerald font-bold' : 'text-gray-600'}">
+          <!-- View Switcher (Notion Segmented Pill) -->
+          <div class="flex bg-[#EEF5F2] dark:bg-[#162620] p-1 rounded-lg border border-[#CFE0D8] dark:border-[#23362F] text-xs">
+            <button id="btn-view-kanban" class="px-3 py-1 rounded-md font-medium transition-colors cursor-pointer ${taskViewMode === 'kanban' ? 'bg-white dark:bg-[#121C18] text-[#0F4C3A] dark:text-emerald-300 font-semibold border border-[#CFE0D8] dark:border-[#23362F]' : 'text-[#4B5563] dark:text-gray-300'}">
               <i data-lucide="columns-3" class="w-3.5 h-3.5 inline mr-1"></i>Kanban
             </button>
-            <button id="btn-view-table" class="px-2.5 py-1 rounded-md font-medium ${taskViewMode === 'table' ? 'bg-white shadow-xs text-brand-emerald font-bold' : 'text-gray-600'}">
+            <button id="btn-view-table" class="px-3 py-1 rounded-md font-medium transition-colors cursor-pointer ${taskViewMode === 'table' ? 'bg-white dark:bg-[#121C18] text-[#0F4C3A] dark:text-emerald-300 font-semibold border border-[#CFE0D8] dark:border-[#23362F]' : 'text-[#4B5563] dark:text-gray-300'}">
               <i data-lucide="table" class="w-3.5 h-3.5 inline mr-1"></i>Tabel
             </button>
           </div>
-
-          <!-- Create Task CTA -->
-          <button id="btn-open-create-task" class="bg-brand-emerald hover:bg-brand-hover text-white text-xs font-semibold px-3 py-1.5 rounded-lg flex items-center gap-1 transition">
-            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-            <span>Buat Tugas</span>
-          </button>
-
-          ${['SUPER_ADMIN', 'OPS_ADMIN'].includes(user.role) && (store.state.tasks.length > 0 || store.state.projects.length > 0) ? `
-            <button type="button" onclick="openResetDataModal(['kerja'])" class="px-2.5 py-1.5 rounded-lg border border-rose-200 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 text-rose-700 dark:text-rose-300 text-xs font-semibold flex items-center gap-1 transition" title="Reset Data Kerja (Tugas, Proyek, Triase, Arsip)">
-              <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
-              <span class="hidden sm:inline">Reset Data Kerja</span>
-            </button>
-          ` : ''}
 
         </div>
       </div>
@@ -1754,12 +1765,12 @@ function renderTasksView() {
           ${columns.map(col => {
             const colTasks = tasks.filter(t => t.status === col.id);
             return `
-              <div class="bg-gray-100/70 rounded-xl p-3 border ${col.color} min-w-[240px]">
+              <div class="kk-kanban-col border-t-2 ${col.color} min-w-[240px]">
                 <div class="flex items-center justify-between mb-3 px-1">
-                  <h4 class="font-heading font-bold text-xs text-gray-800 flex items-center gap-1.5">
+                  <h4 class="font-heading font-bold text-xs text-[#1F2937] dark:text-white flex items-center gap-1.5">
                     <span>${col.title}</span>
                   </h4>
-                  <span class="text-[11px] font-bold bg-white text-gray-700 px-2 py-0.5 rounded-full border border-gray-200">
+                  <span class="text-[11px] font-bold bg-white dark:bg-[#121C18] text-[#0F4C3A] dark:text-emerald-300 px-2 py-0.5 rounded-full border border-[#CFE0D8] dark:border-[#23362F] tabular-nums">
                     ${colTasks.length}
                   </span>
                 </div>
@@ -1848,7 +1859,7 @@ function renderKanbanCard(t) {
   const project = store.state.projects.find(p => p.id === t.projectId);
 
   return `
-    <div class="card-surface p-3 bg-white hover:border-brand-emerald transition shadow-xs cursor-pointer" onclick="openTaskDetailModal('${t.id}')">
+    <div class="kk-kanban-card cursor-pointer" onclick="openTaskDetailModal('${t.id}')">
       
       <!-- Top badges -->
       <div class="flex items-center justify-between gap-1 mb-1.5">
@@ -2303,19 +2314,35 @@ function renderReportsView() {
   const myCheckin = store.state.checkins.find(c => c.userId === user.id && c.sprintNumber === store.state.currentSprint);
 
   return `
-    <div class="space-y-6">
+    <div class="space-y-5">
       
-      <!-- Top Tabs -->
-      <div class="flex border-b border-brand-border bg-white px-4 pt-2 rounded-t-xl text-xs font-semibold gap-4">
-        <button id="tab-reports-checkin" class="py-2.5 border-b-2 ${reportsActiveTab === 'checkin' ? 'border-brand-emerald text-brand-emerald' : 'border-transparent text-gray-500 hover:text-gray-800'} transition flex items-center gap-1.5">
+      <!-- Notion Page Header -->
+      <div class="kk-page-header">
+        <div class="space-y-1 min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#EEF5F2] dark:bg-[#162620] text-[#0F4C3A] dark:text-emerald-300 border border-[#CFE0D8] dark:border-[#23362F]">Ritme &amp; Musyawarah</span>
+            <span class="text-xs text-[#4B5563] dark:text-gray-400">Sprint ${store.state.currentSprint || 1}</span>
+          </div>
+          <h2 class="kk-page-title text-xl sm:text-2xl">Laporan Mingguan &amp; Syura</h2>
+          <p class="kk-page-subtitle text-xs sm:text-sm">Laporan asinkron Rabu malam kurang dari 90 detik serta pencatatan mufakat mingguan tim.</p>
+        </div>
+        <button onclick="copyCheckinsToWhatsApp()" class="btn-kk-ghost text-xs font-semibold px-3.5 py-2 rounded-lg flex items-center gap-1.5 shrink-0 cursor-pointer">
+          <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+          <span>Salin Rekap WA</span>
+        </button>
+      </div>
+
+      <!-- Notion Segmented Tabs -->
+      <div class="kk-tab-strip text-xs font-semibold">
+        <button id="tab-reports-checkin" class="px-3.5 py-2 rounded-lg whitespace-nowrap transition-colors flex items-center gap-1.5 cursor-pointer ${reportsActiveTab === 'checkin' ? 'bg-white dark:bg-[#121C18] text-[#0F4C3A] dark:text-emerald-300 border border-[#CFE0D8] dark:border-[#23362F]' : 'text-[#4B5563] dark:text-gray-300 hover:text-[#1F2937]'}">
           <i data-lucide="clock" class="w-3.5 h-3.5"></i>
           <span>Async Check-In Rabu Malam</span>
         </button>
-        <button id="tab-reports-syura" class="py-2.5 border-b-2 ${reportsActiveTab === 'syura' ? 'border-brand-emerald text-brand-emerald' : 'border-transparent text-gray-500 hover:text-gray-800'} transition flex items-center gap-1.5">
+        <button id="tab-reports-syura" class="px-3.5 py-2 rounded-lg whitespace-nowrap transition-colors flex items-center gap-1.5 cursor-pointer ${reportsActiveTab === 'syura' ? 'bg-white dark:bg-[#121C18] text-[#0F4C3A] dark:text-emerald-300 border border-[#CFE0D8] dark:border-[#23362F]' : 'text-[#4B5563] dark:text-gray-300 hover:text-[#1F2937]'}">
           <i data-lucide="users" class="w-3.5 h-3.5"></i>
           <span>Notulen Weekly Syura (Minggu)</span>
         </button>
-        <button id="tab-reports-fairness" class="py-2.5 border-b-2 ${reportsActiveTab === 'syirkah-fairness' ? 'border-brand-emerald text-brand-emerald' : 'border-transparent text-gray-500 hover:text-gray-800'} transition flex items-center gap-1.5">
+        <button id="tab-reports-fairness" class="px-3.5 py-2 rounded-lg whitespace-nowrap transition-colors flex items-center gap-1.5 cursor-pointer ${reportsActiveTab === 'syirkah-fairness' ? 'bg-white dark:bg-[#121C18] text-[#0F4C3A] dark:text-emerald-300 border border-[#CFE0D8] dark:border-[#23362F]' : 'text-[#4B5563] dark:text-gray-300 hover:text-[#1F2937]'}">
           <i data-lucide="scale" class="w-3.5 h-3.5"></i>
           <span>Indikator Keadilan Syirkah</span>
         </button>
@@ -2323,20 +2350,20 @@ function renderReportsView() {
 
       ${reportsActiveTab === 'checkin' ? `
         <!-- TAB 1: ASYNC CHECK-IN -->
-        <div class="space-y-6">
+        <div class="space-y-5">
           
           <!-- Hilwa's WA Generator CTA + Info -->
-          <div class="card-surface p-4 bg-emerald-50/50 border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="card-surface p-4 sm:p-5 bg-[#EEF5F2] dark:bg-[#162620] border-[#CFE0D8] dark:border-[#23362F] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h4 class="font-heading font-bold text-xs text-brand-emerald flex items-center gap-1.5">
+              <h4 class="font-heading font-bold text-xs sm:text-sm text-[#0F4C3A] dark:text-emerald-300 flex items-center gap-1.5">
                 <i data-lucide="message-square" class="w-4 h-4"></i>
                 Rekap Laporan Cepat WhatsApp
               </h4>
-              <p class="text-[11px] text-gray-600 mt-0.5">
+              <p class="text-xs text-[#4B5563] dark:text-gray-300 mt-0.5">
                 Hilwa (COO) dapat menyalin seluruh laporan tim dalam 1 klik dengan format rapi siap tempel ke grup WhatsApp.
               </p>
             </div>
-            <button onclick="copyCheckinsToWhatsApp()" class="bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-xs px-3.5 py-2 rounded-lg flex items-center gap-1.5 transition flex-shrink-0 shadow-sm">
+            <button onclick="copyCheckinsToWhatsApp()" class="btn-kk-primary font-semibold text-xs px-4 py-2 rounded-lg flex items-center gap-1.5 flex-shrink-0 cursor-pointer">
               <i data-lucide="copy" class="w-3.5 h-3.5"></i>
               <span>Salin Rekap ke Format WA</span>
             </button>
@@ -2818,14 +2845,30 @@ function renderArchivesView() {
   });
 
   return `
-    <div class="space-y-4">
+    <div class="space-y-5">
       
+      <!-- Notion Page Header -->
+      <div class="kk-page-header">
+        <div class="space-y-1 min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#EEF5F2] dark:bg-[#162620] text-[#0F4C3A] dark:text-emerald-300 border border-[#CFE0D8] dark:border-[#23362F]">Dokumentasi &amp; NDA</span>
+            <span class="text-xs text-[#4B5563] dark:text-gray-400 tabular-nums">${archives.length} Berkas</span>
+          </div>
+          <h2 class="kk-page-title text-xl sm:text-2xl">Arsip Dokumen &amp; Vault NDA</h2>
+          <p class="kk-page-subtitle text-xs sm:text-sm">Penyimpanan terstruktur akad klien, SOP internal, dan deliverable dengan kontrol kerahasiaan.</p>
+        </div>
+        <button onclick="openAddArchiveModal()" class="btn-kk-primary text-xs font-semibold px-4 py-2 rounded-lg flex items-center gap-1.5 shrink-0 cursor-pointer">
+          <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+          <span>Tambah Arsip / Tautan</span>
+        </button>
+      </div>
+
       <!-- Toolbar -->
-      <div class="bg-white p-3.5 rounded-xl border border-brand-border flex flex-wrap items-center justify-between gap-3">
+      <div class="bg-white dark:bg-[#121C18] p-3.5 rounded-xl border border-[#CFE0D8] dark:border-[#23362F] flex flex-wrap items-center justify-between gap-3">
         <div class="flex flex-wrap items-center gap-2 text-xs">
           <div class="flex items-center gap-1.5">
-            <span class="text-gray-500">Kuartal:</span>
-            <select id="filter-archive-quarter" class="bg-gray-50 border border-gray-300 rounded px-2 py-1 text-xs">
+            <span class="text-[#4B5563] font-medium">Kuartal:</span>
+            <select id="filter-archive-quarter" class="bg-[#F8FAF9] border border-[#CFE0D8] rounded-lg px-2.5 py-1.5 text-xs">
               <option value="all">Semua Kuartal (2026)</option>
               <option value="2026-Q1">2026 — Kuartal 1</option>
               <option value="2026-Q2">2026 — Kuartal 2</option>
@@ -2833,8 +2876,8 @@ function renderArchivesView() {
           </div>
 
           <div class="flex items-center gap-1.5">
-            <span class="text-gray-500">Kategori:</span>
-            <select id="filter-archive-category" class="bg-gray-50 border border-gray-300 rounded px-2 py-1 text-xs">
+            <span class="text-[#4B5563] font-medium">Kategori:</span>
+            <select id="filter-archive-category" class="bg-[#F8FAF9] border border-[#CFE0D8] rounded-lg px-2.5 py-1.5 text-xs">
               <option value="all">Semua Kategori</option>
               <option value="Akad & Legal">Akad & Legal</option>
               <option value="Proyek Klien B2B">Proyek Klien B2B</option>
@@ -2844,10 +2887,7 @@ function renderArchivesView() {
           </div>
         </div>
 
-        <button onclick="openAddArchiveModal()" class="bg-brand-emerald hover:bg-brand-hover text-white text-xs font-semibold px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition">
-          <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-          <span>Tambah Arsip / Tautan</span>
-        </button>
+        <span class="text-[11px] text-[#4B5563] dark:text-gray-400">Akses NDA terkunci otomatis per peran</span>
       </div>
 
       <!-- Table of Archives -->
@@ -3055,25 +3095,26 @@ function renderProjectsView() {
   return `
     <div class="space-y-5">
       
-      <!-- Header & Warning -->
-      <div class="card-surface p-4 bg-white border-brand-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h3 class="font-heading font-bold text-sm text-gray-900 flex items-center gap-2">
-            <i data-lucide="shield-alert" class="w-4 h-4 text-brand-emerald"></i>
-            Disiplin Gerbang Pembayaran & Anti-Scope Creep (Payment Gate)
-          </h3>
-          <p class="text-xs text-gray-500 mt-0.5">
-            Proyek B2B wajib DP 50% terverifikasi CFO (Novita) / COO (Hilwa) sebelum tugas eksekusi dapat dikerjakan. Prinsip <em>Maker-Checker</em> melarang pembuat proyek memverifikasi DP sendiri.
+      <!-- Notion Page Header -->
+      <div class="kk-page-header">
+        <div class="space-y-1 min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#EEF5F2] dark:bg-[#162620] text-[#0F4C3A] dark:text-emerald-300 border border-[#CFE0D8] dark:border-[#23362F]">Gerbang DP 50%</span>
+            <span class="text-xs text-[#4B5563] dark:text-gray-400 tabular-nums">${projects.length} Proyek</span>
+          </div>
+          <h2 class="kk-page-title text-xl sm:text-2xl">Proyek, Gate &amp; Triase Revisi</h2>
+          <p class="kk-page-subtitle text-xs sm:text-sm">
+            Proyek B2B wajib DP 50% terverifikasi Keuangan sebelum tugas eksekusi terbuka (prinsip Maker-Checker).
           </p>
         </div>
         <div class="flex items-center gap-2 flex-shrink-0 flex-wrap">
           ${['SUPER_ADMIN', 'OPS_ADMIN'].includes(user.role) && (store.state.projects.length > 0 || store.state.tasks.length > 0) ? `
-            <button type="button" onclick="openResetDataModal(['kerja'])" class="border border-rose-200 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 text-rose-700 dark:text-rose-300 text-xs font-semibold px-3 py-2 rounded-lg flex items-center gap-1.5 transition" title="Reset Data Kerja (Proyek, Tugas, Revisi, Arsip)">
+            <button type="button" onclick="openResetDataModal(['kerja'])" class="border border-rose-200 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 text-rose-700 dark:text-rose-300 text-xs font-semibold px-3 py-2 rounded-lg flex items-center gap-1.5 transition-colors cursor-pointer" title="Reset Data Kerja (Proyek, Tugas, Revisi, Arsip)">
               <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
               <span>Reset Data Kerja</span>
             </button>
           ` : ''}
-          <button onclick="openCreateProjectModal()" class="bg-brand-emerald hover:bg-brand-hover text-white text-xs font-semibold px-3.5 py-2 rounded-lg flex items-center gap-1.5 transition flex-shrink-0">
+          <button onclick="openCreateProjectModal()" class="btn-kk-primary text-xs font-semibold px-4 py-2 rounded-lg flex items-center gap-1.5 flex-shrink-0 cursor-pointer">
             <i data-lucide="plus" class="w-3.5 h-3.5"></i>
             <span>Tambah Proyek Baru</span>
           </button>
@@ -3082,14 +3123,14 @@ function renderProjectsView() {
 
       ${isCfoExamMode ? `
         <!-- Delegation Banner -->
-        <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-300 text-xs flex items-center justify-between gap-3 shadow-xs">
+        <div class="p-4 rounded-xl bg-[#FFFBEB] dark:bg-amber-950/30 border border-[#B45309]/40 dark:border-amber-800 text-xs flex items-center justify-between gap-3">
           <div class="flex items-center gap-2.5">
-            <span class="w-2.5 h-2.5 rounded-full bg-rose-500 flex-shrink-0 animate-pulse"></span>
-            <div class="text-amber-950">
-              <strong>Delegasi Approver Aktif:</strong> CFO (Novita Rani) sedang <em>Mode Ujian (Exam Mode)</em>. Otoritas verifikasi Payment Gate dialihkan sementara kepada <strong>Hilwa Mufida (COO & Head of PM)</strong>.
+            <span class="w-2.5 h-2.5 rounded-full bg-rose-500 flex-shrink-0"></span>
+            <div class="text-amber-950 dark:text-amber-200">
+              <strong>Delegasi Approver Aktif:</strong> CFO (Novita Rani) sedang <em>Mode Ujian (Exam Mode)</em>. Otoritas verifikasi Payment Gate dialihkan sementara kepada <strong>Hilwa Mufida (COO &amp; Head of PM)</strong>.
             </div>
           </div>
-          <span class="text-[10px] bg-amber-200 text-amber-900 px-2 py-0.5 rounded font-bold whitespace-nowrap">Backup Otoritas</span>
+          <span class="text-[10px] bg-amber-100 text-[#B45309] border border-amber-300 px-2.5 py-0.5 rounded-full font-semibold whitespace-nowrap">Backup Otoritas</span>
         </div>
       ` : ''}
 
@@ -3826,18 +3867,17 @@ function renderCrmView() {
   ];
 
   return `
-    <div class="space-y-4">
-      <div class="card-surface p-4 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h3 class="font-heading font-bold text-sm text-gray-900 flex items-center gap-2">
-            <i data-lucide="git-pull-request" class="w-4 h-4 text-brand-emerald"></i>
-            Pipeline Prospek B2B & Kemitraan (Tahap 2)
-          </h3>
-          <p class="text-xs text-gray-500 mt-0.5">
-            Admin Utama: Ilham Akbar (CBDO) & Syarah (CMO). Peringatan warna oranye jika belum difollow-up > 3 hari.
-          </p>
+    <div class="space-y-5">
+      <div class="kk-page-header">
+        <div class="space-y-1 min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#EEF5F2] dark:bg-[#162620] text-[#0F4C3A] dark:text-emerald-300 border border-[#CFE0D8] dark:border-[#23362F]">Komersial B2B</span>
+            <span class="text-xs text-[#4B5563] dark:text-gray-400 tabular-nums">${leads.length} Prospek</span>
+          </div>
+          <h2 class="kk-page-title text-xl sm:text-2xl">Pipeline CRM &amp; Kemitraan</h2>
+          <p class="kk-page-subtitle text-xs sm:text-sm">Pantau prospek dari kontak awal hingga konversi ke proyek aktif (peringatan jika jeda tindak lanjut &gt; 3 hari).</p>
         </div>
-        <button onclick="openAddLeadModal()" class="bg-brand-emerald hover:bg-brand-hover text-white text-xs font-semibold px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition">
+        <button onclick="openAddLeadModal()" class="btn-kk-primary text-xs font-semibold px-4 py-2 rounded-lg flex items-center gap-1.5 shrink-0 cursor-pointer">
           <i data-lucide="plus" class="w-3.5 h-3.5"></i>
           <span>Tambah Lead Baru</span>
         </button>
@@ -3848,10 +3888,10 @@ function renderCrmView() {
         ${stages.map(st => {
           const stageLeads = leads.filter(l => l.stage === st.id);
           return `
-            <div class="bg-gray-100/70 rounded-xl p-3 border border-gray-200 min-w-[200px]">
-              <div class="flex items-center justify-between mb-2">
-                <span class="text-xs font-bold text-gray-700">${st.title}</span>
-                <span class="text-[10px] font-bold bg-white text-gray-600 px-1.5 py-0.2 rounded-full border border-gray-200">
+            <div class="kk-kanban-col min-w-[200px]">
+              <div class="flex items-center justify-between mb-2.5">
+                <span class="text-xs font-bold text-[#1F2937] dark:text-white">${st.title}</span>
+                <span class="text-[10px] font-bold bg-white dark:bg-[#121C18] text-[#0F4C3A] dark:text-emerald-300 px-2 py-0.5 rounded-full border border-[#CFE0D8] dark:border-[#23362F] tabular-nums">
                   ${stageLeads.length}
                 </span>
               </div>
@@ -3861,7 +3901,7 @@ function renderCrmView() {
                   const unit = store.state.units[l.targetUnitId] || { name: l.targetUnitId, badgeClass: '' };
                   const isWarning = l.lastFollowUpDaysAgo > 3;
                   return `
-                    <div class="card-surface p-3 bg-white hover:border-brand-emerald transition space-y-2">
+                    <div class="kk-kanban-card space-y-2">
                       <span class="text-[9px] px-1.5 py-0.2 rounded font-bold ${unit.badgeClass}">
                         ${unit.name.split(' (')[0]}
                       </span>
@@ -4870,56 +4910,68 @@ function renderFinanceView() {
   const canManageFinance = ['SUPER_ADMIN', 'FINANCE_ADMIN'].includes(user.role);
 
   return `
-    <div class="space-y-6">
+    <div class="space-y-5">
       
+      <!-- Notion Page Header -->
+      <div class="kk-page-header">
+        <div class="space-y-1 min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#EEF5F2] dark:bg-[#162620] text-[#0F4C3A] dark:text-emerald-300 border border-[#CFE0D8] dark:border-[#23362F]">Keuangan Syariah</span>
+            <span class="text-xs text-[#4B5563] dark:text-gray-400">Zero-Riba &amp; Zakat 2,5%</span>
+          </div>
+          <h2 class="kk-page-title text-xl sm:text-2xl">Keuangan &amp; Syirkah &apos;Abdan</h2>
+          <p class="kk-page-subtitle text-xs sm:text-sm">Pencatatan kas masuk/keluar, pelacak talangan Qardh Hasan, meja persetujuan CFO, dan bagi hasil tim.</p>
+        </div>
+      </div>
+
       <!-- 4 Financial Summary Cards -->
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         
-        <div class="card-surface p-4 bg-emerald-950 text-white border-emerald-900">
-          <span class="text-[10px] text-emerald-300 block uppercase font-bold tracking-wider">Saldo Kas Mandiri Aktif</span>
-          <div class="text-xl font-bold font-heading mt-1 tabular-nums">${formatRp(cashBalance)}</div>
-          <span class="text-[10px] px-2 py-0.5 rounded-full font-semibold mt-2 inline-block ${isGraduated ? 'bg-emerald-500 text-white' : 'bg-amber-400 text-amber-950'}">
+        <div class="card-spotlight p-5 bg-[#0F4C3A] text-white border border-[#1A6B52]">
+          <span class="text-[10px] text-emerald-200 block uppercase font-bold tracking-wider">Saldo Kas Mandiri Aktif</span>
+          <div class="text-xl font-bold font-heading mt-1 tabular-nums text-white">${formatRp(cashBalance)}</div>
+          <span class="text-[10px] px-2.5 py-0.5 rounded-full font-semibold mt-2.5 inline-block bg-white/15 text-[#FCD34D]">
             ${isGraduated ? 'Graduation Rule Lulus' : 'Mode Bootstrapping (< Rp3,5 Juta)'}
           </span>
         </div>
 
-        <div class="card-surface p-4">
-          <span class="text-[10px] text-gray-500 block uppercase font-bold tracking-wider">Total Pemasukan Bruto</span>
-          <div class="text-xl font-bold font-heading text-gray-900 mt-1 tabular-nums">${formatRp(totalIncome)}</div>
-          <span class="text-[11px] text-emerald-600 mt-2 block font-medium">Lini 1, 2 & Lini 5</span>
+        <div class="card-surface p-5">
+          <span class="text-[10px] text-[#4B5563] block uppercase font-bold tracking-wider">Total Pemasukan Bruto</span>
+          <div class="text-xl font-bold font-heading text-[#1F2937] mt-1 tabular-nums">${formatRp(totalIncome)}</div>
+          <span class="text-[11px] text-[#0F4C3A] dark:text-emerald-400 mt-2 block font-medium">Lini 1, 2 &amp; Lini 5</span>
         </div>
 
-        <div class="card-surface p-4">
-          <span class="text-[10px] text-gray-500 block uppercase font-bold tracking-wider">Akumulasi Zakat 2,5%</span>
-          <div class="text-xl font-bold font-heading text-brand-emerald mt-1 tabular-nums">${formatRp(zakat25)}</div>
-          <span class="text-[11px] text-gray-500 mt-2 block">Kewajiban Infaq/Zakat Perusahaan</span>
+        <div class="card-surface p-5">
+          <span class="text-[10px] text-[#4B5563] block uppercase font-bold tracking-wider">Akumulasi Zakat 2,5%</span>
+          <div class="text-xl font-bold font-heading text-[#0F4C3A] dark:text-emerald-400 mt-1 tabular-nums">${formatRp(zakat25)}</div>
+          <span class="text-[11px] text-[#4B5563] mt-2 block">Kewajiban Infaq/Zakat Perusahaan</span>
         </div>
 
-        <div class="card-surface p-4">
-          <span class="text-[10px] text-gray-500 block uppercase font-bold tracking-wider">Dana Bagi Hasil (Net)</span>
-          <div class="text-xl font-bold font-heading text-sky-800 mt-1 tabular-nums">${formatRp(distributablePool)}</div>
-          <span class="text-[11px] text-sky-700 mt-2 block">Porsi ${sharedPct}% Syirkah 'Abdan</span>
+        <div class="card-surface p-5">
+          <span class="text-[10px] text-[#4B5563] block uppercase font-bold tracking-wider">Dana Bagi Hasil (Net)</span>
+          <div class="text-xl font-bold font-heading text-sky-800 dark:text-sky-400 mt-1 tabular-nums">${formatRp(distributablePool)}</div>
+          <span class="text-[11px] text-sky-700 dark:text-sky-400 mt-2 block">Porsi ${sharedPct}% Syirkah &apos;Abdan</span>
         </div>
 
       </div>
 
-      <!-- Navigation Tabs -->
-      <div class="flex flex-wrap border-b border-brand-border bg-white px-4 pt-2 rounded-t-xl text-xs font-semibold gap-4">
-        <button id="tab-fin-ledger" class="py-2.5 border-b-2 ${financeActiveTab === 'ledger' ? 'border-brand-emerald text-brand-emerald' : 'border-transparent text-gray-500 hover:text-gray-800'} transition flex items-center gap-1.5">
+      <!-- Notion Segmented Navigation Tabs -->
+      <div class="kk-tab-strip text-xs font-semibold">
+        <button id="tab-fin-ledger" class="px-3.5 py-2 rounded-lg whitespace-nowrap transition-colors flex items-center gap-1.5 cursor-pointer ${financeActiveTab === 'ledger' ? 'bg-white dark:bg-[#121C18] text-[#0F4C3A] dark:text-emerald-300 border border-[#CFE0D8] dark:border-[#23362F]' : 'text-[#4B5563] dark:text-gray-300 hover:text-[#1F2937]'}">
           <i data-lucide="receipt" class="w-3.5 h-3.5"></i>
-          <span>Buku Kas & Pelacak Qardh</span>
+          <span>Buku Kas &amp; Pelacak Qardh</span>
         </button>
-        <button id="tab-fin-cfo-queue" class="py-2.5 border-b-2 ${financeActiveTab === 'cfo-queue' ? 'border-brand-emerald text-brand-emerald' : 'border-transparent text-gray-500 hover:text-gray-800'} transition flex items-center gap-1.5">
+        <button id="tab-fin-cfo-queue" class="px-3.5 py-2 rounded-lg whitespace-nowrap transition-colors flex items-center gap-1.5 cursor-pointer ${financeActiveTab === 'cfo-queue' ? 'bg-white dark:bg-[#121C18] text-[#0F4C3A] dark:text-emerald-300 border border-[#CFE0D8] dark:border-[#23362F]' : 'text-[#4B5563] dark:text-gray-300 hover:text-[#1F2937]'}">
           <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
-          <span>Meja CFO: Antrean Web, Mayar & Link WA</span>
+          <span>Meja CFO: Antrean Web, Mayar &amp; Link WA</span>
         </button>
-        <button id="tab-fin-syirkah" class="py-2.5 border-b-2 ${financeActiveTab === 'syirkah' ? 'border-brand-emerald text-brand-emerald' : 'border-transparent text-gray-500 hover:text-gray-800'} transition flex items-center gap-1.5">
+        <button id="tab-fin-syirkah" class="px-3.5 py-2 rounded-lg whitespace-nowrap transition-colors flex items-center gap-1.5 cursor-pointer ${financeActiveTab === 'syirkah' ? 'bg-white dark:bg-[#121C18] text-[#0F4C3A] dark:text-emerald-300 border border-[#CFE0D8] dark:border-[#23362F]' : 'text-[#4B5563] dark:text-gray-300 hover:text-[#1F2937]'}">
           <i data-lucide="calculator" class="w-3.5 h-3.5"></i>
-          <span>Kalkulator Bagi Hasil Syirkah 'Abdan</span>
+          <span>Kalkulator Bagi Hasil Syirkah &apos;Abdan</span>
         </button>
-        <button id="tab-fin-invoice" class="py-2.5 border-b-2 ${financeActiveTab === 'invoice' ? 'border-brand-emerald text-brand-emerald' : 'border-transparent text-gray-500 hover:text-gray-800'} transition flex items-center gap-1.5">
+        <button id="tab-fin-invoice" class="px-3.5 py-2 rounded-lg whitespace-nowrap transition-colors flex items-center gap-1.5 cursor-pointer ${financeActiveTab === 'invoice' ? 'bg-white dark:bg-[#121C18] text-[#0F4C3A] dark:text-emerald-300 border border-[#CFE0D8] dark:border-[#23362F]' : 'text-[#4B5563] dark:text-gray-300 hover:text-[#1F2937]'}">
           <i data-lucide="printer" class="w-3.5 h-3.5"></i>
-          <span>Generator Invoice & Kuitansi PDF</span>
+          <span>Generator Invoice &amp; Kuitansi PDF</span>
         </button>
       </div>
 
@@ -5566,26 +5618,27 @@ function renderAcademyView() {
 
   return `
     <div class="space-y-5">
-      <div class="card-surface p-4 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h3 class="font-heading font-bold text-sm text-gray-900 flex items-center gap-2">
-            <i data-lucide="graduation-cap" class="w-4 h-4 text-brand-emerald"></i>
-            KaryaKita AI Academy (Lini 5 — Mesin Pendapatan Berulang)
-          </h3>
-          <p class="text-xs text-gray-500 mt-0.5">
-            Admin: Alfatih (Kepala AI) & Nazwa (CRO). Workshop Publik & Pelatihan Korporat B2B.
+      <div class="kk-page-header">
+        <div class="space-y-1 min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full badge-unit-lini5">Unit Pertumbuhan &middot; Lini 5</span>
+            <span class="text-xs text-[#4B5563] dark:text-gray-400 tabular-nums">${batches.length} Batch</span>
+          </div>
+          <h2 class="kk-page-title text-xl sm:text-2xl">KaryaKita AI Academy</h2>
+          <p class="kk-page-subtitle text-xs sm:text-sm">
+            Penanggung jawab: Alfatih (Kepala AI) &amp; Nazwa (CRO). Workshop publik dan pelatihan korporat B2B.
           </p>
         </div>
-        <div class="flex flex-wrap items-center gap-2">
-          <button onclick="academyActiveTab='live-schedule'; renderActiveView();" class="border border-brand-emerald text-brand-emerald hover:bg-emerald-50 text-xs font-semibold px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition">
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <button onclick="academyActiveTab='live-schedule'; renderActiveView();" class="btn-kk-ghost text-xs font-semibold px-3 py-2 rounded-lg flex items-center gap-1.5 cursor-pointer">
             <i data-lucide="calendar-clock" class="w-3.5 h-3.5"></i>
-            <span>Admin Jadwal Live &amp; Grup WA</span>
+            <span>Jadwal Live &amp; WA</span>
           </button>
-          <button onclick="copyPaidParticipantsWa()" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition">
+          <button onclick="copyPaidParticipantsWa()" class="px-3 py-2 rounded-lg border border-[#CFE0D8] dark:border-[#23362F] text-[#4B5563] dark:text-gray-300 hover:bg-[#EEF5F2] text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer">
             <i data-lucide="copy" class="w-3.5 h-3.5"></i>
-            <span>Salin WA Peserta Lunas</span>
+            <span>Salin WA Peserta</span>
           </button>
-          <button onclick="openCreateBatchModal()" class="bg-brand-emerald hover:bg-brand-hover text-white text-xs font-semibold px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition">
+          <button onclick="openCreateBatchModal()" class="btn-kk-primary text-xs font-semibold px-4 py-2 rounded-lg flex items-center gap-1.5 cursor-pointer">
             <i data-lucide="plus" class="w-3.5 h-3.5"></i>
             <span>Buat Batch Baru</span>
           </button>
@@ -5593,12 +5646,12 @@ function renderAcademyView() {
       </div>
 
       <!-- Sub-Navigation Tabs AI Academy -->
-      <div class="flex border-b border-brand-border bg-white px-4 pt-2 rounded-t-xl text-xs font-semibold gap-4">
-        <button id="tab-acad-batches" class="py-2.5 border-b-2 ${academyActiveTab === 'batches' ? 'border-brand-emerald text-brand-emerald font-bold' : 'border-transparent text-gray-500 hover:text-gray-800'} transition flex items-center gap-1.5">
+      <div class="kk-tab-strip text-xs font-semibold">
+        <button id="tab-acad-batches" class="px-3.5 py-2 rounded-lg whitespace-nowrap transition-colors flex items-center gap-1.5 cursor-pointer ${academyActiveTab === 'batches' ? 'bg-white dark:bg-[#121C18] text-[#0F4C3A] dark:text-emerald-300 border border-[#CFE0D8] dark:border-[#23362F]' : 'text-[#4B5563] dark:text-gray-300 hover:text-[#1F2937]'}">
           <i data-lucide="layers" class="w-3.5 h-3.5"></i>
           <span>Daftar Batch Pelatihan (${batches.length})</span>
         </button>
-        <button id="tab-acad-live-schedule" class="py-2.5 border-b-2 ${academyActiveTab === 'live-schedule' ? 'border-brand-emerald text-brand-emerald font-bold' : 'border-transparent text-gray-500 hover:text-gray-800'} transition flex items-center gap-1.5">
+        <button id="tab-acad-live-schedule" class="px-3.5 py-2 rounded-lg whitespace-nowrap transition-colors flex items-center gap-1.5 cursor-pointer ${academyActiveTab === 'live-schedule' ? 'bg-white dark:bg-[#121C18] text-[#0F4C3A] dark:text-emerald-300 border border-[#CFE0D8] dark:border-[#23362F]' : 'text-[#4B5563] dark:text-gray-300 hover:text-[#1F2937]'}">
           <i data-lucide="calendar-clock" class="w-3.5 h-3.5"></i>
           <span>Admin Jadwal Workshop Live &amp; Link Kelas Web</span>
         </button>
@@ -5808,22 +5861,34 @@ function renderAffiliateView() {
   const commissions = store.state.affiliateCommissions;
 
   return `
-    <div class="space-y-6">
+    <div class="space-y-5">
       
+      <!-- Notion Page Header -->
+      <div class="kk-page-header">
+        <div class="space-y-1 min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full badge-unit-lini4">Unit Pertumbuhan &middot; Lini 4</span>
+            <span class="text-xs text-[#4B5563] dark:text-gray-400 tabular-nums">${contents.length} Konten</span>
+          </div>
+          <h2 class="kk-page-title text-xl sm:text-2xl">Media &amp; Jaringan Afiliasi</h2>
+          <p class="kk-page-subtitle text-xs sm:text-sm">Papan produksi konten video multi-platform dan buku pelacakan komisi afiliasi studio.</p>
+        </div>
+        <button onclick="openAddContentModal()" class="btn-kk-primary text-xs font-semibold px-4 py-2 rounded-lg flex items-center gap-1.5 shrink-0 cursor-pointer">
+          <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+          <span>Tambah Konten</span>
+        </button>
+      </div>
+
       <!-- Content Board -->
-      <div class="card-surface p-5 space-y-4">
-        <div class="flex items-center justify-between border-b border-brand-border pb-3">
+      <div class="card-surface p-5 sm:p-6 space-y-4">
+        <div class="flex items-center justify-between border-b border-[#CFE0D8] pb-3">
           <div>
-            <h3 class="font-heading font-bold text-sm text-gray-900 flex items-center gap-2">
-              <i data-lucide="video" class="w-4 h-4 text-orange-600"></i>
+            <h3 class="font-heading font-bold text-sm text-[#1F2937] flex items-center gap-2">
+              <i data-lucide="video" class="w-4 h-4 text-[#EA580C]"></i>
               Papan Produksi Konten Kreatif (KaryaKita Media)
             </h3>
-            <p class="text-xs text-gray-500">TikTok, Instagram Reels & YouTube Shorts untuk membangun awareness.</p>
+            <p class="text-xs text-[#4B5563]">TikTok, Instagram Reels &amp; YouTube Shorts untuk membangun awareness.</p>
           </div>
-          <button onclick="openAddContentModal()" class="bg-brand-emerald hover:bg-brand-hover text-white text-xs font-semibold px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition">
-            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-            <span>Tambah Konten</span>
-          </button>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -6099,24 +6164,36 @@ function renderIntegrationsView() {
   const hasChannel = Boolean((botConfig.telegramChatId || '').trim() || (botConfig.webhookUrl || '').trim());
 
   return `
-    <div class="space-y-6">
+    <div class="space-y-5">
       
+      <!-- Notion Page Header -->
+      <div class="kk-page-header">
+        <div class="space-y-1 min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#EEF5F2] dark:bg-[#162620] text-[#0F4C3A] dark:text-emerald-300 border border-[#CFE0D8] dark:border-[#23362F]">Tata Kelola &amp; Otomasi</span>
+            <span class="text-xs ${hasChannel ? 'text-[#0F4C3A] font-semibold' : 'text-[#B45309] font-semibold'}">${hasChannel ? 'Webhook / Chat ID Aktif' : 'Mode Cloud Log'}</span>
+          </div>
+          <h2 class="kk-page-title text-xl sm:text-2xl">Bot Asisten WhatsApp, Telegram &amp; Webhook</h2>
+          <p class="kk-page-subtitle text-xs sm:text-sm">Terhubung ke endpoint Vercel <code>/api/notify</code> dan tersimpan otomatis di Neon Postgres.</p>
+        </div>
+        <span class="text-xs ${hasChannel ? 'bg-[#EEF5F2] text-[#0F4C3A] border-[#CFE0D8]' : 'bg-amber-50 text-[#B45309] border-amber-200'} border font-semibold px-3 py-1.5 rounded-full flex items-center gap-1.5 shrink-0">
+          <span class="w-2 h-2 rounded-full ${hasChannel ? 'bg-emerald-500' : 'bg-amber-500'}"></span>
+          ${hasChannel ? 'Webhook / Chat ID Aktif' : 'Mode Cloud Log (Siap Webhook)'}
+        </span>
+      </div>
+
       <!-- Connection Card -->
-      <div class="card-surface p-5 bg-white space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-brand-border pb-3">
+      <div class="card-surface p-5 sm:p-6 bg-white space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#CFE0D8] pb-3">
           <div class="flex items-center gap-3">
-            <div class="w-9 h-9 rounded-lg bg-emerald-100 text-emerald-800 flex items-center justify-center">
+            <div class="w-9 h-9 rounded-lg bg-[#EEF5F2] text-[#0F4C3A] flex items-center justify-center">
               <i data-lucide="bot" class="w-5 h-5"></i>
             </div>
             <div>
-              <h3 class="font-heading font-bold text-sm text-gray-900">Bot Asisten WhatsApp, Telegram & Webhook KaryaKita</h3>
-              <p class="text-xs text-gray-500">Terhubung ke endpoint Vercel <code>/api/notify</code> & tersimpan di Neon Postgres.</p>
+              <h3 class="font-heading font-bold text-sm text-[#1F2937]">Aturan Pengingat &amp; Jam Hening</h3>
+              <p class="text-xs text-[#4B5563]">Atur pemicu pengingat otomatis agar disiplin operasi tetap selaras waktu istirahat tim.</p>
             </div>
           </div>
-          <span class="text-xs ${hasChannel ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'} font-bold px-2.5 py-1 rounded-full flex items-center gap-1">
-            <span class="w-2 h-2 rounded-full ${hasChannel ? 'bg-emerald-500' : 'bg-amber-500'}"></span>
-            ${hasChannel ? 'Webhook / Chat ID Aktif' : 'Mode Cloud Log (Siap Webhook)'}
-          </span>
         </div>
 
         <!-- Automation Toggles persisted to Neon DB -->
@@ -6292,20 +6369,21 @@ function renderAnalyticsView() {
     .reduce((sum, c) => sum + Number(c.amountIdr || 0), 0);
 
   return `
-    <div class="space-y-6">
+    <div class="space-y-5">
       
-      <!-- Header & Export CTA -->
-      <div class="card-surface p-4 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h3 class="font-heading font-bold text-sm text-gray-900 flex items-center gap-2">
-            <i data-lucide="bar-chart-3" class="w-4 h-4 text-brand-emerald"></i>
-            Dasbor Analitik Kinerja Studio & Kesejahteraan Tim (Tahap 3)
-          </h3>
-          <p class="text-xs text-gray-500 mt-0.5">
-            Data agregasi performa 5 unit bisnis & radar burnout untuk evaluasi mata kuliah Kewirausahaan MKUT.102.
+      <!-- Notion Page Header & Export CTA -->
+      <div class="kk-page-header">
+        <div class="space-y-1 min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#EEF5F2] dark:bg-[#162620] text-[#0F4C3A] dark:text-emerald-300 border border-[#CFE0D8] dark:border-[#23362F]">Ringkasan &amp; Kinerja</span>
+            <span class="text-xs text-[#4B5563] dark:text-gray-400">MKUT.102 STMIK Tazkia</span>
+          </div>
+          <h2 class="kk-page-title text-xl sm:text-2xl">Analitik Kinerja &amp; Wellbeing Tim</h2>
+          <p class="kk-page-subtitle text-xs sm:text-sm">
+            Data agregasi performa 5 unit bisnis serta radar burnout mahasiswa untuk evaluasi mata kuliah Kewirausahaan.
           </p>
         </div>
-        <button onclick="exportMkutPdfReport()" class="bg-brand-emerald hover:bg-brand-hover text-white text-xs font-semibold px-4 py-2 rounded-lg flex items-center gap-1.5 transition flex-shrink-0 shadow-sm">
+        <button onclick="exportMkutPdfReport()" class="btn-kk-primary text-xs font-semibold px-4 py-2 rounded-lg flex items-center gap-1.5 flex-shrink-0 cursor-pointer">
           <i data-lucide="download" class="w-3.5 h-3.5"></i>
           <span>Ekspor Laporan PDF (MKUT.102)</span>
         </button>
@@ -6684,7 +6762,7 @@ function renderSystemResetTab(user = store.getCurrentUser()) {
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         ${catalog.map(dom => `
-          <div class="p-4 rounded-xl border ${dom.borderClass} bg-white dark:bg-[#121C18] flex flex-col justify-between gap-3 shadow-xs">
+          <div class="p-4 rounded-xl border ${dom.borderClass} bg-white dark:bg-[#121C18] flex flex-col justify-between gap-3">
             <div class="space-y-2.5">
               <div class="flex items-start justify-between gap-2">
                 <div class="flex items-start gap-2.5">
@@ -6723,7 +6801,7 @@ function renderSystemResetTab(user = store.getCurrentUser()) {
                 Saat ini: ${dom.countLabel}
               </span>
               ${dom.allowed ? `
-                <button type="button" onclick="openResetDataModal(['${dom.key}'])" class="px-3 py-1.5 rounded-lg ${dom.btnClass} text-[11px] font-semibold flex items-center gap-1.5 transition shadow-xs">
+                <button type="button" onclick="openResetDataModal(['${dom.key}'])" class="px-3 py-1.5 rounded-lg ${dom.btnClass} text-[11px] font-semibold flex items-center gap-1.5 transition-colors cursor-pointer">
                   <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
                   <span>Reset Bagian Ini</span>
                 </button>
@@ -6915,27 +6993,39 @@ function renderSystemView() {
   const currentUser = store.getCurrentUser();
   const formatRp = (num) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(num || 0);
   return `
-    <div class="space-y-6">
+    <div class="space-y-5">
       
-      <!-- Tabs -->
-      <div class="flex border-b border-brand-border bg-white px-4 pt-2 rounded-t-xl text-xs font-semibold gap-4 overflow-x-auto">
-        <button id="tab-sys-users" class="py-2.5 border-b-2 whitespace-nowrap ${systemActiveTab === 'users' ? 'border-brand-emerald text-brand-emerald font-bold' : 'border-transparent text-gray-500'}">
+      <!-- Notion Page Header -->
+      <div class="kk-page-header">
+        <div class="space-y-1 min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#EEF5F2] dark:bg-[#162620] text-[#0F4C3A] dark:text-emerald-300 border border-[#CFE0D8] dark:border-[#23362F]">Tata Kelola &amp; Keamanan</span>
+            <span class="text-xs text-[#4B5563] dark:text-gray-400">Zero-OAuth Whitelist</span>
+          </div>
+          <h2 class="kk-page-title text-xl sm:text-2xl">Sistem, Hak Akses &amp; Audit Log</h2>
+          <p class="kk-page-subtitle text-xs sm:text-sm">Kelola akses 7 Co-Founder, kalender ujian Academic Freeze, sinkronisasi Neon, serta reset data per domain.</p>
+        </div>
+      </div>
+
+      <!-- Notion Segmented Tabs -->
+      <div class="kk-tab-strip text-xs font-semibold">
+        <button id="tab-sys-users" class="px-3.5 py-2 rounded-lg whitespace-nowrap transition-colors cursor-pointer ${systemActiveTab === 'users' ? 'bg-white dark:bg-[#121C18] text-[#0F4C3A] dark:text-emerald-300 border border-[#CFE0D8] dark:border-[#23362F]' : 'text-[#4B5563] dark:text-gray-300 hover:text-[#1F2937]'}">
           Manajemen Whitelist 7 Co-Founder
         </button>
-        <button id="tab-sys-cfo-queue" class="py-2.5 border-b-2 whitespace-nowrap flex items-center gap-1.5 ${systemActiveTab === 'cfo-queue' ? 'border-brand-emerald text-brand-emerald font-bold' : 'border-transparent text-gray-500 hover:text-brand-emerald'}">
+        <button id="tab-sys-cfo-queue" class="px-3.5 py-2 rounded-lg whitespace-nowrap transition-colors flex items-center gap-1.5 cursor-pointer ${systemActiveTab === 'cfo-queue' ? 'bg-white dark:bg-[#121C18] text-[#0F4C3A] dark:text-emerald-300 border border-[#CFE0D8] dark:border-[#23362F]' : 'text-[#4B5563] dark:text-gray-300 hover:text-[#1F2937]'}">
           <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
           <span>Panel Admin Web, Mayar &amp; Link WA (CEO/CFO)</span>
         </button>
-        <button id="tab-sys-calendar" class="py-2.5 border-b-2 whitespace-nowrap ${systemActiveTab === 'calendar' ? 'border-brand-emerald text-brand-emerald font-bold' : 'border-transparent text-gray-500'}">
-          Kalender Akademik & Freeze Mode
+        <button id="tab-sys-calendar" class="px-3.5 py-2 rounded-lg whitespace-nowrap transition-colors cursor-pointer ${systemActiveTab === 'calendar' ? 'bg-white dark:bg-[#121C18] text-[#0F4C3A] dark:text-emerald-300 border border-[#CFE0D8] dark:border-[#23362F]' : 'text-[#4B5563] dark:text-gray-300 hover:text-[#1F2937]'}">
+          Kalender Akademik &amp; Freeze Mode
         </button>
-        <button id="tab-sys-audit" class="py-2.5 border-b-2 whitespace-nowrap ${systemActiveTab === 'audit' ? 'border-brand-emerald text-brand-emerald font-bold' : 'border-transparent text-gray-500'}">
+        <button id="tab-sys-audit" class="px-3.5 py-2 rounded-lg whitespace-nowrap transition-colors cursor-pointer ${systemActiveTab === 'audit' ? 'bg-white dark:bg-[#121C18] text-[#0F4C3A] dark:text-emerald-300 border border-[#CFE0D8] dark:border-[#23362F]' : 'text-[#4B5563] dark:text-gray-300 hover:text-[#1F2937]'}">
           Audit Log Permanen (Immutable)
         </button>
-        <button id="tab-sys-sync" class="py-2.5 border-b-2 whitespace-nowrap ${systemActiveTab === 'sync' ? 'border-brand-emerald text-brand-emerald font-bold' : 'border-transparent text-gray-500'}">
-          Sinkronisasi Antar-Perangkat (HP & Laptop)
+        <button id="tab-sys-sync" class="px-3.5 py-2 rounded-lg whitespace-nowrap transition-colors cursor-pointer ${systemActiveTab === 'sync' ? 'bg-white dark:bg-[#121C18] text-[#0F4C3A] dark:text-emerald-300 border border-[#CFE0D8] dark:border-[#23362F]' : 'text-[#4B5563] dark:text-gray-300 hover:text-[#1F2937]'}">
+          Sinkronisasi Antar-Perangkat (HP &amp; Laptop)
         </button>
-        <button id="tab-sys-reset" class="py-2.5 border-b-2 whitespace-nowrap flex items-center gap-1 ${systemActiveTab === 'reset' ? 'border-rose-600 text-rose-700 font-bold' : 'border-transparent text-gray-500 hover:text-rose-600'}">
+        <button id="tab-sys-reset" class="px-3.5 py-2 rounded-lg whitespace-nowrap transition-colors flex items-center gap-1 cursor-pointer ${systemActiveTab === 'reset' ? 'bg-white dark:bg-[#121C18] text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-800' : 'text-[#4B5563] dark:text-gray-300 hover:text-rose-600'}">
           <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
           <span>Reset Data</span>
         </button>
@@ -8010,7 +8100,7 @@ function renderRoleOnboardingSlide() {
     `
       <div class="onboarding-slide-enter space-y-4">
         <div class="flex items-center gap-3">
-          <img src="${user.avatar}" class="w-12 h-12 rounded-2xl object-cover border-2 border-brand-emerald shadow-md">
+          <img src="${user.avatar}" class="w-12 h-12 rounded-xl object-cover border-2 border-[#0F4C3A]">
           <div>
             <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 text-[10px] font-bold border border-emerald-300 dark:border-emerald-800">
               <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
@@ -8048,7 +8138,7 @@ function renderRoleOnboardingSlide() {
     `
       <div class="onboarding-slide-enter space-y-4">
         <div class="flex items-center gap-3">
-          <div class="w-12 h-12 rounded-2xl bg-amber-500 text-amber-950 flex items-center justify-center font-heading font-extrabold text-xl shadow-md">
+          <div class="w-12 h-12 rounded-xl bg-amber-100 text-[#B45309] border border-amber-300 flex items-center justify-center font-heading font-extrabold text-xl">
             <i data-lucide="shield-alert" class="w-6 h-6"></i>
           </div>
           <div>
@@ -9155,8 +9245,8 @@ function openAdminChangePasswordModal(userId) {
           <label class="block font-semibold text-gray-700 dark:text-gray-300 mb-1">Kata Sandi Baru *</label>
           <div class="relative">
             <input type="text" id="admin-new-pwd-input" required value="${targetUser.password}" class="w-full pl-3 pr-20 py-2 border border-gray-300 dark:border-gray-700 rounded-lg dark:bg-[#192722] dark:text-white font-mono focus:outline-none focus:ring-1 focus:ring-brand-emerald">
-            <button type="button" onclick="generateRandomPasswordForAdmin('${targetUser.name}')" class="absolute right-1.5 top-1 px-2 py-1 bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 text-gray-700 dark:text-gray-200 rounded text-[10px] font-semibold transition" title="Buat password acak yang kuat">
-              ⚡ Acak
+            <button type="button" onclick="generateRandomPasswordForAdmin('${targetUser.name}')" class="absolute right-1.5 top-1 px-2 py-1 bg-[#EEF5F2] dark:bg-gray-800 hover:bg-[#e1ede8] text-[#0F4C3A] dark:text-gray-200 rounded text-[10px] font-semibold transition-colors" title="Buat password acak yang kuat">
+              Acak
             </button>
           </div>
           <p class="text-[10px] text-gray-500 mt-1">Anda dapat mengetik password kustom atau menekan tombol Acak.</p>
@@ -9165,8 +9255,8 @@ function openAdminChangePasswordModal(userId) {
         <div>
           <label class="block font-semibold text-gray-700 dark:text-gray-300 mb-1">Status Aktivasi Kata Sandi *</label>
           <select id="admin-pwd-status-select" class="w-full p-2 border border-gray-300 dark:border-gray-700 rounded-lg dark:bg-[#192722] dark:text-white focus:outline-none focus:ring-1 focus:ring-brand-emerald font-semibold">
-            <option value="ACTIVE" ${!targetUser.mustChangePassword ? 'selected' : ''}>✅ Aktif Langsung (Password Pribadi Resmi - Tanpa Wajib Reset)</option>
-            <option value="TEMP" ${targetUser.mustChangePassword ? 'selected' : ''}>🔑 Password Sementara (Wajibkan Reset saat Login Pertama)</option>
+            <option value="ACTIVE" ${!targetUser.mustChangePassword ? 'selected' : ''}>Aktif Langsung (Password Pribadi Resmi - Tanpa Wajib Reset)</option>
+            <option value="TEMP" ${targetUser.mustChangePassword ? 'selected' : ''}>Password Sementara (Wajibkan Reset saat Login Pertama)</option>
           </select>
           <p class="text-[10px] text-gray-500 mt-1">Pilih <em>Aktif Langsung</em> jika ini adalah kata sandi definitif agar status di sistem langsung hijau (Aktif).</p>
         </div>
@@ -9395,8 +9485,9 @@ function openImportStateModal() {
           <textarea id="import-state-code" rows="5" required placeholder="Tempelkan kode hasil ekspor dari laptop di sini..." class="w-full p-2.5 border border-gray-300 dark:border-gray-700 rounded-lg dark:bg-[#192722] dark:text-white font-mono text-[10px] focus:outline-none focus:ring-1 focus:ring-brand-emerald"></textarea>
         </div>
 
-        <div class="p-2.5 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/40 rounded-lg text-amber-800 dark:text-amber-200 text-[11px]">
-          ⚠️ <strong>Perhatian:</strong> Mengimpor data akan memperbarui basis data studio di peramban perangkat ini agar identik dengan data laptop.
+        <div class="p-2.5 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/40 rounded-lg text-amber-800 dark:text-amber-200 text-[11px] flex items-start gap-2">
+          <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0 mt-0.5 text-[#B45309]"></i>
+          <span><strong>Perhatian:</strong> Mengimpor data akan memperbarui basis data studio di peramban perangkat ini agar identik dengan data laptop.</span>
         </div>
 
         <div class="pt-3 border-t border-brand-border dark:border-gray-800 flex items-center justify-end gap-2">
@@ -9924,13 +10015,13 @@ function renderGeminiMessages(sessionId) {
       return `
         <div class="flex gap-2.5 ${isUser ? 'justify-end' : 'justify-start'} group">
           ${!isUser ? `
-            <div class="w-6 h-6 rounded-lg bg-gradient-to-tr from-sky-500 to-emerald-500 flex items-center justify-center text-white shrink-0 shadow-xs mt-0.5">
+            <div class="w-6 h-6 rounded-lg bg-[#0F4C3A] flex items-center justify-center text-[#FCD34D] shrink-0 mt-0.5">
               <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
             </div>
           ` : ''}
 
           <div class="max-w-[85%] sm:max-w-[80%] space-y-1">
-            <div class="p-3 rounded-2xl ${isUser ? 'gemini-bubble-user rounded-tr-none' : 'gemini-bubble-ai rounded-tl-none'} shadow-sm text-xs leading-relaxed">
+            <div class="p-3 rounded-xl ${isUser ? 'gemini-bubble-user rounded-tr-none' : 'gemini-bubble-ai rounded-tl-none'} text-xs leading-relaxed">
               ${isUser ? `<div>${escapeHtml(msg.text)}</div>` : `<div>${formatGeminiMarkdown(msg.text)}</div>`}
               ${msg.attachedDoc ? `
                 <div class="mt-2 p-1.5 rounded-lg bg-black/10 text-[10px] flex items-center gap-1 border border-white/20">
@@ -10038,10 +10129,10 @@ function showGeminiTypingIndicator() {
 
   const typingHtml = `
     <div id="gemini-typing-box" class="flex gap-2.5 justify-start">
-      <div class="w-6 h-6 rounded-lg bg-gradient-to-tr from-sky-500 to-emerald-500 flex items-center justify-center text-white shrink-0 shadow-xs mt-0.5">
+      <div class="w-6 h-6 rounded-lg bg-[#0F4C3A] flex items-center justify-center text-[#FCD34D] shrink-0 mt-0.5">
         <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
       </div>
-      <div class="gemini-bubble-ai p-3 rounded-2xl rounded-tl-none shadow-sm flex items-center gap-1.5">
+      <div class="gemini-bubble-ai p-3 rounded-xl rounded-tl-none flex items-center gap-1.5">
         <span class="w-2 h-2 rounded-full bg-brand-emerald gemini-typing-dot"></span>
         <span class="w-2 h-2 rounded-full bg-teal-500 gemini-typing-dot"></span>
         <span class="w-2 h-2 rounded-full bg-sky-500 gemini-typing-dot"></span>
@@ -10482,13 +10573,13 @@ function openAttachDriveModal() {
       <div class="space-y-1.5 pt-1">
         <label class="block text-[11px] font-semibold text-gray-500 uppercase">Preset Dokumen Studio Cepat</label>
         <div class="grid grid-cols-1 gap-1.5">
-          <button type="button" onclick="setDriveLinkPreset('Blueprint Master KaryaKita Hub OS', 'https://docs.google.com/document/d/karyakita-master-blueprint')" class="text-left text-xs p-2.5 rounded-lg bg-gray-50 dark:bg-gray-800 hover:bg-emerald-50 dark:hover:bg-emerald-950 border border-gray-200 dark:border-gray-700 flex items-center justify-between transition">
-            <span class="font-medium text-gray-800 dark:text-gray-200">📘 Blueprint Master KaryaKita Hub OS</span>
-            <span class="text-[10px] text-brand-emerald font-bold">Pilih</span>
+          <button type="button" onclick="setDriveLinkPreset('Blueprint Master KaryaKita Hub OS', 'https://docs.google.com/document/d/karyakita-master-blueprint')" class="text-left text-xs p-2.5 rounded-lg bg-[#F8FAF9] dark:bg-gray-800 hover:bg-[#EEF5F2] dark:hover:bg-emerald-950 border border-[#CFE0D8] dark:border-gray-700 flex items-center justify-between transition-colors">
+            <span class="font-medium text-gray-800 dark:text-gray-200 flex items-center gap-1.5"><i data-lucide="book-open" class="w-3.5 h-3.5 text-[#0F4C3A]"></i> Blueprint Master KaryaKita Hub OS</span>
+            <span class="text-[10px] text-[#0F4C3A] font-bold">Pilih</span>
           </button>
-          <button type="button" onclick="setDriveLinkPreset('Buku Kas & Formula Syirkah Studio', 'https://docs.google.com/spreadsheets/d/karyakita-buku-kas')" class="text-left text-xs p-2.5 rounded-lg bg-gray-50 dark:bg-gray-800 hover:bg-emerald-50 dark:hover:bg-emerald-950 border border-gray-200 dark:border-gray-700 flex items-center justify-between transition">
-            <span class="font-medium text-gray-800 dark:text-gray-200">📊 Google Sheets: Kas & Syirkah Studio</span>
-            <span class="text-[10px] text-brand-emerald font-bold">Pilih</span>
+          <button type="button" onclick="setDriveLinkPreset('Buku Kas & Formula Syirkah Studio', 'https://docs.google.com/spreadsheets/d/karyakita-buku-kas')" class="text-left text-xs p-2.5 rounded-lg bg-[#F8FAF9] dark:bg-gray-800 hover:bg-[#EEF5F2] dark:hover:bg-emerald-950 border border-[#CFE0D8] dark:border-gray-700 flex items-center justify-between transition-colors">
+            <span class="font-medium text-gray-800 dark:text-gray-200 flex items-center gap-1.5"><i data-lucide="table" class="w-3.5 h-3.5 text-[#0F4C3A]"></i> Google Sheets: Kas &amp; Syirkah Studio</span>
+            <span class="text-[10px] text-[#0F4C3A] font-bold">Pilih</span>
           </button>
         </div>
       </div>
@@ -10584,7 +10675,7 @@ function openGeminiApiKeyModal() {
     <div class="p-6 space-y-5 max-w-md mx-auto">
       <div class="flex items-center justify-between border-b pb-3">
         <div class="flex items-center gap-2.5">
-          <div class="w-8 h-8 rounded-lg bg-gradient-to-tr from-sky-500 to-emerald-400 text-white flex items-center justify-center shadow-sm">
+          <div class="w-8 h-8 rounded-lg bg-[#0F4C3A] text-[#FCD34D] flex items-center justify-center">
             <i data-lucide="sparkles" class="w-4 h-4"></i>
           </div>
           <div>
@@ -10627,8 +10718,8 @@ function openGeminiApiKeyModal() {
       <div class="flex items-center justify-between pt-3 border-t border-gray-100 dark:border-gray-800">
         <div class="flex items-center gap-2">
           <button type="button" onclick="clearGeminiApiKey()" class="text-xs text-red-600 hover:underline">Hapus</button>
-          <button type="button" onclick="testGeminiApiKey()" class="px-2.5 py-1.5 rounded-lg border border-sky-300 dark:border-sky-700 hover:bg-sky-50 dark:hover:bg-sky-900/50 text-xs font-semibold text-sky-700 dark:text-sky-300 transition">
-            ⚡ Uji Koneksi
+          <button type="button" onclick="testGeminiApiKey()" class="px-2.5 py-1.5 rounded-lg border border-sky-300 dark:border-sky-700 hover:bg-sky-50 dark:hover:bg-sky-900/50 text-xs font-semibold text-sky-700 dark:text-sky-300 transition-colors inline-flex items-center gap-1">
+            <i data-lucide="zap" class="w-3.5 h-3.5"></i> Uji Koneksi
           </button>
         </div>
         <div class="flex items-center gap-2">
@@ -10674,7 +10765,7 @@ function testGeminiApiKey() {
   })
   .then(data => {
     statusEl.className = 'p-2.5 rounded-lg text-xs bg-emerald-50 text-emerald-800 border border-emerald-300 block';
-    statusEl.textContent = '✅ Koneksi Sukses! Kunci API valid dan Gemini Flash Lite siap digunakan.';
+    statusEl.textContent = 'Koneksi Sukses! Kunci API valid dan Gemini Flash Lite siap digunakan.';
   })
   .catch(err => {
     const backupEndpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(key)}`;
@@ -10694,11 +10785,11 @@ function testGeminiApiKey() {
     })
     .then(() => {
       statusEl.className = 'p-2.5 rounded-lg text-xs bg-emerald-50 text-emerald-800 border border-emerald-300 block';
-      statusEl.textContent = '✅ Koneksi Sukses! Kunci API terhubung ke Gemini 3.5 Flash Lite.';
+      statusEl.textContent = 'Koneksi Sukses! Kunci API terhubung ke Gemini 3.5 Flash Lite.';
     })
     .catch(e => {
       statusEl.className = 'p-2.5 rounded-lg text-xs bg-red-50 text-red-800 border border-red-300 block';
-      statusEl.textContent = `❌ Koneksi Gagal (${err.message}). Periksa kembali kunci API Anda.`;
+      statusEl.textContent = `Koneksi Gagal (${err.message}). Periksa kembali kunci API Anda.`;
     });
   });
 }
@@ -11135,7 +11226,7 @@ async function checkVercelHealth() {
     const htmlInfo = `
       <div class="space-y-1.5">
         <div class="flex items-center justify-between font-bold text-emerald-800">
-          <span>✅ Server Vercel & Neon PostgreSQL SEHAT (Latency: ${data.database?.latencyMs} ms)</span>
+          <span>Server Vercel &amp; Neon PostgreSQL SEHAT (Latency: ${data.database?.latencyMs} ms)</span>
           <span class="font-mono text-[10px]">Region: ${data.vercel?.region} (${data.vercel?.env})</span>
         </div>
         <div class="flex flex-wrap gap-1.5 text-[10px]">
@@ -11157,7 +11248,7 @@ async function checkVercelHealth() {
     const liveBox = document.getElementById('vercel-health-result');
     if (liveBox) {
       liveBox.className = 'p-3 rounded-xl border border-red-300 bg-red-50 text-red-900 text-xs block';
-      liveBox.textContent = '❌ Gagal memeriksa kesehatan DB/Vercel: ' + err.message;
+      liveBox.textContent = 'Gagal memeriksa kesehatan DB/Vercel: ' + err.message;
     }
     showToast('Gagal memeriksa kesehatan DB/Vercel!', 'error');
   }
