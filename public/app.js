@@ -1013,9 +1013,9 @@ function openQuickActionSheet() {
       </div>
 
       <div class="grid grid-cols-2 gap-2.5 text-xs">
-        <button onclick="closeModal(); navigateTo('reports');" class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-brand-emerald font-bold flex items-center gap-2 text-left">
+        <button onclick="closeModal(); navigateTo('reports');" class="p-3 rounded-lg bg-[#EEF5F2] border border-[#CFE0D8] text-[#0F4C3A] font-semibold flex items-center gap-2 text-left">
           <i data-lucide="clock" class="w-4 h-4"></i>
-          <span>⚡ Check-In 30 Detik</span>
+          <span>Check-In 30 Detik</span>
         </button>
         <button onclick="closeModal(); openCreateTaskModal();" class="p-3 rounded-xl bg-gray-50 border border-gray-200 text-gray-800 font-bold flex items-center gap-2 text-left hover:bg-gray-100">
           <i data-lucide="plus-circle" class="w-4 h-4 text-brand-emerald"></i>
@@ -1176,14 +1176,18 @@ function navigateTo(viewName) {
     clusterEl.textContent = clusters[viewName] || 'Studio';
   }
 
-  // Update Navigation Active States with Dark Mode Harmony
+  // Update Navigation Active States with Notion × KaryaKita Calm Soft Mint
   document.querySelectorAll('.nav-item').forEach(btn => {
     if (btn.getAttribute('data-nav') === viewName) {
-      btn.classList.add('bg-emerald-50', 'dark:bg-emerald-950/60', 'text-brand-emerald', 'dark:text-emerald-400', 'font-bold');
-      btn.classList.remove('text-gray-700', 'text-gray-500', 'dark:text-gray-300');
+      btn.classList.add('active-nav');
+      btn.classList.remove('text-gray-500', 'text-gray-700', 'dark:text-gray-300');
     } else {
-      btn.classList.remove('bg-emerald-50', 'dark:bg-emerald-950/60', 'text-brand-emerald', 'dark:text-emerald-400', 'font-bold');
-      btn.classList.add('text-gray-700', 'dark:text-gray-300');
+      btn.classList.remove('active-nav', 'bg-emerald-50', 'dark:bg-emerald-950/60', 'text-brand-emerald', 'dark:text-emerald-400', 'font-bold');
+      if (btn.closest('.mobile-bottom-nav')) {
+        btn.classList.add('text-gray-500');
+      } else {
+        btn.classList.add('text-[#4B5563]', 'dark:text-gray-300');
+      }
     }
   });
 
@@ -1294,24 +1298,24 @@ function renderOverviewView() {
   return `
     <div class="space-y-6">
       
-      <!-- Studio Hero Header with Financial & Operational Pulse (Compact & Sleek) -->
-      <div class="card-surface p-4 sm:p-5 bg-gradient-to-r from-emerald-950/10 via-transparent to-transparent border border-brand-border dark:border-[#23362F] flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+      <!-- Studio Hero Header with Financial & Operational Pulse (Flat Notion Hairline Surface) -->
+      <div class="card-surface p-4 sm:p-5 bg-white dark:bg-[#121C18] border border-[#CFE0D8] dark:border-[#23362F] flex flex-col xl:flex-row xl:items-center justify-between gap-4">
         
         <!-- Left: Greetings & Context -->
         <div class="space-y-1 min-w-0">
           <div class="flex items-center gap-2">
-            <span class="inline-flex items-center gap-1.5 text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800">
-              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-              Sprint ${store.state.currentSprint || 1} • Q1 Bootstrapping
+            <span class="inline-flex items-center gap-1.5 text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-[#EEF5F2] dark:bg-[#162620] text-[#0F4C3A] dark:text-emerald-300 border border-[#CFE0D8] dark:border-[#23362F]">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+              Sprint ${store.state.currentSprint || 1} &middot; Q1 Bootstrapping
             </span>
-            <span class="text-xs text-gray-400 dark:text-gray-500">•</span>
-            <span class="text-xs text-gray-500 dark:text-gray-400">STMIK Tazkia</span>
+            <span class="text-xs text-gray-400 dark:text-gray-500">&middot;</span>
+            <span class="text-xs text-[#4B5563] dark:text-gray-400">STMIK Tazkia</span>
           </div>
-          <h2 class="font-heading font-bold text-lg sm:text-xl text-gray-900 dark:text-white leading-tight">
-            Assalamu'alaikum, ${user.name.split(' ')[0]}! 👋
+          <h2 class="font-heading font-bold text-lg sm:text-xl tracking-display-section text-[#1F2937] dark:text-white leading-tight">
+            Assalamu&apos;alaikum, ${user.name.split(' ')[0]}
           </h2>
-          <p class="text-xs text-gray-600 dark:text-gray-400">
-            Pusat Komando Operasional, Keuangan Syariah & Eksekusi KaryaKita Hub.
+          <p class="text-xs text-[#4B5563] dark:text-gray-400">
+            Pusat Komando Operasional, Keuangan Syariah &amp; Eksekusi KaryaKita Hub.
           </p>
         </div>
 
@@ -1319,13 +1323,13 @@ function renderOverviewView() {
         <div class="flex flex-wrap items-center gap-3 shrink-0">
           
           <!-- Compact Spotlight Card: Kas Mandiri Rp3,5M -->
-          <div class="card-spotlight p-3 sm:py-2.5 sm:px-4 rounded-xl bg-[#0F4C3A] text-white shadow-xs border border-emerald-700/60 flex items-center gap-3.5 relative overflow-hidden">
-            <div class="w-8 h-8 rounded-lg bg-emerald-900/80 text-[#FCD34D] flex items-center justify-center shrink-0 border border-emerald-600/40">
+          <div class="card-spotlight p-3 sm:py-2.5 sm:px-4 rounded-xl bg-[#0F4C3A] text-white border border-[#1A6B52] flex items-center gap-3.5 relative overflow-hidden">
+            <div class="w-8 h-8 rounded-lg bg-white/15 text-[#FCD34D] flex items-center justify-center shrink-0">
               <i data-lucide="wallet" class="w-4 h-4"></i>
             </div>
             <div class="space-y-1">
               <div class="flex items-center justify-between gap-4 text-[10px]">
-                <span class="font-bold text-emerald-100 tracking-wider">Kas Mandiri Studio</span>
+                <span class="font-semibold text-emerald-100 tracking-wider">Kas Mandiri Studio</span>
                 <span class="font-bold text-[#FCD34D] tabular-nums">${gradPct}%</span>
               </div>
               <div class="flex items-baseline gap-2">
@@ -1340,16 +1344,16 @@ function renderOverviewView() {
 
           <!-- Quick Action Buttons -->
           <div class="flex flex-wrap items-center gap-2">
-            <button onclick="navigateTo('tasks')" class="px-3.5 py-2 rounded-xl bg-brand-emerald hover:bg-brand-hover text-white text-xs font-semibold shadow-xs transition flex items-center gap-1.5 cursor-pointer" aria-label="Buat Tugas Baru di Papan Tugas">
+            <button onclick="navigateTo('tasks')" class="px-3.5 py-2 rounded-lg btn-kk-primary text-xs font-semibold flex items-center gap-1.5 cursor-pointer" aria-label="Buat Tugas Baru di Papan Tugas">
               <i data-lucide="plus" class="w-3.5 h-3.5"></i>
               <span>Tugas Baru</span>
             </button>
-            <button onclick="navigateTo('reports')" class="px-3 py-2 rounded-xl border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer" aria-label="Lapor Check-In Rabu">
-              <i data-lucide="message-square-heart" class="w-3.5 h-3.5 text-amber-500"></i>
+            <button onclick="navigateTo('reports')" class="px-3 py-2 rounded-lg border border-[#CFE0D8] dark:border-[#23362F] text-[#4B5563] dark:text-gray-300 hover:bg-[#EEF5F2] dark:hover:bg-[#162620] text-xs font-semibold transition-colors duration-200 flex items-center gap-1.5 cursor-pointer" aria-label="Lapor Check-In Rabu">
+              <i data-lucide="message-square-heart" class="w-3.5 h-3.5 text-[#B45309] dark:text-[#F59E0B]"></i>
               <span>Lapor Rabu</span>
             </button>
             ${['SUPER_ADMIN', 'FINANCE_ADMIN', 'OPS_ADMIN'].includes(user.role) ? `
-              <button onclick="openCeoPaymentAdminTab()" class="px-3 py-2 rounded-xl border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-brand-emerald text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer" aria-label="Panel Admin Pembayaran Web & AI Academy">
+              <button onclick="openCeoPaymentAdminTab()" class="px-3 py-2 rounded-lg btn-kk-ghost text-xs font-semibold flex items-center gap-1.5 cursor-pointer" aria-label="Panel Admin Pembayaran Web & AI Academy">
                 <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
                 <span>Panel Admin Web &amp; WA</span>
               </button>
@@ -1360,77 +1364,77 @@ function renderOverviewView() {
 
       </div>
 
-      <!-- 4 Core KPI Cards with Strict Tabular Numerics -->
+      <!-- 4 Core KPI Cards with Strict Tabular Numerics & Flat Hairline Borders -->
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         
         <!-- KPI 1: Micro-Sprint Progress -->
-        <div class="card-surface p-4 sm:p-5 flex flex-col justify-between hover:border-brand-emerald/40 hover:shadow-md transition">
+        <div class="card-surface p-4 sm:p-5 flex flex-col justify-between hover:border-[#0F4C3A] dark:hover:border-emerald-500 transition-colors duration-200">
           <div class="flex items-center justify-between text-gray-500 dark:text-gray-400">
             <span class="text-xs font-semibold">Sprint ${store.state.currentSprint || 1} Eksekusi</span>
-            <div class="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-brand-emerald dark:text-emerald-400 flex items-center justify-center">
+            <div class="w-8 h-8 rounded-lg bg-[#EEF5F2] dark:bg-[#162620] text-[#0F4C3A] dark:text-emerald-400 flex items-center justify-center">
               <i data-lucide="check-circle" class="w-4 h-4"></i>
             </div>
           </div>
           <div class="mt-3">
-            <div class="text-2xl font-bold font-heading text-gray-900 dark:text-white tabular-nums">
+            <div class="text-2xl font-bold font-heading text-[#1F2937] dark:text-white tabular-nums">
               ${doneTasks} <span class="text-sm font-medium text-gray-500 dark:text-gray-400">/ ${totalTasks} Selesai</span>
             </div>
-            <div class="w-full bg-gray-100 dark:bg-gray-800 rounded-full h-2 mt-2.5 overflow-hidden">
-              <div class="bg-brand-emerald dark:bg-emerald-500 h-2 rounded-full transition-all duration-500" style="width: ${taskProgressPct}%;"></div>
+            <div class="w-full bg-[#EEF5F2] dark:bg-gray-800 rounded-full h-2 mt-2.5 overflow-hidden">
+              <div class="bg-[#0F4C3A] dark:bg-emerald-500 h-2 rounded-full transition-all duration-500" style="width: ${taskProgressPct}%;"></div>
             </div>
-            <span class="text-[11px] text-gray-500 dark:text-gray-400 mt-1.5 block font-medium tabular-nums">${taskProgressPct}% tingkat penyelesaian sprint</span>
+            <span class="text-[11px] text-[#4B5563] dark:text-gray-400 mt-1.5 block font-medium tabular-nums">${taskProgressPct}% tingkat penyelesaian sprint</span>
           </div>
         </div>
 
         <!-- KPI 2: Async Check-In Rabu -->
-        <div class="card-surface p-4 sm:p-5 flex flex-col justify-between hover:border-brand-emerald/40 hover:shadow-md transition">
+        <div class="card-surface p-4 sm:p-5 flex flex-col justify-between hover:border-[#0F4C3A] dark:hover:border-emerald-500 transition-colors duration-200">
           <div class="flex items-center justify-between text-gray-500 dark:text-gray-400">
             <span class="text-xs font-semibold">Async Check-In Rabu</span>
-            <div class="w-8 h-8 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 flex items-center justify-center">
+            <div class="w-8 h-8 rounded-lg bg-amber-50 dark:bg-amber-950/60 text-[#B45309] dark:text-amber-400 flex items-center justify-center">
               <i data-lucide="clock" class="w-4 h-4"></i>
             </div>
           </div>
           <div class="mt-3">
-            <div class="text-2xl font-bold font-heading text-gray-900 dark:text-white tabular-nums">
+            <div class="text-2xl font-bold font-heading text-[#1F2937] dark:text-white tabular-nums">
               ${checkinsCount} <span class="text-sm font-medium text-gray-500 dark:text-gray-400">/ ${totalFounders} Co-Founder</span>
             </div>
             <div class="flex items-center gap-1.5 mt-2">
-              <span class="text-[10px] bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 px-2 py-0.5 rounded-full font-bold tabular-nums">${checkinsCount} Lapor</span>
-              <span class="text-[10px] bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 px-2 py-0.5 rounded-full font-bold tabular-nums">${Math.max(0, totalFounders - checkinsCount)} Pending</span>
+              <span class="text-[10px] bg-[#EEF5F2] text-[#0F4C3A] dark:bg-emerald-950 dark:text-emerald-300 border border-[#CFE0D8] dark:border-emerald-800 px-2 py-0.5 rounded-full font-semibold tabular-nums">${checkinsCount} Lapor</span>
+              <span class="text-[10px] bg-amber-50 text-[#B45309] dark:bg-amber-950 dark:text-amber-300 border border-amber-200 dark:border-amber-800 px-2 py-0.5 rounded-full font-semibold tabular-nums">${Math.max(0, totalFounders - checkinsCount)} Pending</span>
             </div>
-            <span class="text-[11px] text-gray-500 dark:text-gray-400 mt-1.5 block">&lt; 90 detik via ponsel</span>
+            <span class="text-[11px] text-[#4B5563] dark:text-gray-400 mt-1.5 block">&lt; 90 detik via ponsel</span>
           </div>
         </div>
 
         <!-- KPI 3: Proyek & Payment Gate Status -->
-        <div class="card-surface p-4 sm:p-5 flex flex-col justify-between hover:border-brand-emerald/40 hover:shadow-md transition cursor-pointer" onclick="navigateTo('projects')">
+        <div class="card-surface p-4 sm:p-5 flex flex-col justify-between hover:border-[#0F4C3A] dark:hover:border-emerald-500 transition-colors duration-200 cursor-pointer" onclick="navigateTo('projects')">
           <div class="flex items-center justify-between text-gray-500 dark:text-gray-400">
             <span class="text-xs font-semibold">Payment Gate Radar</span>
-            <div class="w-8 h-8 rounded-xl bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-400 flex items-center justify-center">
+            <div class="w-8 h-8 rounded-lg bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-400 flex items-center justify-center">
               <i data-lucide="shield-check" class="w-4 h-4"></i>
             </div>
           </div>
           <div class="mt-3">
-            <div class="text-2xl font-bold font-heading text-gray-900 dark:text-white tabular-nums">
+            <div class="text-2xl font-bold font-heading text-[#1F2937] dark:text-white tabular-nums">
               ${activeProjectsCount} <span class="text-sm font-medium text-gray-500 dark:text-gray-400">Proyek Aktif</span>
             </div>
             <div class="flex flex-wrap items-center gap-1.5 mt-2 text-[10px]">
-              <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 font-bold tabular-nums" title="Menunggu DP 50%">
+              <span class="px-2 py-0.5 rounded-full bg-amber-50 text-[#B45309] dark:bg-amber-950 dark:text-amber-300 border border-amber-200 dark:border-amber-800 font-semibold tabular-nums" title="Menunggu DP 50%">
                 ${waitingDpProjects} Menunggu DP
               </span>
-              <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 font-bold tabular-nums" title="DP 50% Verified / Lunas 100%">
+              <span class="px-2 py-0.5 rounded-full bg-[#EEF5F2] text-[#0F4C3A] dark:bg-emerald-950 dark:text-emerald-300 border border-[#CFE0D8] dark:border-emerald-800 font-semibold tabular-nums" title="DP 50% Verified / Lunas 100%">
                 ${inProgressProjects + paid100Projects} Produksi
               </span>
             </div>
-            <span class="text-[11px] text-sky-700 dark:text-sky-400 font-semibold mt-1.5 block">Guardrail DP 50% Aktif →</span>
+            <span class="text-[11px] text-sky-700 dark:text-sky-400 font-semibold mt-1.5 block">Guardrail DP 50% Aktif &rarr;</span>
           </div>
         </div>
 
         <!-- KPI 4: Tugas Terhambat & Bantuan Tim -->
-        <div class="card-surface p-4 sm:p-5 flex flex-col justify-between cursor-pointer hover:border-red-300 dark:hover:border-red-800 hover:shadow-md transition" onclick="navigateTo('tasks')">
+        <div class="card-surface p-4 sm:p-5 flex flex-col justify-between cursor-pointer hover:border-red-400 dark:hover:border-red-700 transition-colors duration-200" onclick="navigateTo('tasks')">
           <div class="flex items-center justify-between text-gray-500 dark:text-gray-400">
-            <span class="text-xs font-semibold">Kendala & Bantuan</span>
-            <div class="w-8 h-8 rounded-xl bg-red-50 dark:bg-red-950/60 text-red-700 dark:text-red-400 flex items-center justify-center">
+            <span class="text-xs font-semibold">Kendala &amp; Bantuan</span>
+            <div class="w-8 h-8 rounded-lg bg-red-50 dark:bg-red-950/60 text-red-700 dark:text-red-400 flex items-center justify-center">
               <i data-lucide="alert-octagon" class="w-4 h-4"></i>
             </div>
           </div>
@@ -1438,11 +1442,11 @@ function renderOverviewView() {
             <div class="text-2xl font-bold font-heading text-red-700 dark:text-red-400 tabular-nums">
               ${blockedTasks.length} <span class="text-sm font-medium text-gray-500 dark:text-gray-400">Tugas Terhambat</span>
             </div>
-            <p class="text-[11px] text-gray-500 dark:text-gray-400 mt-2">
+            <p class="text-[11px] text-[#4B5563] dark:text-gray-400 mt-2">
               ${blockedTasks.length > 0 ? 'Butuh bantuan & musyawarah tim' : 'Alhamdulillah seluruh tugas lancar'}
             </p>
             <span class="text-[11px] text-red-600 dark:text-red-400 font-semibold mt-1.5 flex items-center gap-1">
-              Lihat di Papan Tugas →
+              Lihat di Papan Tugas &rarr;
             </span>
           </div>
         </div>
@@ -1470,7 +1474,7 @@ function renderOverviewView() {
             const cap = CAPACITY_META[f.capacityStatus || 'AVAILABLE'] || CAPACITY_META.AVAILABLE;
             const userCheckin = store.state.checkins.find(c => c.userId === f.id && c.sprintNumber === (store.state.currentSprint || 1));
             return `
-              <div class="w-full sm:w-[calc(50%-0.75rem)] lg:w-[calc(25%-0.75rem)] xl:w-[calc(25%-0.75rem)] max-w-sm p-3 rounded-2xl border border-gray-200 dark:border-gray-800 bg-gray-50/60 dark:bg-[#192722]/50 hover:bg-white dark:hover:bg-[#192722] hover:border-brand-emerald/40 transition flex items-center gap-3">
+              <div class="w-full sm:w-[calc(50%-0.75rem)] lg:w-[calc(25%-0.75rem)] xl:w-[calc(25%-0.75rem)] max-w-sm p-3 rounded-xl border border-[#CFE0D8] dark:border-[#23362F] bg-[#F8FAF9] dark:bg-[#192722]/50 hover:bg-white dark:hover:bg-[#192722] hover:border-[#0F4C3A] transition-colors duration-200 flex items-center gap-3">
                 <div class="relative shrink-0">
                   <img src="${f.avatar}" class="w-10 h-10 rounded-full object-cover border border-gray-300 dark:border-gray-700">
                   <span class="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full ${cap.dot} border-2 border-white dark:border-[#121C18]"></span>
@@ -1575,7 +1579,7 @@ function renderOverviewView() {
                 const unitProjects = store.state.projects.filter(p => p.unitId === u.code).length;
                 const unitTasks = store.state.tasks.filter(t => t.unitId === u.code).length;
                 return `
-                  <div class="p-3.5 rounded-2xl border border-brand-border dark:border-[#23362F] bg-white dark:bg-[#121C18] hover:border-brand-emerald/40 dark:hover:border-emerald-600/40 hover:shadow-xs transition">
+                  <div class="p-3.5 rounded-xl border border-[#CFE0D8] dark:border-[#23362F] bg-white dark:bg-[#121C18] hover:border-[#0F4C3A] dark:hover:border-emerald-500 transition-colors duration-200">
                     <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${u.badgeClass}">
                       ${u.name.split(' (')[0]}
                     </span>
@@ -1621,30 +1625,30 @@ function renderOverviewView() {
             </button>
           </div>
 
-          <!-- Guardrails by Design Shariah Compliance Card -->
-          <div class="card-surface p-5 bg-gradient-to-br from-[#0F513D] to-[#0A3629] text-white border-emerald-800/60 shadow-lg">
+          <!-- Guardrails by Design Shariah Compliance Card (Flat Deep Emerald Contrast Island) -->
+          <div class="rounded-xl p-5 bg-[#0F4C3A] text-white border border-[#1A6B52]">
             <div class="flex items-center gap-2 mb-3">
-              <div class="w-6 h-6 rounded-lg bg-white/10 flex items-center justify-center text-emerald-300">
+              <div class="w-7 h-7 rounded-lg bg-white/15 flex items-center justify-center text-[#FCD34D]">
                 <i data-lucide="shield" class="w-3.5 h-3.5"></i>
               </div>
-              <h4 class="font-heading font-bold text-xs text-white">Tata Kelola Syariah & Guardrails</h4>
+              <h4 class="font-heading font-bold text-xs text-white">Tata Kelola Syariah &amp; Guardrails</h4>
             </div>
             <ul class="text-[11px] space-y-2 text-emerald-100/90 leading-relaxed">
               <li class="flex items-start gap-2">
-                <span class="text-emerald-300 font-bold">•</span>
+                <span class="text-[#FCD34D] font-bold">&bull;</span>
                 <span><strong>Wajib DP 50%:</strong> Produksi proyek terkunci otomatis sebelum verifikasi CFO.</span>
               </li>
               <li class="flex items-start gap-2">
-                <span class="text-emerald-300 font-bold">•</span>
+                <span class="text-[#FCD34D] font-bold">&bull;</span>
                 <span><strong>Graduation Rule:</strong> Kas ditahan 70% hingga cadangan Rp3,5 juta tercapai.</span>
               </li>
               <li class="flex items-start gap-2">
-                <span class="text-emerald-300 font-bold">•</span>
+                <span class="text-[#FCD34D] font-bold">&bull;</span>
                 <span><strong>Radar 3–5 Jam:</strong> Membatasi beban kerja agar tidak mengganggu kuliah.</span>
               </li>
               <li class="flex items-start gap-2">
-                <span class="text-emerald-300 font-bold">•</span>
-                <span><strong>Zakat 2,5%:</strong> Dipotong otomatis dari laba sebelum bagi hasil Syirkah 'Abdan.</span>
+                <span class="text-[#FCD34D] font-bold">&bull;</span>
+                <span><strong>Zakat 2,5%:</strong> Dipotong otomatis dari laba sebelum bagi hasil Syirkah &apos;Abdan.</span>
               </li>
             </ul>
           </div>
@@ -3099,7 +3103,7 @@ function renderProjectsView() {
         if (pendingApprovals.length === 0) return '';
         return `
           <!-- Antrean Verifikasi Transaksi Klien Web -->
-          <div class="card-surface p-4 bg-gradient-to-r from-amber-50 to-emerald-50 dark:from-amber-950/20 dark:to-emerald-950/20 border border-amber-300 dark:border-amber-800 rounded-xl space-y-3 shadow-xs">
+          <div class="card-surface p-4 bg-[#FFFBEB] dark:bg-amber-950/25 border border-amber-300 dark:border-amber-800 rounded-xl space-y-3">
             <div class="flex items-center justify-between">
               <div class="flex items-center gap-2.5">
                 <span class="w-2.5 h-2.5 rounded-full bg-amber-500 animate-ping"></span>
@@ -3489,7 +3493,8 @@ async function submitVerifyDp(projectId, action = 'APPROVE_DP_50') {
 
   if (btn) {
     btn.disabled = true;
-    btn.innerHTML = '<span class="inline-block animate-spin mr-1">⌛</span> Menyinkronkan ke Cloud...';
+    btn.innerHTML = '<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i><span>Menyinkronkan ke Cloud...</span>';
+    if (typeof lucide !== 'undefined') lucide.createIcons();
   }
 
   showToast('Sedang memproses approval transaksi ke Neon Cloud...', 'info');
@@ -7953,7 +7958,7 @@ function renderRoleOnboardingSlide() {
     `
       <div class="onboarding-slide-enter space-y-4">
         <div class="flex items-center gap-3">
-          <div class="w-12 h-12 rounded-2xl bg-brand-emerald text-white flex items-center justify-center font-heading font-extrabold text-xl shadow-md border border-emerald-400/30">
+          <div class="w-12 h-12 rounded-xl bg-[#0F4C3A] text-white flex items-center justify-center font-heading font-extrabold text-xl border border-[#1A6B52]">
             KK
           </div>
           <div>
@@ -8121,11 +8126,11 @@ function renderRoleOnboardingSlide() {
               <i data-lucide="chevron-right" class="w-4 h-4"></i>
             </button>
           ` : `
-            <button onclick="startHotspotTourFromModal()" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-emerald-700 to-teal-700 hover:from-emerald-600 hover:to-teal-600 text-white text-xs font-semibold transition flex items-center gap-1.5 shadow-sm cursor-pointer">
-              <i data-lucide="compass" class="w-4 h-4 text-amber-300"></i>
+            <button onclick="startHotspotTourFromModal()" class="px-3 py-1.5 rounded-lg btn-kk-primary text-xs font-semibold flex items-center gap-1.5 cursor-pointer">
+              <i data-lucide="compass" class="w-4 h-4 text-[#FCD34D]"></i>
               <span>Mulai Tur Hotspot</span>
             </button>
-            <button onclick="finishRoleOnboardingFromModal()" class="px-3 py-1.5 rounded-xl bg-brand-emerald hover:bg-brand-hover text-white text-xs font-semibold transition flex items-center gap-1 cursor-pointer">
+            <button onclick="finishRoleOnboardingFromModal()" class="px-3 py-1.5 rounded-lg btn-kk-ghost text-xs font-semibold flex items-center gap-1 cursor-pointer">
               <span>Masuk Dashboard</span>
               <i data-lucide="check" class="w-4 h-4"></i>
             </button>
@@ -10305,9 +10310,9 @@ function generateStudioFallbackReply(user, query, attachedDoc, errorMsg) {
   const hasKey = (localStorage.getItem('karyakita_gemini_api_key') || store.state.geminiApiKey || '').length > 10;
   if (!hasKey) {
     analysis += `\n\n---\n` +
-      `> 💡 **Mode Studio Offline (Data Internal Terhubung)**\n` +
+      `> **Mode Studio Offline (Data Internal Terhubung)**\n` +
       `> Asisten saat ini menjawab menggunakan basis data lokal studio. Untuk mengaktifkan **Gemini AI (Penalaran AI Penuh & Bebas Topik)** tanpa batasan, masukkan API Key Google gratis Anda.\n\n` +
-      `<button type="button" onclick="openGeminiApiKeyModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow transition mt-1">` +
+      `<button type="button" onclick="openGeminiApiKeyModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg btn-kk-primary font-semibold text-xs mt-1">` +
       `<i data-lucide="key" class="w-3.5 h-3.5"></i> Masukkan Kunci API Gemini Gratis` +
       `</button>`;
   }

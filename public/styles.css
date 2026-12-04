@@ -3,10 +3,21 @@
    Warna Resmi, Tipografi & Komponen Semantik (Adaptive Dual-Theme)
    ========================================================================== */
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Source+Serif+4:ital,wght@0,400;1,400&display=swap');
 
 :root {
-  /* Warm Daylight (Light Mode) Tokens - 100% Selaras Landing Page */
+  /* KaryaKita Brand Tokens (BRAND_RULES.md) + Notion Paper Surface System (DESIGN.md) */
+  --kk-primary: #0F4C3A;
+  --kk-primary-hover: #1A6B52;
+  --kk-accent: #B45309;
+  --kk-accent-light: #FCD34D;
+  --kk-bg: #F8FAF9;
+  --kk-surface: #FFFFFF;
+  --kk-tint: #EEF5F2;
+  --kk-border: #CFE0D8;
+  --kk-text: #1F2937;
+  --kk-muted: #4B5563;
+
   --color-primary-emerald: #0F4C3A;
   --color-primary-hover: #1A6B52;
   --color-accent-amber: #B45309;
@@ -126,36 +137,99 @@ h1, h2, h3, h4, h5, h6, .font-heading {
 .badge-status-blocked    { background-color: #FEE2E2; color: #B91C1C; border: 1px solid #FECACA; }
 
 /* ==========================================================================
-   Penyelarasan Landing Page & Dashboard Tokens
+   KaryaKita × Notion Design System Utilities (BRAND_RULES.md + DESIGN.md)
    ========================================================================== */
 
-/* Sidebar Active Nav Item - Solid #0F4C3A with White Text & Mint Chevron */
+.font-editorial {
+  font-family: 'Source Serif 4', Georgia, serif;
+}
+
+.font-mono {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.tracking-display-hero {
+  letter-spacing: -0.035em;
+}
+
+.tracking-display-section {
+  letter-spacing: -0.025em;
+}
+
+/* Sidebar Active Nav Item - Calm Soft Mint Wash + Primary Emerald Ink (DESIGN.md Muted Nav Rule) */
 .active-nav {
-  background-color: #0F4C3A !important;
-  color: #FFFFFF !important;
+  background-color: #EEF5F2 !important;
+  color: #0F4C3A !important;
   font-weight: 600 !important;
+  border: 1px solid #CFE0D8 !important;
 }
 .active-nav i,
 .active-nav svg {
-  color: #A7F3D0 !important;
+  color: #0F4C3A !important;
 }
 .dark .active-nav {
-  background-color: #10B981 !important;
-  color: #06281E !important;
+  background-color: #162620 !important;
+  color: #34D399 !important;
   font-weight: 600 !important;
+  border: 1px solid #23362F !important;
 }
 .dark .active-nav i,
 .dark .active-nav svg {
-  color: #06281E !important;
+  color: #34D399 !important;
 }
 
-/* Spotlight Card Styles */
+/* Deep Emerald Anchor Card (DESIGN.md Surface Level 3 — flat fill, zero gradient) */
 .card-spotlight {
   background-color: #0F4C3A;
   color: #FFFFFF;
-  border-radius: 1rem;
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  box-shadow: 0 10px 25px -5px rgba(15, 76, 58, 0.3);
+  border-radius: 12px;
+  border: 1px solid rgba(167, 243, 208, 0.22);
+  box-shadow: none;
+}
+
+/* Product UI Mockup Elevation (DESIGN.md Elevation Rule — strictly for hero showcase & nav) */
+.mockup-elevation {
+  box-shadow: 0 4px 12px rgba(15, 76, 58, 0.08);
+}
+.dark .mockup-elevation {
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+/* Reusable Flat Notion-style Action Buttons (8px radius, 200ms ease, 2-color discipline) */
+.btn-kk-primary {
+  background-color: #0F4C3A;
+  color: #FFFFFF;
+  border-radius: 8px;
+  transition: background-color 200ms ease, transform 200ms ease;
+}
+.btn-kk-primary:hover {
+  background-color: #1A6B52;
+}
+.dark .btn-kk-primary {
+  background-color: #10B981;
+  color: #06281E;
+}
+.dark .btn-kk-primary:hover {
+  background-color: #34D399;
+}
+
+.btn-kk-ghost {
+  background-color: #EEF5F2;
+  color: #0F4C3A;
+  border: 1px solid #CFE0D8;
+  border-radius: 8px;
+  transition: background-color 200ms ease, border-color 200ms ease;
+}
+.btn-kk-ghost:hover {
+  background-color: #E2EFE9;
+}
+.dark .btn-kk-ghost {
+  background-color: #162620;
+  color: #34D399;
+  border-color: #23362F;
+}
+.dark .btn-kk-ghost:hover {
+  background-color: #1C3028;
 }
 
 /* Top Accent Line for 5 Business Units */
@@ -193,28 +267,29 @@ h1, h2, h3, h4, h5, h6, .font-heading {
 .dark .badge-gate-dp50     { background-color: rgba(16, 185, 129, 0.2); color: #34D399; border-color: rgba(16, 185, 129, 0.4); }
 .dark .badge-gate-paid100  { background-color: rgba(5, 150, 105, 0.25); color: #6EE7B7; border-color: rgba(5, 150, 105, 0.4); }
 
-/* Card Surface with border */
+/* Card Surface — Hairline Border Only, Zero Shadow (DESIGN.md Flat Surface Rule) */
 .card-surface {
   background-color: var(--color-card-surface);
   border: 1px solid var(--color-card-border);
-  border-radius: 0.75rem;
-  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.03);
-  transition: background-color 0.2s ease, border-color 0.2s ease;
+  border-radius: 12px;
+  box-shadow: none;
+  transition: background-color 200ms ease, border-color 200ms ease;
 }
 
 .card-surface-interactive {
   background-color: var(--color-card-surface);
   border: 1px solid var(--color-card-border);
-  border-radius: 0.75rem;
-  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.03);
-  transition: all 0.15s ease-in-out;
+  border-radius: 12px;
+  box-shadow: none;
+  transition: background-color 200ms ease, border-color 200ms ease;
 }
 .card-surface-interactive:hover {
   border-color: var(--color-primary-emerald);
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.06), 0 2px 4px -1px rgba(0, 0, 0, 0.04);
+  background-color: #FBFDFC;
 }
 .dark .card-surface-interactive:hover {
-  box-shadow: 0 4px 12px -1px rgba(0, 0, 0, 0.4);
+  border-color: #10B981;
+  background-color: #162620;
 }
 
 /* Dark Mode Overrides for Core Surfaces & Text */
