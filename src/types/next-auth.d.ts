@@ -6,6 +6,7 @@ declare module "next-auth" {
     user: {
       id: string;
       claimed: boolean;
+      hasCompletedOnboarding: boolean;
       name: string;
       fullName: string;
       email: string;

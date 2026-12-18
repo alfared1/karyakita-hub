@@ -87,6 +87,7 @@ interface TaskBoardClientProps {
   initialTaskId?: string;
   initialAssigneeId?: string;
   initialMine?: boolean;
+  initialCreateOpen?: boolean;
 }
 
 const STATUS_COLUMNS: TaskStatus[] = [
@@ -107,6 +108,7 @@ export function TaskBoardClient({
   initialTaskId,
   initialAssigneeId,
   initialMine = false,
+  initialCreateOpen = false,
 }: TaskBoardClientProps) {
   const router = useRouter();
   const [tasks, setTasks] = useState<TaskItem[]>(initialTasks);
@@ -149,7 +151,7 @@ export function TaskBoardClient({
   const [sheetError, setSheetError] = useState<string | null>(null);
 
   // Create modal state
-  const [createOpen, setCreateOpen] = useState(false);
+  const [createOpen, setCreateOpen] = useState(initialCreateOpen);
   const [newTitle, setNewTitle] = useState("");
   const [newDescription, setNewDescription] = useState("");
   const [newAssigneeId, setNewAssigneeId] = useState(currentUser.id);
@@ -170,6 +172,12 @@ export function TaskBoardClient({
   useEffect(() => {
     setTasks(initialTasks);
   }, [initialTasks]);
+
+  useEffect(() => {
+    if (initialCreateOpen) {
+      setCreateOpen(true);
+    }
+  }, [initialCreateOpen]);
 
   useEffect(() => {
     if (selectedTask) {

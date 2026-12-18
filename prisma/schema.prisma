@@ -50,8 +50,9 @@ model User {
   email            String?         @unique
   role             Role            @default(MEMBER)
   division         String // PIC, Manajemen, Dashboard, Keuangan, Affiliate, Media Sosial, Editing
-  avatarColor      String          @default("#0F4C3A")
-  isActive         Boolean         @default(true)
+  avatarColor            String          @default("#0F4C3A")
+  isActive               Boolean         @default(true)
+  hasCompletedOnboarding Boolean         @default(false)
   tasks            Task[]          @relation("TaskAssignee")
   reviewedTasks    Task[]          @relation("TaskReviewer")
   createdFinances  FinanceRecord[] @relation("FinanceMaker")

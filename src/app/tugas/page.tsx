@@ -7,7 +7,12 @@ import { requirePageContext } from "@/lib/server-shell";
 export const dynamic = "force-dynamic";
 
 interface TugasPageProps {
-  searchParams: Promise<{ taskId?: string; assigneeId?: string; mine?: string }>;
+  searchParams: Promise<{
+    taskId?: string;
+    assigneeId?: string;
+    mine?: string;
+    new?: string;
+  }>;
 }
 
 export default async function TugasPage({ searchParams }: TugasPageProps) {
@@ -82,6 +87,7 @@ export default async function TugasPage({ searchParams }: TugasPageProps) {
           initialTaskId={params.taskId}
           initialAssigneeId={params.assigneeId}
           initialMine={params.mine === "1"}
+          initialCreateOpen={params.new === "1"}
         />
       </div>
     </AppShell>

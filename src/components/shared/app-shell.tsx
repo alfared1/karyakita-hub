@@ -7,7 +7,9 @@ import { signOut } from "next-auth/react";
 import {
   BarChart3,
   BriefcaseBusiness,
+  CheckCircle2,
   CheckSquare,
+  Compass,
   GraduationCap,
   Home,
   LogOut,
@@ -20,6 +22,7 @@ import {
 } from "lucide-react";
 import { Role, TaskStatus } from "@prisma/client";
 import { KaryaLogo } from "@/components/shared/karya-logo";
+import { FirstRunOnboarding } from "@/components/FirstRunOnboarding";
 import { UserAvatar } from "@/components/shared/user-avatar";
 import { CommandSearch } from "@/components/shared/command-search";
 import { ExamModeSwitch } from "@/components/shared/exam-mode-switch";
@@ -43,6 +46,7 @@ interface AppShellProps {
   children: React.ReactNode;
   user: {
     id: string;
+    hasCompletedOnboarding: boolean;
     name: string;
     fullName: string;
     email: string;
@@ -79,6 +83,10 @@ export function AppShell({
   const router = useRouter();
   const [searchOpen, setSearchOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [onboardingOpen, setOnboardingOpen] = useState(
+    user.hasCompletedOnboarding === false
+  );
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [examMode, setExamMode] = useState(activeSprint?.isAcademicFreeze ?? false);
   const [togglingExam, setTogglingExam] = useState(false);
 
@@ -98,6 +106,23 @@ export function AppShell({
   const [qSaving, setQSaving] = useState(false);
 
   const canToggleExam = user.role === "SUPER_ADMIN" || user.role === "OPS_ADMIN";
+
+  function showToast(message: string) {
+    setToastMessage(message);
+    setTimeout(() => {
+      setToastMessage((prev) => (prev === message ? null : prev));
+    }, 3600);
+  }
+
+  function handleReplayGuide() {
+    setMobileMenuOpen(false);
+    setOnboardingOpen(true);
+    fetch("/api/user/onboarding-complete", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ completed: false }),
+    }).catch(() => null);
+  }
 
   async function handleToggleExam(nextValue: boolean) {
     if (!activeSprint || !canToggleExam) return;
@@ -241,6 +266,15 @@ export function AppShell({
           </div>
         )}
 
+        <button
+          type="button"
+          onClick={handleReplayGuide}
+          className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] font-medium text-[#6E6E73] transition-colors hover:bg-black/[0.045] hover:text-[#1D1D1F] active:scale-[0.985]"
+        >
+          <Compass className="h-4 w-4 shrink-0 text-[#0F4C3A]" strokeWidth={1.75} />
+          <span>Panduan Singkat</span>
+        </button>
+
         <div className="flex items-center justify-between gap-2 rounded-2xl border border-black/[0.06] bg-white/85 p-2.5">
           <div className="flex min-w-0 items-center gap-2.5">
             <UserAvatar name={user.name} avatarColor={user.avatarColor} size="md" />
@@ -270,6 +304,26 @@ export function AppShell({
   return (
     <div className="min-h-screen overflow-x-hidden">
       <CommandSearch open={searchOpen} onOpenChange={setSearchOpen} />
+      <FirstRunOnboarding
+        open={onboardingOpen}
+        onOpenChange={setOnboardingOpen}
+        user={{
+          name: user.name,
+          fullName: user.fullName,
+          division: user.division,
+        }}
+        onShowToast={showToast}
+      />
+
+      {toastMessage && (
+        <div
+          role="status"
+          className="fixed bottom-20 right-4 z-50 flex items-center gap-2 rounded-full border border-[#0F4C3A]/15 bg-white px-4 py-2.5 text-[13.5px] font-medium text-[#1D1D1F] shadow-xl lg:bottom-6 lg:right-6 animate-in fade-in-0 slide-in-from-bottom-3"
+        >
+          <CheckCircle2 className="h-4 w-4 shrink-0 text-[#0F4C3A]" strokeWidth={1.75} />
+          <span>{toastMessage}</span>
+        </div>
+      )}
 
       {/* Sidebar Desktop (w-60, frosted glass) */}
       <aside className="apple-glass fixed inset-y-0 left-0 z-30 hidden w-60 border-r border-black/[0.06] lg:block">

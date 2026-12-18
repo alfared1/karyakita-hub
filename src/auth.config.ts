@@ -34,6 +34,7 @@ export const authConfig = {
         const claimed = Boolean(token.claimed && userId);
         session.user.id = userId;
         session.user.claimed = claimed;
+        session.user.hasCompletedOnboarding = Boolean(token.hasCompletedOnboarding);
         session.user.name = (token.shortName as string) ?? session.user.name ?? "";
         session.user.fullName = (token.fullName as string) ?? session.user.name ?? "";
         session.user.role = (token.role as Role) ?? "MEMBER";

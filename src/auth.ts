@@ -42,12 +42,14 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             role: true,
             division: true,
             avatarColor: true,
+            hasCompletedOnboarding: true,
           },
         });
 
         if (dbUser) {
           token.userId = dbUser.id;
           token.claimed = true;
+          token.hasCompletedOnboarding = dbUser.hasCompletedOnboarding;
           token.shortName = dbUser.name;
           token.fullName = dbUser.fullName;
           token.role = dbUser.role;
@@ -56,6 +58,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         } else {
           token.userId = "";
           token.claimed = false;
+          token.hasCompletedOnboarding = false;
           token.shortName = user?.name ?? (token.shortName as string) ?? "Co-Founder";
           token.fullName = user?.name ?? (token.fullName as string) ?? "Co-Founder";
           token.role = "MEMBER";
