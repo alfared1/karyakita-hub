@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { signOut } from "next-auth/react";
@@ -12,6 +12,7 @@ import {
   Compass,
   GraduationCap,
   Home,
+  Loader2,
   LogOut,
   Menu,
   Plus,
@@ -83,6 +84,7 @@ export function AppShell({
   const router = useRouter();
   const [searchOpen, setSearchOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [navigatingHref, setNavigatingHref] = useState<string | null>(null);
   const [onboardingOpen, setOnboardingOpen] = useState(
     user.hasCompletedOnboarding === false
   );
@@ -106,6 +108,17 @@ export function AppShell({
   const [qSaving, setQSaving] = useState(false);
 
   const canToggleExam = user.role === "SUPER_ADMIN" || user.role === "OPS_ADMIN";
+
+  useEffect(() => {
+    setNavigatingHref(null);
+  }, [pathname]);
+
+  function startRouteFeedback(href: string) {
+    const targetPath = href.split("?")[0];
+    if (targetPath !== pathname) {
+      setNavigatingHref(targetPath);
+    }
+  }
 
   function showToast(message: string) {
     setToastMessage(message);
@@ -227,26 +240,40 @@ export function AppShell({
             const Icon = item.icon;
             const active =
               item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+            const isPending = navigatingHref === item.href;
             return (
               <Link
                 key={item.href}
                 href={item.href}
-                onClick={() => setMobileMenuOpen(false)}
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  startRouteFeedback(item.href);
+                }}
                 className={cn(
-                  "flex items-center gap-3 rounded-xl px-3 py-2.5 text-[14px] font-medium transition-all active:scale-[0.985]",
+                  "flex items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-[14px] font-medium transition-all active:scale-[0.985]",
                   active
                     ? "bg-[#0F4C3A] text-white shadow-sm"
+                    : isPending
+                    ? "bg-[#EEF5F2] text-[#0F4C3A]"
                     : "text-[#1D1D1F]/80 hover:bg-black/[0.045] hover:text-[#1D1D1F]"
                 )}
               >
-                <Icon
-                  className={cn(
-                    "h-[18px] w-[18px] shrink-0",
-                    active ? "text-white" : "text-[#6E6E73]"
-                  )}
-                  strokeWidth={1.75}
-                />
-                <span className="truncate">{item.label}</span>
+                <span className="flex min-w-0 items-center gap-3">
+                  <Icon
+                    className={cn(
+                      "h-[18px] w-[18px] shrink-0",
+                      active ? "text-white" : isPending ? "text-[#0F4C3A]" : "text-[#6E6E73]"
+                    )}
+                    strokeWidth={1.75}
+                  />
+                  <span className="truncate">{item.label}</span>
+                </span>
+                {isPending && (
+                  <Loader2
+                    className="h-3.5 w-3.5 shrink-0 animate-spin text-[#0F4C3A]"
+                    strokeWidth={2}
+                  />
+                )}
               </Link>
             );
           })}
@@ -303,6 +330,14 @@ export function AppShell({
 
   return (
     <div className="min-h-screen overflow-x-hidden">
+      {navigatingHref && (
+        <div
+          aria-live="polite"
+          className="fixed inset-x-0 top-0 z-50 h-[2.5px] overflow-hidden bg-[#0F4C3A]/15"
+        >
+          <div className="animate-apple-progress h-full w-full bg-[#0F4C3A]" />
+        </div>
+      )}
       <CommandSearch open={searchOpen} onOpenChange={setSearchOpen} />
       <FirstRunOnboarding
         open={onboardingOpen}
@@ -367,7 +402,13 @@ export function AppShell({
             <h1 className="truncate font-heading text-[16px] font-semibold tracking-[-0.02em] text-[#1D1D1F]">
               {currentNav.label}
             </h1>
-            {activeSprint && (
+            {navigatingHref && (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EEF5F2] px-2.5 py-0.5 text-[11.5px] font-medium text-[#0F4C3A]">
+                <Loader2 className="h-3 w-3 animate-spin" strokeWidth={2} />
+                Memuat...
+              </span>
+            )}
+            {activeSprint && !navigatingHref && (
               <Badge className="hidden bg-white/90 text-[#6E6E73] border-black/[0.08] sm:inline-flex">
                 {activeSprint.title}
               </Badge>
@@ -432,16 +473,22 @@ export function AppShell({
           const Icon = item.icon;
           const active =
             item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+          const isPending = navigatingHref === item.href;
           return (
             <Link
               key={item.href}
               href={item.href}
+              onClick={() => startRouteFeedback(item.href)}
               className={cn(
                 "flex flex-col items-center justify-center gap-0.5 rounded-xl py-1 text-[11px] font-medium transition-colors active:scale-[0.95]",
-                active ? "text-[#0F4C3A]" : "text-[#6E6E73]"
+                active || isPending ? "text-[#0F4C3A]" : "text-[#6E6E73]"
               )}
             >
-              <Icon className="h-[18px] w-[18px]" strokeWidth={active ? 2.1 : 1.75} />
+              {isPending ? (
+                <Loader2 className="h-[18px] w-[18px] animate-spin" strokeWidth={2} />
+              ) : (
+                <Icon className="h-[18px] w-[18px]" strokeWidth={active ? 2.1 : 1.75} />
+              )}
               <span className="truncate">{item.mobileLabel}</span>
             </Link>
           );
