@@ -49,6 +49,14 @@ export default auth((req) => {
     return NextResponse.next();
   }
 
+  // Halaman publik showcase portofolio (/) dan (/tentang)
+  if (pathname === "/" || pathname === "/tentang") {
+    if (isLoggedIn && !isClaimed) {
+      return NextResponse.redirect(new URL("/onboarding", nextUrl.origin));
+    }
+    return NextResponse.next();
+  }
+
   // Halaman /login
   if (pathname === "/login") {
     if (isLoggedIn && isClaimed) {
@@ -71,12 +79,10 @@ export default auth((req) => {
     return NextResponse.next();
   }
 
-  // Seluruh halaman aplikasi terproteksi
+  // Seluruh halaman workspace internal (/tugas, /tim, /klien, /keuangan, /monev)
   if (!isLoggedIn) {
     const loginUrl = new URL("/login", nextUrl.origin);
-    if (pathname !== "/") {
-      loginUrl.searchParams.set("callbackUrl", pathname);
-    }
+    loginUrl.searchParams.set("callbackUrl", pathname);
     return NextResponse.redirect(loginUrl);
   }
 

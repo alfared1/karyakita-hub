@@ -1,4 +1,5 @@
 import React from "react";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { LoginCard } from "@/components/auth/login-card";
@@ -29,9 +30,13 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
 
       <div className="relative z-10 flex w-full flex-col items-center">
         <LoginCard errorCode={params.error} callbackUrl={params.callbackUrl || "/"} />
-        <p className="mt-6 text-center text-[12px] text-[#6E6E73]">
-          KaryaKita Hub v2.0 · KaryaKita AI &amp; Venture Studio
-        </p>
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-3 text-center text-[12.5px] text-[#6E6E73]">
+          <span>KaryaKita Hub v2.0 · KaryaKita AI &amp; Venture Studio</span>
+          <span>·</span>
+          <Link href="/tentang" className="font-medium text-[#0F4C3A] hover:underline">
+            Lihat Halaman Publik Portofolio →
+          </Link>
+        </div>
       </div>
     </div>
   );

@@ -1,5 +1,6 @@
 import React from "react";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import {
   ArrowRight,
   BriefcaseBusiness,
@@ -10,6 +11,8 @@ import {
   Wallet,
 } from "lucide-react";
 import { FinanceStatus, FinanceType, LeadStage, TaskStatus } from "@prisma/client";
+import { auth } from "@/auth";
+import { PublicShowcase } from "@/components/public/public-showcase";
 import { AppShell } from "@/components/shared/app-shell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -25,7 +28,19 @@ import { formatRupiah, formatTanggalSingkat } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
-export default async function BerandaPage() {
+export default async function HomePage() {
+  const session = await auth();
+
+  // Pengunjung publik (belum login) melihat halaman showcase portofolio KaryaKita Hub
+  if (!session?.user?.email) {
+    return <PublicShowcase isAuthenticated={false} />;
+  }
+
+  // Sudah login Google namun belum mengklaim slot Co-Founder
+  if (!session.user.claimed || !session.user.id) {
+    redirect("/onboarding");
+  }
+
   const { user, activeSprint, sprints, teamMembers } = await requirePageContext();
 
   const [sprintTasks, myTasks, leads, financeRecords, coFounders] = await Promise.all([
