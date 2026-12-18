@@ -17,13 +17,13 @@ export const BUSINESS_LINES = [
     code: "Lini 1",
     name: "KaryaKita Design",
     focus: "Brand Identity, Desain Grafis & UI/UX",
-    lead: "Ahmad & Syarah",
+    lead: "Ahmad, Syarah & Novita",
   },
   {
     code: "Lini 2",
     name: "KaryaKita WebTech",
     focus: "Web Engineering, Sistem Internal & Scale-Up",
-    lead: "Alfatih & Ilham",
+    lead: "Alfatih, Ilham & Novita",
   },
   {
     code: "Lini 3",
@@ -173,7 +173,7 @@ export const CO_FOUNDER_PROFILES: Record<string, CoFounderProfileMeta> = {
     displayName: "Novita",
     shortTitle: "CFO / VP Growth Systems",
     fullTitle: "Chief Financial & Systems Promotion Officer (CFO / VP of Growth Systems)",
-    businessLines: ["Lini 3 · Data", "Lini 4 & 5 · Sistem"],
+    businessLines: ["Lini 1 · Design", "Lini 2 · WebTech", "Lini 3 · Data", "Lini 4 & 5 · Sistem"],
     passion:
       "Bisnis, Desain, Sistem Promosi, Data Creation, Editing, Project/Event Management",
     duties: [
