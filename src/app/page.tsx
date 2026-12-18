@@ -124,6 +124,8 @@ export default async function HomePage() {
   if (pendingFinanceCount > 0)
     attentionItems.push(`${pendingFinanceCount} catatan kas perlu verifikasi`);
 
+  const activeUserProfile = getCoFounderProfile(user.name, user.division);
+
   return (
     <AppShell
       user={user}
@@ -138,10 +140,18 @@ export default async function HomePage() {
             <div className="max-w-2xl space-y-2">
               <div className="flex flex-wrap items-center gap-2">
                 <Badge className="bg-[#EEF5F2] text-[#0F4C3A] border-[#0F4C3A]/15">
-                  {user.division} · {ROLE_META[user.role]?.label}
+                  {activeUserProfile?.shortTitle ?? user.division} · {ROLE_META[user.role]?.label}
                 </Badge>
+                {activeUserProfile?.businessLines.map((line) => (
+                  <Badge
+                    key={line}
+                    className="bg-white/90 text-[#1D1D1F] border-black/[0.08]"
+                  >
+                    {line}
+                  </Badge>
+                ))}
                 {activeSprint && (
-                  <Badge className="bg-white/90 text-[#1D1D1F] border-black/[0.08]">
+                  <Badge className="bg-white/90 text-[#6E6E73] border-black/[0.08]">
                     {activeSprint.title}
                   </Badge>
                 )}
@@ -154,8 +164,13 @@ export default async function HomePage() {
               </div>
 
               <h2 className="font-heading text-[24px] sm:text-[28px] font-bold tracking-[-0.025em] text-[#1D1D1F]">
-                Assalamu&apos;alaikum, {user.name}
+                Assalamu&apos;alaikum, {activeUserProfile?.displayName ?? user.name}
               </h2>
+              {activeUserProfile && (
+                <p className="text-[13px] font-medium text-[#0F4C3A]">
+                  {activeUserProfile.fullTitle}
+                </p>
+              )}
               <p className="text-[14px] leading-relaxed text-[#6E6E73]">
                 {attentionItems.length > 0
                   ? `Ringkasan perhatian hari ini: ${attentionItems.join(" · ")}.`

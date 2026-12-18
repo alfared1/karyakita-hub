@@ -39,7 +39,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { ROLE_META } from "@/lib/constants";
+import { getCoFounderProfile } from "@/lib/team-profiles";
 import { cn } from "@/lib/utils";
 import { createTaskSchema } from "@/lib/validators";
 
@@ -108,6 +108,7 @@ export function AppShell({
   const [qSaving, setQSaving] = useState(false);
 
   const canToggleExam = user.role === "SUPER_ADMIN" || user.role === "OPS_ADMIN";
+  const activeProfile = getCoFounderProfile(user.name, user.division);
 
   useEffect(() => {
     setNavigatingHref(null);
@@ -307,10 +308,10 @@ export function AppShell({
             <UserAvatar name={user.name} avatarColor={user.avatarColor} size="md" />
             <div className="min-w-0">
               <p className="truncate text-[13.5px] font-semibold text-[#1D1D1F]">
-                {user.name}
+                {activeProfile?.displayName ?? user.name}
               </p>
               <p className="truncate text-[11.5px] text-[#6E6E73]">
-                {user.division} · {ROLE_META[user.role]?.label ?? user.role}
+                {activeProfile?.shortTitle ?? user.division}
               </p>
             </div>
           </div>

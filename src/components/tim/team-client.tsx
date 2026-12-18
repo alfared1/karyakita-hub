@@ -6,8 +6,7 @@ import { useRouter } from "next/navigation";
 import {
   ArrowRight,
   CheckCircle2,
-  ChevronDown,
-  ChevronUp,
+  Layers,
   Mail,
   Shield,
   Sparkles,
@@ -16,7 +15,7 @@ import { Role } from "@prisma/client";
 import { Badge } from "@/components/ui/badge";
 import { UserAvatar } from "@/components/shared/user-avatar";
 import { DIVISIONS, ROLE_META } from "@/lib/constants";
-import { getCoFounderProfile } from "@/lib/team-profiles";
+import { BUSINESS_LINES, getCoFounderProfile } from "@/lib/team-profiles";
 
 export interface TeamMemberRow {
   id: string;
@@ -40,7 +39,6 @@ interface TeamClientProps {
 export function TeamClient({ initialUsers, currentUserRole }: TeamClientProps) {
   const router = useRouter();
   const [users, setUsers] = useState<TeamMemberRow[]>(initialUsers);
-  const [expandedId, setExpandedId] = useState<string | null>(null);
   const [savingId, setSavingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -91,22 +89,54 @@ export function TeamClient({ initialUsers, currentUserRole }: TeamClientProps) {
         </div>
       )}
 
+      {/* Ringkasan 5 Lini Bisnis KaryaKita */}
+      <section className="aurora-card p-5 sm:p-6 space-y-4">
+        <div className="flex items-center gap-2 text-[#0F4C3A]">
+          <Layers className="h-4.5 w-4.5" strokeWidth={1.75} />
+          <h3 className="font-heading text-[16px] font-semibold text-[#1D1D1F]">
+            Struktur 5 Lini Bisnis KaryaKita AI &amp; Venture Studio
+          </h3>
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          {BUSINESS_LINES.map((line) => (
+            <div
+              key={line.code}
+              className="rounded-2xl border border-black/[0.06] bg-white/90 p-3.5"
+            >
+              <Badge className="bg-[#EEF5F2] text-[#0F4C3A] border-[#0F4C3A]/15 text-[11px]">
+                {line.code}
+              </Badge>
+              <p className="mt-2 font-heading text-[13.5px] font-semibold text-[#1D1D1F]">
+                {line.name}
+              </p>
+              <p className="mt-1 text-[12px] leading-relaxed text-[#6E6E73]">
+                {line.focus}
+              </p>
+              <p className="mt-2 text-[11.5px] font-medium text-[#0F4C3A]">
+                PIC: {line.lead}
+              </p>
+            </div>
+          ))}
+        </div>
+      </section>
+
       {/* Grid 7 Kartu Profil Co-Founder */}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         {users.map((member) => {
           const roleMeta = ROLE_META[member.role];
           const profile = getCoFounderProfile(member.name, member.division);
           const totalTasks = member.activeTaskCount + member.doneTaskCount;
           const progressPct =
             totalTasks > 0 ? Math.round((member.doneTaskCount / totalTasks) * 100) : 0;
-          const isExpanded = expandedId === member.id;
 
           return (
             <div
               key={member.id}
-              className="apple-card flex flex-col justify-between p-5"
+              className="apple-card flex flex-col justify-between p-5 sm:p-6"
             >
-              <div>
+              <div className="space-y-4">
+                {/* Header Profil */}
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex min-w-0 items-center gap-3.5">
                     <UserAvatar
@@ -115,41 +145,72 @@ export function TeamClient({ initialUsers, currentUserRole }: TeamClientProps) {
                       size="lg"
                     />
                     <div className="min-w-0">
-                      <h3 className="truncate font-heading text-[16px] font-semibold text-[#1D1D1F]">
+                      <h3 className="font-heading text-[17px] font-bold text-[#1D1D1F]">
                         {profile?.displayName ?? member.name}
                       </h3>
-                      <p className="text-[12.5px] font-semibold text-[#0F4C3A] leading-snug">
+                      <p className="text-[13px] font-semibold text-[#0F4C3A] leading-snug">
                         {profile?.fullTitle ?? `Divisi ${member.division}`}
-                      </p>
-                      <p className="mt-0.5 text-[11.5px] text-[#6E6E73]">
-                        Divisi {member.division}
                       </p>
                     </div>
                   </div>
                   <Badge className={roleMeta.badgeClass}>{roleMeta.label}</Badge>
                 </div>
 
-                {/* Spesialisasi & Passion */}
+                {/* Lini Bisnis Chips */}
                 {profile && (
-                  <div className="mt-4 rounded-2xl border border-black/[0.05] bg-[#F5F5F7]/75 p-3.5 space-y-1.5">
+                  <div className="flex flex-wrap gap-1.5">
+                    {profile.businessLines.map((line) => (
+                      <Badge
+                        key={line}
+                        className="bg-[#EEF5F2] text-[#0F4C3A] border-[#0F4C3A]/15 text-[11.5px]"
+                      >
+                        {line}
+                      </Badge>
+                    ))}
+                    <Badge className="bg-[#F5F5F7] text-[#6E6E73] border-black/[0.06] text-[11.5px]">
+                      Divisi {member.division}
+                    </Badge>
+                  </div>
+                )}
+
+                {/* Spesialisasi, Minat & Passion */}
+                {profile && (
+                  <div className="rounded-2xl border border-black/[0.05] bg-[#F5F5F7]/80 p-3.5 space-y-1.5">
                     <div className="flex items-center gap-1.5 text-[11.5px] font-semibold uppercase tracking-wider text-[#0F4C3A]">
                       <Sparkles className="h-3.5 w-3.5" strokeWidth={1.75} />
-                      <span>Spesialisasi &amp; Passion</span>
+                      <span>Spesialisasi, Minat &amp; Passion</span>
                     </div>
                     {profile.interests && (
-                      <p className="text-[12px] text-[#1D1D1F]">
+                      <p className="text-[12.5px] text-[#1D1D1F]">
                         <span className="font-semibold">Minat:</span> {profile.interests}
                       </p>
                     )}
-                    <p className="text-[12px] leading-relaxed text-[#6E6E73]">
+                    <p className="text-[12.5px] leading-relaxed text-[#6E6E73]">
                       <span className="font-semibold text-[#1D1D1F]">Passion:</span>{" "}
                       {profile.passion}
                     </p>
                   </div>
                 )}
 
+                {/* Deskripsi Tugas Strategis & Wewenang Operasional */}
+                {profile && (
+                  <div className="rounded-2xl border border-black/[0.06] bg-[#FAFAFB] p-4 space-y-2.5">
+                    <p className="text-[11.5px] font-semibold uppercase tracking-wider text-[#6E6E73]">
+                      Tugas Strategis &amp; Wewenang Operasional
+                    </p>
+                    <div className="space-y-2">
+                      {profile.duties.map((duty) => (
+                        <div key={duty.heading} className="text-[12.5px] leading-relaxed">
+                          <p className="font-semibold text-[#1D1D1F]">• {duty.heading}</p>
+                          <p className="mt-0.5 pl-3 text-[#6E6E73]">{duty.detail}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
                 {/* Rasio Tugas Selesai + Progress Bar Tipis */}
-                <div className="mt-3 rounded-2xl border border-black/[0.05] bg-[#FAFAFB] p-3.5 space-y-2">
+                <div className="rounded-2xl border border-black/[0.05] bg-white p-3.5 space-y-2">
                   <div className="flex items-center justify-between text-[12.5px]">
                     <span className="font-medium text-[#6E6E73]">Rasio Tugas Selesai</span>
                     <span className="font-semibold text-[#1D1D1F] tabular-nums">
@@ -168,38 +229,7 @@ export function TeamClient({ initialUsers, currentUserRole }: TeamClientProps) {
                   </div>
                 </div>
 
-                {/* Tugas Strategis & Wewenang Operasional (5 Lini Bisnis) */}
-                {profile && (
-                  <div className="mt-3">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setExpandedId((prev) => (prev === member.id ? null : member.id))
-                      }
-                      className="flex w-full items-center justify-between rounded-xl border border-black/[0.06] bg-white px-3 py-2 text-[12.5px] font-medium text-[#1D1D1F] transition-colors hover:bg-[#FAFAFB]"
-                    >
-                      <span>Tugas Strategis &amp; Wewenang (5 Lini Bisnis)</span>
-                      {isExpanded ? (
-                        <ChevronUp className="h-4 w-4 text-[#6E6E73]" strokeWidth={1.75} />
-                      ) : (
-                        <ChevronDown className="h-4 w-4 text-[#6E6E73]" strokeWidth={1.75} />
-                      )}
-                    </button>
-
-                    {isExpanded && (
-                      <div className="mt-2 space-y-2 rounded-2xl border border-black/[0.06] bg-[#FAFAFB] p-3.5">
-                        {profile.duties.map((duty) => (
-                          <div key={duty.heading} className="text-[12px] leading-relaxed">
-                            <p className="font-semibold text-[#1D1D1F]">• {duty.heading}</p>
-                            <p className="mt-0.5 pl-2.5 text-[#6E6E73]">{duty.detail}</p>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                <div className="mt-3 flex items-center gap-2 rounded-xl bg-[#F5F5F7] px-3 py-2 text-[12.5px] text-[#6E6E73]">
+                <div className="flex items-center gap-2 rounded-xl bg-[#F5F5F7] px-3 py-2 text-[12.5px] text-[#6E6E73]">
                   <Mail className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
                   <span className="truncate">
                     {member.email ?? "Slot belum diklaim (Onboarding)"}

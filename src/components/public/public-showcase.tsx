@@ -19,6 +19,7 @@ import { KaryaLogo } from "@/components/shared/karya-logo";
 import { UserAvatar } from "@/components/shared/user-avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { BUSINESS_LINES } from "@/lib/team-profiles";
 
 interface PublicShowcaseProps {
   isAuthenticated?: boolean;
@@ -417,6 +418,37 @@ export function PublicShowcase({ isAuthenticated = false }: PublicShowcaseProps)
                 identitas digital sesuai kebutuhan bisnis Anda.
               </p>
             </div>
+          </div>
+        </section>
+
+        {/* 5 Lini Bisnis KaryaKita */}
+        <section className="space-y-5">
+          <div className="max-w-2xl">
+            <p className="text-[12.5px] font-semibold uppercase tracking-wider text-[#B45309]">
+              Ekosistem KaryaKita
+            </p>
+            <h2 className="mt-1 font-heading text-[24px] sm:text-[28px] font-bold tracking-[-0.02em] text-[#1D1D1F]">
+              Menggerakkan 5 Lini Bisnis dalam Satu Sistem
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-5">
+            {BUSINESS_LINES.map((line) => (
+              <div key={line.code} className="apple-card p-4.5 space-y-2">
+                <Badge className="bg-[#EEF5F2] text-[#0F4C3A] border-[#0F4C3A]/15 text-[11px]">
+                  {line.code}
+                </Badge>
+                <h3 className="font-heading text-[15px] font-semibold text-[#1D1D1F]">
+                  {line.name}
+                </h3>
+                <p className="text-[12.5px] leading-relaxed text-[#6E6E73]">
+                  {line.focus}
+                </p>
+                <p className="pt-1 text-[11.5px] font-medium text-[#0F4C3A]">
+                  Lead: {line.lead}
+                </p>
+              </div>
+            ))}
           </div>
         </section>
 

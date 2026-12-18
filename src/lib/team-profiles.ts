@@ -3,6 +3,7 @@ export interface CoFounderProfileMeta {
   displayName: string;
   shortTitle: string;
   fullTitle: string;
+  businessLines: string[];
   interests?: string;
   passion: string;
   duties: Array<{
@@ -11,12 +12,46 @@ export interface CoFounderProfileMeta {
   }>;
 }
 
+export const BUSINESS_LINES = [
+  {
+    code: "Lini 1",
+    name: "KaryaKita Design",
+    focus: "Brand Identity, Desain Grafis & UI/UX",
+    lead: "Ahmad & Syarah",
+  },
+  {
+    code: "Lini 2",
+    name: "KaryaKita WebTech",
+    focus: "Web Engineering, Sistem Internal & Scale-Up",
+    lead: "Alfatih & Ilham",
+  },
+  {
+    code: "Lini 3",
+    name: "KaryaKita Assist & Data",
+    focus: "Analisis Bisnis, Data & Bantuan Teknis",
+    lead: "Ilham, Hilwa, Aywa & Novita",
+  },
+  {
+    code: "Lini 4",
+    name: "KaryaKita Media & Affiliate",
+    focus: "Konten Kreatif, Affiliate & Sistem Promosi",
+    lead: "Syarah, Aywa, Ahmad & Novita",
+  },
+  {
+    code: "Lini 5",
+    name: "KaryaKita AI Academy",
+    focus: "Kurikulum AI, Workshop Publik & In-House",
+    lead: "Alfatih, Hilwa & Novita",
+  },
+] as const;
+
 export const CO_FOUNDER_PROFILES: Record<string, CoFounderProfileMeta> = {
   Alfatih: {
     key: "Alfatih",
     displayName: "Alfatih",
     shortTitle: "CEO & CTO",
     fullTitle: "Chief Executive Officer (CEO) & Chief Technology/AI Officer (CTO)",
+    businessLines: ["Lini 2 · WebTech", "Lini 5 · AI Academy"],
     interests: "Pendidikan, Teknologi, Keuangan, Manajemen",
     passion:
       "AI Content Creation, Prompt Engineering, Editing, Design Graphics, UI/UX, Web Development, Software Engineering",
@@ -43,6 +78,7 @@ export const CO_FOUNDER_PROFILES: Record<string, CoFounderProfileMeta> = {
     displayName: "Ilham Akbar",
     shortTitle: "CBDO / CDO",
     fullTitle: "Chief Business Development & Data Officer (CBDO / CDO)",
+    businessLines: ["Lini 3 · Assist & Data", "Kemitraan B2B"],
     interests: "Bisnis, Manajemen, TI, Pengembangan UMKM",
     passion:
       "Business Development, Digital Business Support, Business Analysis, Data Management, UMKM Digitalization",
@@ -69,6 +105,7 @@ export const CO_FOUNDER_PROFILES: Record<string, CoFounderProfileMeta> = {
     displayName: "Hilwa",
     shortTitle: "COO & Head of PM",
     fullTitle: "Chief Operating Officer (COO) & Head of Project Management",
+    businessLines: ["Lintas Lini 1–5", "Lini 5 · Event"],
     interests: "Bisnis, Desain, Manajemen",
     passion: "Digital Business Support, Editing, Project/Event Management",
     duties: [
@@ -94,6 +131,7 @@ export const CO_FOUNDER_PROFILES: Record<string, CoFounderProfileMeta> = {
     displayName: "Syarah",
     shortTitle: "CMO",
     fullTitle: "Chief Marketing & Brand Officer (CMO)",
+    businessLines: ["Lini 1 · Design", "Lini 4 · Media"],
     interests: "Bisnis, Manajemen, Pemasaran",
     passion:
       "Food Business, Cooking, Digital Marketing, Content Creation, Product Development, Branding & Promotion",
@@ -115,6 +153,7 @@ export const CO_FOUNDER_PROFILES: Record<string, CoFounderProfileMeta> = {
     displayName: "Aywa",
     shortTitle: "CRO",
     fullTitle: "Chief Revenue & Affiliate Growth Officer (CRO)",
+    businessLines: ["Lini 3 · Assist", "Lini 4 · Affiliate"],
     passion: "Jasa Affiliate, Promosi Barang Online/Offline, Jasa Desain, Editing, Jasa Tugas",
     duties: [
       {
@@ -134,6 +173,7 @@ export const CO_FOUNDER_PROFILES: Record<string, CoFounderProfileMeta> = {
     displayName: "Novita",
     shortTitle: "CFO / VP Growth Systems",
     fullTitle: "Chief Financial & Systems Promotion Officer (CFO / VP of Growth Systems)",
+    businessLines: ["Lini 3 · Data", "Lini 4 & 5 · Sistem"],
     passion:
       "Bisnis, Desain, Sistem Promosi, Data Creation, Editing, Project/Event Management",
     duties: [
@@ -154,6 +194,7 @@ export const CO_FOUNDER_PROFILES: Record<string, CoFounderProfileMeta> = {
     displayName: "Ahmad",
     shortTitle: "Creative Director",
     fullTitle: "Creative Director & Lead Multimedia Producer",
+    businessLines: ["Lini 1 · Design", "Lini 4 · Media"],
     passion: "Editing, Desain",
     duties: [
       {
