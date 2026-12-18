@@ -159,11 +159,7 @@ export function PublicShowcase({ isAuthenticated = false }: PublicShowcaseProps)
         {/* Hero Section (.aurora-card) */}
         <section className="aurora-card p-7 sm:p-11">
           <div className="mx-auto max-w-3xl text-center">
-            <Badge shape="capsule" className="ios-liquid-glass text-[#0F4C3A] px-3.5 py-1.5">
-              Portofolio Produk Internal · KaryaKita AI &amp; Venture Studio
-            </Badge>
-
-            <h1 className="mt-5 font-heading text-[30px] sm:text-[42px] font-bold leading-[1.15] tracking-[-0.03em] text-[#1D1D1F]">
+            <h1 className="font-heading text-[30px] sm:text-[42px] font-bold leading-[1.15] tracking-[-0.03em] text-[#1D1D1F]">
               Sistem Operasi Internal untuk 7 Co-Founder KaryaKita.
             </h1>
 
