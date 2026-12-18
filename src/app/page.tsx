@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   Clock,
   GraduationCap,
+  Layers,
   Users,
   Wallet,
 } from "lucide-react";
@@ -24,7 +25,7 @@ import {
 } from "@/lib/constants";
 import { prisma } from "@/lib/prisma";
 import { requirePageContext } from "@/lib/server-shell";
-import { getCoFounderProfile } from "@/lib/team-profiles";
+import { BUSINESS_LINES, getCoFounderProfile } from "@/lib/team-profiles";
 import { formatRupiah, formatTanggalSingkat } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -413,6 +414,46 @@ export default async function HomePage() {
                 );
               })}
             </div>
+          </div>
+        </section>
+
+        {/* Ekosistem 5 Lini Bisnis & PIC */}
+        <section className="apple-card p-6 space-y-4">
+          <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-2">
+              <Layers className="h-4.5 w-4.5 text-[#0F4C3A]" strokeWidth={1.75} />
+              <h3 className="font-heading text-[17px] font-semibold text-[#1D1D1F]">
+                5 Lini Bisnis &amp; PIC Studio
+              </h3>
+            </div>
+            <Link
+              href="/tim"
+              className="text-[13px] font-medium text-[#0F4C3A] hover:underline"
+            >
+              Lihat detail proker &amp; wewenang →
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+            {BUSINESS_LINES.map((line) => (
+              <div
+                key={line.code}
+                className="rounded-2xl border border-black/[0.06] bg-[#FAFAFB] p-3.5"
+              >
+                <Badge className="bg-[#EEF5F2] text-[#0F4C3A] border-[#0F4C3A]/15 text-[11px]">
+                  {line.code}
+                </Badge>
+                <p className="mt-2 font-heading text-[14px] font-semibold text-[#1D1D1F]">
+                  {line.name}
+                </p>
+                <p className="mt-1 text-[12px] leading-relaxed text-[#6E6E73]">
+                  {line.focus}
+                </p>
+                <p className="mt-2 text-[11.5px] font-medium text-[#0F4C3A]">
+                  PIC: {line.lead}
+                </p>
+              </div>
+            ))}
           </div>
         </section>
       </div>
