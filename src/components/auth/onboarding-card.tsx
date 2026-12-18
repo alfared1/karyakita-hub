@@ -120,13 +120,13 @@ export function OnboardingCard({ userEmail, initialSlots }: OnboardingCardProps)
           Masukkan kode undangan tim dan pilih profil Anda untuk menghubungkan akun Google.
         </p>
 
-        <div className="mt-4 flex flex-wrap items-center justify-center gap-2 rounded-full border border-black/[0.08] bg-[#F5F5F7] py-1.5 pl-3.5 pr-2 text-[12.5px]">
+        <div className="mt-4 flex flex-wrap items-center justify-center gap-2 rounded-full bg-[#F5F5F7] py-1.5 pl-3.5 pr-2 text-[12.5px]">
           <span className="text-[#6E6E73]">Terhubung:</span>
           <span className="font-semibold text-[#1D1D1F]">{userEmail}</span>
           <button
             type="button"
             onClick={() => signOut({ callbackUrl: "/login" })}
-            className="inline-flex items-center gap-1 rounded-full bg-rose-500/[0.09] px-2.5 py-1 text-[11.5px] font-medium text-rose-600 border border-rose-500/20 transition-colors hover:bg-rose-600 hover:text-white active:scale-[0.95]"
+            className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-rose-500/[0.11] px-2.5 py-1 text-[11.5px] font-semibold text-rose-600 transition-colors hover:bg-rose-600 hover:text-white active:scale-[0.95]"
           >
             <LogOut className="h-3 w-3" strokeWidth={1.75} />
             Ganti Akun

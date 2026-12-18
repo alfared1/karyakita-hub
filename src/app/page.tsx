@@ -405,9 +405,9 @@ export default async function HomePage() {
                     </div>
 
                     <div className="flex items-center gap-2 shrink-0 text-[12px] tabular-nums">
-                      <span className="rounded-full bg-[#EEF5F2] px-2.5 py-0.5 font-medium text-[#0F4C3A]">
+                      <Badge shape="square" className="bg-[#0F4C3A]/[0.1] text-[#0F4C3A]">
                         {done}/{total} selesai
-                      </span>
+                      </Badge>
                       {active > 0 && (
                         <span className="text-[#6E6E73] hidden sm:inline">
                           {active} aktif

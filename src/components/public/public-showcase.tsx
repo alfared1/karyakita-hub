@@ -200,11 +200,11 @@ export function PublicShowcase({ isAuthenticated = false }: PublicShowcaseProps)
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F5F5F7] px-2.5 py-1 text-[11.5px] font-medium text-[#6E6E73]">
+                <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[8px] bg-[#767680]/[0.1] px-2.5 py-1 text-[11.5px] font-semibold text-[#3A3A3C]">
                   <Search className="h-3 w-3" strokeWidth={1.75} />
                   Cari Cepat ⌘K
                 </span>
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FEF3C7] px-2.5 py-1 text-[11.5px] font-medium text-[#B45309]">
+                <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[8px] bg-[#F59E0B]/[0.15] px-2.5 py-1 text-[11.5px] font-semibold text-[#B45309]">
                   <GraduationCap className="h-3 w-3" strokeWidth={1.75} />
                   Mode Ujian H-7
                 </span>
@@ -401,7 +401,7 @@ export function PublicShowcase({ isAuthenticated = false }: PublicShowcaseProps)
                 ].map((tech) => (
                   <span
                     key={tech}
-                    className="rounded-full border border-black/[0.08] bg-[#FAFAFB] px-3 py-1.5 text-[12.5px] font-medium text-[#1D1D1F]"
+                    className="whitespace-nowrap rounded-[8px] bg-[#767680]/[0.1] px-3 py-1.5 text-[12.5px] font-medium text-[#1D1D1F]"
                   >
                     {tech}
                   </span>

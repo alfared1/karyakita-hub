@@ -710,13 +710,13 @@ export function TaskBoardClient({
                           <span className="text-[#6E6E73]">· {task.assignee.division}</span>
                         </div>
 
-                        <div className="flex items-center gap-2.5">
+                        <div className="flex items-center gap-2.5 shrink-0">
                           <span
                             className={cn(
-                              "rounded-full px-2.5 py-0.5 text-[11.5px] font-medium",
+                              "whitespace-nowrap shrink-0 rounded-[8px] px-2.5 py-1 text-[11.5px] font-semibold",
                               hasDrive
-                                ? "bg-[#EEF5F2] text-[#0F4C3A]"
-                                : "bg-[#F5F5F7] text-[#6E6E73]"
+                                ? "bg-[#0F4C3A]/[0.1] text-[#0F4C3A]"
+                                : "bg-[#767680]/[0.1] text-[#6E6E73]"
                             )}
                           >
                             {hasDrive ? "Drive ✓" : "Belum ada bukti"}
@@ -757,7 +757,7 @@ export function TaskBoardClient({
                       {meta.label}
                     </h3>
                   </div>
-                  <span className="rounded-full bg-[#F5F5F7] px-2 py-0.5 text-[12px] font-semibold text-[#6E6E73] tabular-nums">
+                  <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-[#767680]/[0.11] px-2 text-[12px] font-semibold text-[#3A3A3C] tabular-nums">
                     {columnTasks.length}
                   </span>
                 </div>
@@ -775,7 +775,7 @@ export function TaskBoardClient({
                           key={task.id}
                           type="button"
                           onClick={() => openTask(task, true)}
-                          className="w-full rounded-2xl border border-black/[0.07] bg-[#FAFAFB] p-3.5 text-left transition-all hover:border-[#0F4C3A]/25 hover:bg-white active:scale-[0.985]"
+                          className="w-full rounded-[14px] bg-[#F5F5F7]/75 p-3.5 text-left transition-all hover:bg-[#0F4C3A]/[0.06] active:scale-[0.985]"
                         >
                           {/* 1. Judul maks 2 baris */}
                           <p className="font-heading text-[14px] font-semibold leading-snug text-[#1D1D1F] line-clamp-2">
@@ -804,10 +804,10 @@ export function TaskBoardClient({
                           <div className="mt-2.5">
                             <span
                               className={cn(
-                                "inline-flex items-center rounded-full px-2.5 py-0.5 text-[11.5px] font-medium",
+                                "inline-flex shrink-0 items-center whitespace-nowrap rounded-[8px] px-2.5 py-1 text-[11.5px] font-semibold",
                                 hasDrive
-                                  ? "bg-[#EEF5F2] text-[#0F4C3A]"
-                                  : "bg-[#F0F0F3] text-[#6E6E73]"
+                                  ? "bg-[#0F4C3A]/[0.1] text-[#0F4C3A]"
+                                  : "bg-[#767680]/[0.1] text-[#6E6E73]"
                               )}
                             >
                               {hasDrive ? "Drive ✓" : "Belum ada bukti"}
@@ -886,12 +886,12 @@ export function TaskBoardClient({
                         </td>
                         <td className="px-4 py-3.5">
                           {hasDrive ? (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-[#EEF5F2] px-2.5 py-0.5 text-[12px] font-medium text-[#0F4C3A]">
+                            <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-[8px] bg-[#0F4C3A]/[0.1] px-2.5 py-1 text-[11.5px] font-semibold text-[#0F4C3A]">
                               <CheckCircle2 className="h-3.5 w-3.5" strokeWidth={1.75} />
                               Drive ✓
                             </span>
                           ) : (
-                            <span className="text-[12.5px] text-[#6E6E73]">
+                            <span className="whitespace-nowrap text-[12.5px] text-[#6E6E73]">
                               Belum ada bukti
                             </span>
                           )}

@@ -195,7 +195,7 @@ export function FirstRunOnboarding({
                     <span className="text-[12.5px] font-medium text-[#1D1D1F]">
                       Lampiran hasil kerja
                     </span>
-                    <span className="inline-flex items-center gap-1 rounded-full bg-[#EEF5F2] px-2.5 py-0.5 text-[12px] font-semibold text-[#0F4C3A]">
+                    <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-[8px] bg-[#0F4C3A]/[0.1] px-2.5 py-1 text-[11.5px] font-semibold text-[#0F4C3A]">
                       <CheckCircle2 className="h-3.5 w-3.5" strokeWidth={1.75} />
                       Bukti Drive ✓
                     </span>

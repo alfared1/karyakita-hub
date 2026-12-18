@@ -465,7 +465,7 @@ export function LeadsClient({
             type="button"
             onClick={() => setStageFilter("ALL")}
             className={cn(
-              "min-h-[40px] sm:min-h-0 rounded-full px-3.5 py-1.5 text-[12.5px] font-medium transition-all active:scale-[0.97]",
+              "inline-flex shrink-0 items-center whitespace-nowrap min-h-[36px] sm:min-h-0 sm:h-8 rounded-full px-3.5 text-[12.5px] font-semibold transition-all active:scale-[0.97]",
               stageFilter === "ALL"
                 ? "bg-[#0F4C3A] text-white shadow-sm"
                 : "bg-[#767680]/[0.11] text-[#6E6E73] hover:text-[#1D1D1F]"
@@ -483,7 +483,7 @@ export function LeadsClient({
                 type="button"
                 onClick={() => setStageFilter(stage)}
                 className={cn(
-                  "min-h-[40px] sm:min-h-0 rounded-full px-3.5 py-1.5 text-[12.5px] font-medium transition-all active:scale-[0.97] tabular-nums",
+                  "inline-flex shrink-0 items-center whitespace-nowrap min-h-[36px] sm:min-h-0 sm:h-8 rounded-full px-3.5 text-[12.5px] font-semibold transition-all active:scale-[0.97] tabular-nums",
                   active
                     ? "bg-[#0F4C3A]/[0.12] text-[#0F4C3A]"
                     : "bg-[#767680]/[0.11] text-[#6E6E73] hover:text-[#1D1D1F]"
