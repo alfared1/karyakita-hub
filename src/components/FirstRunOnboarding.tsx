@@ -127,7 +127,7 @@ export function FirstRunOnboarding({
             {step === 0 && (
               <div className="space-y-5">
                 <div className="space-y-2">
-                  <Badge className="bg-[#EEF5F2] text-[#0F4C3A] border-[#0F4C3A]/15">
+                  <Badge shape="square" className="bg-[#0F4C3A]/[0.11] text-[#0F4C3A]">
                     Divisi {user.division}
                   </Badge>
                   <h2 className="font-heading text-[22px] sm:text-[24px] font-bold leading-snug tracking-[-0.02em] text-[#1D1D1F]">
@@ -165,7 +165,7 @@ export function FirstRunOnboarding({
             {step === 1 && (
               <div className="space-y-5">
                 <div className="space-y-2">
-                  <Badge className="bg-[#FEF3C7] text-[#B45309] border-[#F59E0B]/30">
+                  <Badge shape="capsule" className="bg-[#F59E0B]/[0.16] text-[#B45309]">
                     Alur Kerja Tim
                   </Badge>
                   <h2 className="font-heading text-[22px] font-bold leading-snug tracking-[-0.02em] text-[#1D1D1F]">
@@ -213,7 +213,7 @@ export function FirstRunOnboarding({
             {step === 2 && (
               <div className="space-y-4">
                 <div className="space-y-1.5">
-                  <Badge className="bg-sky-50 text-sky-700 border-sky-200">
+                  <Badge shape="capsule" className="bg-sky-500/[0.12] text-sky-700">
                     Produktif &amp; Ringan
                   </Badge>
                   <h2 className="font-heading text-[22px] font-bold leading-snug tracking-[-0.02em] text-[#1D1D1F]">

@@ -105,7 +105,7 @@ export function TeamClient({ initialUsers, currentUserRole }: TeamClientProps) {
               key={line.code}
               className="rounded-2xl border border-black/[0.06] bg-white/90 p-3.5"
             >
-              <Badge className="bg-[#EEF5F2] text-[#0F4C3A] border-[#0F4C3A]/15 text-[11px]">
+              <Badge shape="square" className="bg-[#0F4C3A]/[0.11] text-[#0F4C3A] text-[11px]">
                 {line.code}
               </Badge>
               <p className="mt-2 font-heading text-[13.5px] font-semibold text-[#1D1D1F]">
@@ -139,7 +139,7 @@ export function TeamClient({ initialUsers, currentUserRole }: TeamClientProps) {
               <div className="space-y-4">
                 {/* Header Profil */}
                 <div className="flex items-start justify-between gap-3">
-                  <div className="flex min-w-0 items-center gap-3.5">
+                  <div className="flex min-w-0 flex-1 items-center gap-3.5">
                     <UserAvatar
                       name={member.name}
                       avatarColor={member.avatarColor}
@@ -154,7 +154,9 @@ export function TeamClient({ initialUsers, currentUserRole }: TeamClientProps) {
                       </p>
                     </div>
                   </div>
-                  <Badge className={roleMeta.badgeClass}>{roleMeta.label}</Badge>
+                  <Badge shape="square" className={roleMeta.badgeClass}>
+                    {roleMeta.label}
+                  </Badge>
                 </div>
 
                 {/* Lini Bisnis Chips */}
@@ -307,7 +309,9 @@ export function TeamClient({ initialUsers, currentUserRole }: TeamClientProps) {
               key={key}
               className="rounded-2xl border border-black/[0.06] bg-[#FAFAFB] p-3.5"
             >
-              <Badge className={meta.badgeClass}>{meta.label}</Badge>
+              <Badge shape="square" className={meta.badgeClass}>
+                {meta.label}
+              </Badge>
               <p className="mt-2.5 text-[12.5px] leading-relaxed text-[#6E6E73]">
                 {meta.description}
               </p>

@@ -234,7 +234,7 @@ export function OnboardingCard({ userEmail, initialSlots }: OnboardingCardProps)
                         <p className="truncate text-[12px] font-medium text-[#0F4C3A]">
                           {profile?.shortTitle ?? slot.division}
                         </p>
-                        <Badge className={cn("mt-1 text-[10.5px] px-2 py-0", roleMeta.badgeClass)}>
+                        <Badge shape="square" className={cn("mt-1.5 text-[10.5px] px-2 py-1", roleMeta.badgeClass)}>
                           {roleMeta.label}
                         </Badge>
                       </div>

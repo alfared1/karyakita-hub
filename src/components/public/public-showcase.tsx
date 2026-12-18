@@ -128,7 +128,7 @@ export function PublicShowcase({ isAuthenticated = false }: PublicShowcaseProps)
               <span className="font-heading text-[15px] font-bold tracking-[-0.02em] text-[#1D1D1F]">
                 KaryaKita Hub
               </span>
-              <Badge className="bg-[#EEF5F2] text-[#0F4C3A] border-[#0F4C3A]/15 text-[11px]">
+              <Badge shape="square" className="bg-[#0F4C3A]/[0.11] text-[#0F4C3A] text-[11px]">
                 v2.0
               </Badge>
             </div>
@@ -159,7 +159,7 @@ export function PublicShowcase({ isAuthenticated = false }: PublicShowcaseProps)
         {/* Hero Section (.aurora-card) */}
         <section className="aurora-card p-7 sm:p-11">
           <div className="mx-auto max-w-3xl text-center">
-            <Badge className="bg-white/90 text-[#0F4C3A] border-[#0F4C3A]/15 px-3 py-1">
+            <Badge shape="capsule" className="ios-liquid-glass text-[#0F4C3A] px-3.5 py-1.5">
               Portofolio Produk Internal · KaryaKita AI &amp; Venture Studio
             </Badge>
 
@@ -318,7 +318,7 @@ export function PublicShowcase({ isAuthenticated = false }: PublicShowcaseProps)
                     <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#EEF5F2] text-[#0F4C3A]">
                       <Icon className="h-5 w-5" strokeWidth={1.75} />
                     </span>
-                    <Badge className="bg-[#F5F5F7] text-[#6E6E73] border-black/[0.06]">
+                    <Badge shape="square" className="bg-[#767680]/[0.1] text-[#3A3A3C]">
                       {mod.badge}
                     </Badge>
                   </div>

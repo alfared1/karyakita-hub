@@ -435,7 +435,7 @@ export function AppShell({
               </span>
             )}
             {activeSprint && !navigatingHref && (
-              <Badge className="hidden bg-white/90 text-[#6E6E73] border-black/[0.08] sm:inline-flex">
+              <Badge shape="capsule" className="hidden bg-[#767680]/[0.11] text-[#3A3A3C] sm:inline-flex">
                 {activeSprint.title}
               </Badge>
             )}

@@ -140,24 +140,28 @@ export default async function HomePage() {
           <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
             <div className="max-w-2xl space-y-2">
               <div className="flex flex-wrap items-center gap-2">
-                <Badge className="bg-[#EEF5F2] text-[#0F4C3A] border-[#0F4C3A]/15">
-                  {activeUserProfile?.shortTitle ?? user.division} · {ROLE_META[user.role]?.label}
+                <Badge shape="square" className="bg-[#0F4C3A]/[0.12] text-[#0F4C3A]">
+                  {activeUserProfile?.shortTitle ?? user.division}
+                </Badge>
+                <Badge shape="square" className={ROLE_META[user.role]?.badgeClass}>
+                  {ROLE_META[user.role]?.label}
                 </Badge>
                 {activeUserProfile?.businessLines.map((line) => (
                   <Badge
                     key={line}
-                    className="bg-white/90 text-[#1D1D1F] border-black/[0.08]"
+                    shape="square"
+                    className="ios-liquid-glass text-[#1D1D1F]"
                   >
                     {line}
                   </Badge>
                 ))}
                 {activeSprint && (
-                  <Badge className="bg-white/90 text-[#6E6E73] border-black/[0.08]">
+                  <Badge shape="capsule" className="bg-[#767680]/[0.12] text-[#3A3A3C]">
                     {activeSprint.title}
                   </Badge>
                 )}
                 {activeSprint?.isAcademicFreeze && (
-                  <Badge className="bg-[#FEF3C7] text-[#B45309] border-[#F59E0B]/35">
+                  <Badge shape="capsule" className="bg-[#F59E0B]/[0.16] text-[#B45309]">
                     <GraduationCap className="h-3.5 w-3.5" strokeWidth={1.75} />
                     Mode Ujian Aktif
                   </Badge>

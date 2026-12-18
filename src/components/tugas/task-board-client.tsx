@@ -384,7 +384,7 @@ export function TaskBoardClient({
       <form id={formId} onSubmit={handleSaveTask} className="space-y-5">
         <div className="rounded-2xl bg-[#F5F5F7] p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <Badge className="bg-white text-[#1D1D1F] border-black/[0.08]">
+            <Badge shape="square" className="bg-white/90 text-[#3A3A3C]">
               {selectedTask.sprint.title}
             </Badge>
             <Badge

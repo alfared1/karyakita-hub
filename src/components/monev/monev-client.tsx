@@ -567,7 +567,7 @@ export function MonevClient({
               >
                 <div>
                   <div className="flex items-center justify-between gap-2">
-                    <Badge className="border-black/[0.08] bg-white text-[#1D1D1F]">
+                    <Badge shape="square" className="bg-[#767680]/[0.1] text-[#1D1D1F]">
                       {metric.channel}
                     </Badge>
                     <span className="inline-flex items-center gap-1 text-[13px] font-semibold text-[#0F4C3A] tabular-nums">
