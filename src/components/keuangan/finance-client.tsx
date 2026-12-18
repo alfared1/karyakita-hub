@@ -8,6 +8,7 @@ import {
   ExternalLink,
   HeartHandshake,
   Plus,
+  ShieldCheck,
   Wallet,
   X,
 } from "lucide-react";
@@ -26,6 +27,10 @@ import { Label } from "@/components/ui/label";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Textarea } from "@/components/ui/textarea";
 import { UserAvatar } from "@/components/shared/user-avatar";
+import {
+  ContextualEmptyGuide,
+  ContextualTipBanner,
+} from "@/components/shared/contextual-guide";
 import {
   FINANCE_STATUS_META,
   FINANCE_TYPE_META,
@@ -188,6 +193,10 @@ export function FinanceClient({ initialRecords, currentUser }: FinanceClientProp
     }
   }
 
+  const hasOwnPendingRecord = records.some(
+    (item) => item.status === FinanceStatus.PENDING && item.createdById === currentUser.id
+  );
+
   return (
     <div className="space-y-6">
       {/* 3 Kartu KPI Keuangan */}
@@ -280,7 +289,32 @@ export function FinanceClient({ initialRecords, currentUser }: FinanceClientProp
         </Button>
       </div>
 
+      {hasOwnPendingRecord && (
+        <ContextualTipBanner
+          tipId="keuangan-maker-checker"
+          tone="amber"
+          icon={<ShieldCheck className="h-4 w-4" strokeWidth={1.75} />}
+          title="Menunggu Verifikasi Rekan (Prinsip Maker-Checker)"
+          description="Anda memiliki transaksi berstatus Menunggu Cek. Sesuai aturan syariah Maker-Checker, pencatat transaksi tidak dapat menyetujui catatannya sendiri dan perlu diverifikasi oleh Admin Keuangan atau Super Admin lain."
+        />
+      )}
+
       {/* Tabel Bersih Tanpa Garis Vertikal (Tinggi Baris Lega 56px+) */}
+      {records.length === 0 ? (
+        <ContextualEmptyGuide
+          icon={<Wallet className="h-5 w-5" strokeWidth={1.75} />}
+          badgeLabel="Panduan Kontekstual · Keuangan & Kas"
+          title="Belum Ada Catatan Kas Studio"
+          description="Semua pemasukan DP klien, pengeluaran operasional, dan penyaluran Zakat/Infaq dicatat transparan dengan bukti transfer dan verifikasi Maker-Checker."
+          steps={[
+            "Catat transaksi beserta nominal dan tautan bukti transfer/nota",
+            "Rekan Admin Keuangan atau Super Admin lain memverifikasi transaksi",
+            "Sistem otomatis menghitung saldo bersih dan sisihan Zakat/Infaq 2,5%",
+          ]}
+          actionLabel="Catat Transaksi Pertama"
+          onAction={() => setCreateOpen(true)}
+        />
+      ) : (
       <div className="apple-card overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-left">
@@ -405,6 +439,7 @@ export function FinanceClient({ initialRecords, currentUser }: FinanceClientProp
           </table>
         </div>
       </div>
+      )}
 
       {/* Modal Catat Transaksi */}
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>

@@ -8,6 +8,7 @@ import {
   Eye,
   ExternalLink,
   FileText,
+  GraduationCap,
   Image as ImageIcon,
   Plus,
   Save,
@@ -28,6 +29,10 @@ import { Label } from "@/components/ui/label";
 import { PopUpSelect } from "@/components/ui/popup-select";
 import { Textarea } from "@/components/ui/textarea";
 import { ExamModeSwitch } from "@/components/shared/exam-mode-switch";
+import {
+  ContextualEmptyGuide,
+  ContextualTipBanner,
+} from "@/components/shared/contextual-guide";
 import { UserAvatar } from "@/components/shared/user-avatar";
 import { MEDIA_CHANNELS, TASK_STATUS_META } from "@/lib/constants";
 import { formatRupiah, formatTanggalSingkat, isValidHttpUrl } from "@/lib/utils";
@@ -411,6 +416,16 @@ export function MonevClient({
         </div>
       )}
 
+      {selectedSprint.isAcademicFreeze && (
+        <ContextualTipBanner
+          tipId={`monev-exam-${selectedSprint.id}`}
+          tone="amber"
+          icon={<GraduationCap className="h-4 w-4" strokeWidth={1.75} />}
+          title="Mode Ujian Aktif pada Sprint Ini"
+          description="Ringkasan Monev yang disalin otomatis menandai status jeda UTS/UAS agar dosen pembimbing mengetahui penyesuaian beban pekanan tim."
+        />
+      )}
+
       {/* Ringkasan Angka Pekanan */}
       <section className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <div className="apple-card p-5">
@@ -549,15 +564,19 @@ export function MonevClient({
         </div>
 
         {selectedSprint.mediaMetrics.length === 0 ? (
-          <div className="rounded-2xl bg-[#F5F5F7] px-5 py-8 text-center">
-            <Sparkles className="mx-auto h-6 w-6 text-[#0F4C3A]" strokeWidth={1.75} />
-            <p className="mt-2 text-[14px] font-medium text-[#1D1D1F]">
-              Belum ada publikasi media dicatat di sprint ini
-            </p>
-            <p className="mt-1 text-[13px] text-[#6E6E73]">
-              Tambahkan tautan konten atau press release beserta bukti tangkapan layar.
-            </p>
-          </div>
+          <ContextualEmptyGuide
+            icon={<Sparkles className="h-5 w-5" strokeWidth={1.75} />}
+            badgeLabel="Panduan Kontekstual · Eksposur Media"
+            title="Belum Ada Publikasi Media Dicatat di Sprint Ini"
+            description="Dokumentasikan konten Instagram, TikTok, dan liputan media eksternal sebagai bukti capaian eksposur dalam laporan Monev dosen."
+            steps={[
+              "Pilih kanal publikasi dan tuliskan judul konten atau berita",
+              "Isi jumlah tayangan serta tautan postingan atau bukti gambar",
+              "Klik Salin Ringkasan Monev di atas untuk laporan siap tempel",
+            ]}
+            actionLabel="Catat Publikasi Pertama"
+            onAction={() => setMediaModalOpen(true)}
+          />
         ) : (
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
             {selectedSprint.mediaMetrics.map((metric) => (

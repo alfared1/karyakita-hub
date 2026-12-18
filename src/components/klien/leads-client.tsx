@@ -3,11 +3,13 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
+  BriefcaseBusiness,
   CalendarClock,
   ExternalLink,
   MessageSquare,
   Plus,
   Search,
+  Sparkles,
   Trash2,
 } from "lucide-react";
 import { LeadStage, Role } from "@prisma/client";
@@ -26,6 +28,10 @@ import { PopUpSelect } from "@/components/ui/popup-select";
 import { SlideOverSheet } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
 import { UserAvatar } from "@/components/shared/user-avatar";
+import {
+  ContextualEmptyGuide,
+  ContextualTipBanner,
+} from "@/components/shared/contextual-guide";
 import { LEAD_STAGE_META } from "@/lib/constants";
 import { cn, formatTanggalSingkat, isValidHttpUrl } from "@/lib/utils";
 import { createLeadSchema, updateLeadSchema } from "@/lib/validators";
@@ -318,6 +324,17 @@ export function LeadsClient({
           </div>
         )}
 
+        {(editStage === LeadStage.DEMO_SIAP || editStage === LeadStage.OUTREACH) &&
+          (!isValidHttpUrl(editDemoUrl) || !editFollowUp) && (
+            <ContextualTipBanner
+              tipId="klien-demo-followup"
+              tone="sky"
+              icon={<Sparkles className="h-4 w-4" strokeWidth={1.75} />}
+              title="Lengkapi Tautan Demo & Jadwal Follow-Up"
+              description="Prospek berada di tahap siap kirim demo. Cantumkan tautan demo dan tanggal follow-up agar tim tidak melewatkan tindak lanjut."
+            />
+          )}
+
         <div>
           <Label>Tahap Pipeline Umpan Cepat</Label>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -496,8 +513,24 @@ export function LeadsClient({
         </div>
       </div>
 
-      {/* Layout Split Screen (Master-Detail) untuk Pipeline Umpan Cepat */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+      {/* Panduan Kontekstual saat Prospek Klien masih kosong */}
+      {leads.length === 0 ? (
+        <ContextualEmptyGuide
+          icon={<BriefcaseBusiness className="h-5 w-5" strokeWidth={1.75} />}
+          badgeLabel="Panduan Kontekstual · Umpan Cepat UMKM"
+          title="Belum Ada Prospek Klien Tercatat"
+          description="Gunakan pipeline Umpan Cepat untuk mencatat calon mitra UMKM dari riset awal, pengiriman demo cepat, hingga status Deal."
+          steps={[
+            "Catat nama usaha UMKM, kategori, kanal kontak, dan PIC",
+            "Tempel tautan demo produk ketika tahap masuk Demo Siap",
+            "Isi catatan diskusi dan jadwal follow-up di panel sebelah kanan",
+          ]}
+          actionLabel="Tambah Prospek Pertama"
+          onAction={() => setCreateOpen(true)}
+        />
+      ) : (
+        /* Layout Split Screen (Master-Detail) untuk Pipeline Umpan Cepat */
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         {/* Panel Kiri: Daftar Prospek */}
         <div className="apple-card overflow-hidden lg:col-span-5">
           <div className="flex items-center justify-between border-b border-black/[0.06] bg-[#FAFAFB] px-5 py-3.5">
@@ -579,6 +612,7 @@ export function LeadsClient({
           {DetailForm("lead-master-detail-form")}
         </div>
       </div>
+      )}
 
       {/* Slide-Over Detail untuk Mobile */}
       <SlideOverSheet

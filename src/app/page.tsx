@@ -8,6 +8,7 @@ import {
   Clock,
   GraduationCap,
   Layers,
+  Sparkles,
   Users,
   Wallet,
 } from "lucide-react";
@@ -15,6 +16,10 @@ import { FinanceStatus, FinanceType, LeadStage, TaskStatus } from "@prisma/clien
 import { auth } from "@/auth";
 import { PublicShowcase } from "@/components/public/public-showcase";
 import { AppShell } from "@/components/shared/app-shell";
+import {
+  ContextualEmptyGuide,
+  ContextualTipBanner,
+} from "@/components/shared/contextual-guide";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { UserAvatar } from "@/components/shared/user-avatar";
@@ -126,6 +131,8 @@ export default async function HomePage() {
     attentionItems.push(`${pendingFinanceCount} catatan kas perlu verifikasi`);
 
   const activeUserProfile = getCoFounderProfile(user.name, user.division);
+  const isWorkspaceEmpty =
+    totalTasks === 0 && leads.length === 0 && financeRecords.length === 0;
 
   return (
     <AppShell
@@ -196,6 +203,35 @@ export default async function HomePage() {
             </div>
           </div>
         </section>
+
+        {/* Bantuan Kontekstual: Muncul saat Mode Ujian aktif atau workspace masih kosong */}
+        {activeSprint?.isAcademicFreeze && (
+          <ContextualTipBanner
+            tipId={`beranda-exam-${activeSprint.id}`}
+            tone="amber"
+            icon={<GraduationCap className="h-4 w-4" strokeWidth={1.75} />}
+            title="Mode Ujian (H-7 UTS/UAS) Sedang Aktif"
+            description="Ritme kerja pekan ini dilonggarkan sementara. Fokus pada tugas prioritas dan gunakan sakelar Mode Ujian di sidebar jika masa ujian berakhir."
+            actionLabel="Lihat Status Sprint"
+            actionHref="/monev"
+          />
+        )}
+
+        {isWorkspaceEmpty && (
+          <ContextualEmptyGuide
+            icon={<Sparkles className="h-5 w-5" strokeWidth={1.75} />}
+            badgeLabel="Panduan Kontekstual · Workspace Baru"
+            title="Mulai Isi Ruang Kerja KaryaKita Hub v2.0"
+            description="Data tugas, prospek klien, dan kas studio masih bersih. Mulai dari satu tugas pekanan agar progres 7 Co-Founder langsung terpantau."
+            steps={[
+              "Tambahkan tugas pekanan beserta tenggat dan PIC Co-Founder",
+              "Tempel Link Google Drive terbuka sebelum mengajukan Menunggu Cek",
+              "Catat prospek klien UMKM dan transaksi kas dengan Maker-Checker",
+            ]}
+            actionLabel="Buat Tugas Pertama"
+            actionHref="/tugas?new=1"
+          />
+        )}
 
         {/* Bento Grid 3 Kartu KPI */}
         <section className="grid grid-cols-1 gap-4 md:grid-cols-3">
@@ -309,15 +345,26 @@ export default async function HomePage() {
             </div>
 
             {myTasks.length === 0 ? (
-              <div className="rounded-2xl bg-[#F5F5F7] px-5 py-8 text-center">
-                <CheckCircle2 className="mx-auto h-7 w-7 text-[#0F4C3A]" strokeWidth={1.75} />
-                <p className="mt-2 font-medium text-[#1D1D1F]">
-                  Semua tugas Anda pekan ini sudah selesai!
-                </p>
-                <p className="mt-1 text-[13px] text-[#6E6E73]">
-                  Gunakan tombol Tambah Tugas di atas bila ada rencana kerja baru.
-                </p>
-              </div>
+              totalTasks === 0 ? (
+                <ContextualEmptyGuide
+                  icon={<Clock className="h-5 w-5" strokeWidth={1.75} />}
+                  badgeLabel="Belum Ada Tugas"
+                  title="Belum Ada Tugas di Sprint Ini"
+                  description="Buat tugas pertama untuk Anda atau rekan tim agar papan tugas dan progres Co-Founder mulai berjalan."
+                  actionLabel="Tambah Tugas"
+                  actionHref="/tugas?new=1"
+                />
+              ) : (
+                <div className="rounded-2xl bg-[#F5F5F7] px-5 py-8 text-center">
+                  <CheckCircle2 className="mx-auto h-7 w-7 text-[#0F4C3A]" strokeWidth={1.75} />
+                  <p className="mt-2 font-medium text-[#1D1D1F]">
+                    Semua tugas Anda pekan ini sudah selesai!
+                  </p>
+                  <p className="mt-1 text-[13px] text-[#6E6E73]">
+                    Gunakan tombol Tambah Tugas di atas bila ada rencana kerja baru.
+                  </p>
+                </div>
+              )
             ) : (
               <div className="divide-y divide-black/[0.06]">
                 {myTasks.map((task) => {

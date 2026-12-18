@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   Columns3,
   ExternalLink,
+  FolderCheck,
   LayoutGrid,
   List,
   Plus,
@@ -30,6 +31,10 @@ import { SegmentedControl } from "@/components/ui/segmented-control";
 import { SlideOverSheet } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
 import { UserAvatar } from "@/components/shared/user-avatar";
+import {
+  ContextualEmptyGuide,
+  ContextualTipBanner,
+} from "@/components/shared/contextual-guide";
 import { DIVISIONS, TASK_STATUS_META } from "@/lib/constants";
 import { cn, formatTanggalSingkat, isValidHttpUrl } from "@/lib/utils";
 import { createTaskSchema, updateTaskSchema } from "@/lib/validators";
@@ -436,6 +441,18 @@ export function TaskBoardClient({
         </div>
 
         <div>
+          {(selectedTask.status === TaskStatus.TODO ||
+            selectedTask.status === TaskStatus.IN_PROGRESS) &&
+            !isValidHttpUrl(editDriveLink) && (
+              <ContextualTipBanner
+                tipId="tugas-drive-gate"
+                tone="emerald"
+                icon={<FolderCheck className="h-4 w-4" strokeWidth={1.75} />}
+                title="Siapkan Link Google Drive Sebelum Mengajukan Cek"
+                description="Status Menunggu Cek dan Selesai hanya dapat disimpan setelah link Google Drive diisi dan aksesnya dibuka."
+                className="mb-3"
+              />
+            )}
           <div className="flex items-center justify-between gap-2">
             <Label htmlFor={`${formId}-drive`}>Link Bukti Google Drive</Label>
             {isValidHttpUrl(editDriveLink) && (
@@ -651,7 +668,24 @@ export function TaskBoardClient({
         </div>
       </div>
 
-      {/* Mode 1: Split Screen (Default Desktop) */}
+      {/* Bantuan Kontekstual saat Papan Tugas masih kosong */}
+      {tasks.length === 0 ? (
+        <ContextualEmptyGuide
+          icon={<FolderCheck className="h-5 w-5" strokeWidth={1.75} />}
+          badgeLabel="Panduan Kontekstual · Papan Tugas"
+          title="Papan Tugas Masih Kosong"
+          description="Catat rencana kerja mingguan tiap Co-Founder agar progres divisi dapat dipantau lewat Split Screen, Papan Kanban, maupun Daftar."
+          steps={[
+            "Klik Tugas Baru dan tentukan PIC Co-Founder serta tenggat",
+            "Kerjakan tugas lalu tempel Link Google Drive yang sudah dibuka",
+            "Ubah status ke Menunggu Cek agar PIC/Operasional dapat meninjau",
+          ]}
+          actionLabel="Buat Tugas Pertama"
+          onAction={() => setCreateOpen(true)}
+        />
+      ) : (
+        <>
+          {/* Mode 1: Split Screen (Default Desktop) */}
       {viewMode === "SPLIT" && (
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
           <div className="apple-card overflow-hidden lg:col-span-6">
@@ -904,6 +938,8 @@ export function TaskBoardClient({
             </table>
           </div>
         </div>
+      )}
+        </>
       )}
 
       {/* Slide-Over Detail & Edit Tugas (untuk Mode Papan, Daftar, dan Mobile) */}
