@@ -9,7 +9,9 @@ import {
   BriefcaseBusiness,
   CheckCircle2,
   CheckSquare,
+  ChevronUp,
   Compass,
+  ExternalLink,
   GraduationCap,
   Home,
   Loader2,
@@ -29,6 +31,8 @@ import { CommandSearch } from "@/components/shared/command-search";
 import { ExamModeSwitch } from "@/components/shared/exam-mode-switch";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { PopUpSelect } from "@/components/ui/popup-select";
+import { PullDownMenu } from "@/components/ui/pulldown-menu";
 import {
   Dialog,
   DialogContent,
@@ -281,51 +285,66 @@ export function AppShell({
         </nav>
       </div>
 
-      <div className="space-y-3 border-t border-black/[0.06] pt-4">
+      <div className="space-y-2.5 border-t border-[var(--ios-hairline)] pt-4">
         {activeSprint && (
-          <div className="flex items-center justify-between rounded-2xl border border-black/[0.06] bg-white/85 px-3 py-2.5">
-            <ExamModeSwitch
-              checked={examMode}
-              disabled={!canToggleExam}
-              loading={togglingExam}
-              onToggle={handleToggleExam}
-              className="w-full justify-between border-0 bg-transparent p-0 hover:bg-transparent"
-            />
-          </div>
+          <ExamModeSwitch
+            checked={examMode}
+            disabled={!canToggleExam}
+            loading={togglingExam}
+            onToggle={handleToggleExam}
+            className="w-full"
+          />
         )}
 
-        <button
-          type="button"
-          onClick={handleReplayGuide}
-          className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] font-medium text-[#6E6E73] transition-colors hover:bg-black/[0.045] hover:text-[#1D1D1F] active:scale-[0.985]"
-        >
-          <Compass className="h-4 w-4 shrink-0 text-[#0F4C3A]" strokeWidth={1.75} />
-          <span>Panduan Singkat</span>
-        </button>
-
-        <div className="flex items-center justify-between gap-2 rounded-2xl border border-black/[0.06] bg-white/85 p-2.5">
-          <div className="flex min-w-0 items-center gap-2.5">
-            <UserAvatar name={user.name} avatarColor={user.avatarColor} size="md" />
-            <div className="min-w-0">
-              <p className="truncate text-[13.5px] font-semibold text-[#1D1D1F]">
-                {activeProfile?.displayName ?? user.name}
-              </p>
-              <p className="truncate text-[11.5px] text-[#6E6E73]">
-                {activeProfile?.shortTitle ?? user.division}
-              </p>
-            </div>
-          </div>
-          <Button
-            type="button"
-            variant="destructive"
-            size="icon-sm"
-            onClick={() => signOut({ callbackUrl: "/login" })}
-            title="Keluar dari akun"
-            aria-label="Keluar dari akun"
-          >
-            <LogOut className="h-3.5 w-3.5" strokeWidth={1.75} />
-          </Button>
-        </div>
+        <PullDownMenu
+          side="top"
+          align="start"
+          trigger={
+            <button
+              type="button"
+              className="flex min-h-[48px] w-full items-center justify-between gap-2 rounded-[14px] bg-white/85 px-2.5 py-2 text-left transition-all hover:bg-white active:scale-[0.98]"
+            >
+              <div className="flex min-w-0 items-center gap-2.5">
+                <UserAvatar
+                  name={user.name}
+                  avatarColor={user.avatarColor}
+                  size="md"
+                />
+                <div className="min-w-0">
+                  <p className="truncate text-[13.5px] font-semibold text-[#1D1D1F]">
+                    {activeProfile?.displayName ?? user.name}
+                  </p>
+                  <p className="truncate text-[11.5px] text-[#6E6E73]">
+                    {activeProfile?.shortTitle ?? user.division}
+                  </p>
+                </div>
+              </div>
+              <ChevronUp className="h-4 w-4 shrink-0 text-[#6E6E73]" strokeWidth={1.75} />
+            </button>
+          }
+          items={[
+            {
+              label: "Panduan Singkat",
+              icon: <Compass className="h-4 w-4 text-[#0F4C3A]" strokeWidth={1.75} />,
+              onSelect: handleReplayGuide,
+            },
+            {
+              label: "Halaman Publik Portofolio",
+              icon: <ExternalLink className="h-4 w-4 text-[#6E6E73]" strokeWidth={1.75} />,
+              onSelect: () => {
+                setMobileMenuOpen(false);
+                router.push("/tentang");
+              },
+            },
+            {
+              label: "Keluar dari Akun",
+              icon: <LogOut className="h-4 w-4" strokeWidth={1.75} />,
+              destructive: true,
+              separatorBefore: true,
+              onSelect: () => signOut({ callbackUrl: "/login" }),
+            },
+          ]}
+        />
       </div>
     </div>
   );
@@ -397,7 +416,8 @@ export function AppShell({
           <div className="flex items-center gap-2.5 min-w-0">
             <Button
               type="button"
-              variant="glass"
+              variant="liquidGlass"
+              shape="circular"
               size="icon"
               onClick={() => setMobileMenuOpen(true)}
               aria-label="Buka menu navigasi"
@@ -424,11 +444,12 @@ export function AppShell({
           <div className="flex items-center gap-2 shrink-0">
             <Button
               type="button"
-              variant="glass"
+              variant="liquidGlass"
+              shape="capsule"
               size="sm"
               onClick={() => setSearchOpen(true)}
               aria-label="Pencarian Cepat"
-              className="h-9 px-3 text-[#6E6E73] hover:text-[#1D1D1F]"
+              className="px-3 text-[#6E6E73] hover:text-[#1D1D1F]"
             >
               <Search className="h-3.5 w-3.5" strokeWidth={1.75} />
               <span className="hidden md:inline">Cari cepat...</span>
@@ -440,6 +461,7 @@ export function AppShell({
             <Button
               type="button"
               variant="filled"
+              shape="capsule"
               size="sm"
               onClick={() => {
                 if (sprints.length === 0 && !activeSprint) {
@@ -448,7 +470,7 @@ export function AppShell({
                   setQuickTaskOpen(true);
                 }
               }}
-              className="h-9 px-3.5"
+              className="px-3.5"
             >
               <Plus className="h-4 w-4" strokeWidth={1.75} />
               <span className="hidden sm:inline">Tambah Tugas</span>
@@ -545,39 +567,37 @@ export function AppShell({
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <Label htmlFor="quickTaskSprint">Pekan Sprint</Label>
-                <select
-                  id="quickTaskSprint"
+                <Label>Pekan Sprint</Label>
+                <PopUpSelect
+                  ariaLabel="Pekan Sprint"
                   value={qSprintId}
-                  onChange={(e) => setQSprintId(e.target.value)}
-                  className="flex h-10 w-full rounded-xl border border-black/[0.1] bg-white px-3 text-[14px] text-[#1D1D1F] focus:border-[#0F4C3A] focus:outline-none"
-                >
-                  {(sprints.length > 0 ? sprints : activeSprint ? [activeSprint] : []).map(
-                    (sp) => (
-                      <option key={sp.id} value={sp.id}>
-                        {sp.title}
-                      </option>
-                    )
-                  )}
-                </select>
+                  onValueChange={setQSprintId}
+                  shape="roundedRect"
+                  variant="field"
+                  options={(sprints.length > 0
+                    ? sprints
+                    : activeSprint
+                    ? [activeSprint]
+                    : []
+                  ).map((sp) => ({ value: sp.id, label: sp.title }))}
+                />
               </div>
               <div>
-                <Label htmlFor="quickTaskAssignee">Penanggung Jawab</Label>
-                <select
-                  id="quickTaskAssignee"
+                <Label>Penanggung Jawab</Label>
+                <PopUpSelect
+                  ariaLabel="Penanggung Jawab"
                   value={qAssigneeId}
-                  onChange={(e) => setQAssigneeId(e.target.value)}
-                  className="flex h-10 w-full rounded-xl border border-black/[0.1] bg-white px-3 text-[14px] text-[#1D1D1F] focus:border-[#0F4C3A] focus:outline-none"
-                >
-                  {(teamMembers.length > 0
+                  onValueChange={setQAssigneeId}
+                  shape="roundedRect"
+                  variant="field"
+                  options={(teamMembers.length > 0
                     ? teamMembers
                     : [{ id: user.id, name: user.name, division: user.division }]
-                  ).map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {m.name} ({m.division})
-                    </option>
-                  ))}
-                </select>
+                  ).map((m) => ({
+                    value: m.id,
+                    label: `${m.name} (${m.division})`,
+                  }))}
+                />
               </div>
             </div>
 
@@ -605,10 +625,15 @@ export function AppShell({
             </div>
 
             <div className="flex justify-end gap-2 pt-2">
-              <Button type="button" variant="plain" onClick={() => setQuickTaskOpen(false)}>
+              <Button
+                type="button"
+                variant="plain"
+                shape="roundedRect"
+                onClick={() => setQuickTaskOpen(false)}
+              >
                 Batal
               </Button>
-              <Button type="submit" variant="filled" disabled={qSaving}>
+              <Button type="submit" variant="filled" shape="roundedRect" disabled={qSaving}>
                 {qSaving ? "Menyimpan..." : "Simpan Tugas"}
               </Button>
             </div>

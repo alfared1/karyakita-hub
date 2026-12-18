@@ -175,13 +175,13 @@ export function PublicShowcase({ isAuthenticated = false }: PublicShowcaseProps)
             </p>
 
             <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
-              <Button asChild size="lg" variant="filled">
+              <Button asChild size="lg" variant="filled" shape="capsule">
                 <Link href={isAuthenticated ? "/" : "/login"}>
                   {isAuthenticated ? "Masuk ke Dashboard" : "Masuk Workspace (Google)"}
                   <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
                 </Link>
               </Button>
-              <Button asChild size="lg" variant="glass">
+              <Button asChild size="lg" variant="liquidGlass" shape="capsule">
                 <a href="#modul">Pelajari Arsitektur Sistem</a>
               </Button>
             </div>
@@ -435,7 +435,7 @@ export function PublicShowcase({ isAuthenticated = false }: PublicShowcaseProps)
           <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-5">
             {BUSINESS_LINES.map((line) => (
               <div key={line.code} className="apple-card p-5 space-y-2">
-                <Badge className="bg-[#EEF5F2] text-[#0F4C3A] border-[#0F4C3A]/15 text-[11px]">
+                <Badge shape="square" className="bg-[#0F4C3A]/[0.11] text-[#0F4C3A] text-[11px]">
                   {line.code}
                 </Badge>
                 <h3 className="font-heading text-[15px] font-semibold text-[#1D1D1F]">
@@ -463,7 +463,7 @@ export function PublicShowcase({ isAuthenticated = false }: PublicShowcaseProps)
                 7 Co-Founder Mahasiswa Sistem Informasi STMIK Tazkia
               </h2>
             </div>
-            <Button asChild variant="bordered" size="sm">
+            <Button asChild variant="gray" shape="capsule" size="sm">
               <Link href={isAuthenticated ? "/" : "/login"}>
                 {isAuthenticated ? "Masuk ke Dashboard" : "Akses Internal Co-Founder"}
               </Link>

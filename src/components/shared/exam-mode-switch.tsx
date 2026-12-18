@@ -13,6 +13,10 @@ interface ExamModeSwitchProps {
   className?: string;
 }
 
+/**
+ * iOS Toggle / Switch (UISwitch):
+ * Sakelar Mode Ujian dengan proporsi 48x28px dan animasi spring knob.
+ */
 export function ExamModeSwitch({
   checked,
   disabled = false,
@@ -37,10 +41,10 @@ export function ExamModeSwitch({
           : "Aktifkan Mode Ujian (Jeda Akademik UTS/UAS)"
       }
       className={cn(
-        "group inline-flex items-center gap-2.5 rounded-full border px-3 py-1.5 text-[13px] font-medium transition-all active:scale-[0.975]",
+        "group inline-flex min-h-[44px] sm:min-h-0 items-center justify-between gap-3 rounded-full px-3.5 py-2 text-[13px] font-medium transition-all active:scale-[0.98]",
         checked
-          ? "border-[#F59E0B]/40 bg-[#FEF3C7] text-[#B45309]"
-          : "border-black/[0.08] bg-white text-[#6E6E73] hover:text-[#1D1D1F]",
+          ? "bg-[#F59E0B]/[0.16] text-[#B45309]"
+          : "bg-[#767680]/[0.1] text-[#3A3A3C] hover:bg-[#767680]/[0.16]",
         (disabled || loading) && "cursor-not-allowed opacity-70",
         className
       )}
@@ -51,14 +55,14 @@ export function ExamModeSwitch({
       </span>
       <span
         className={cn(
-          "relative inline-flex h-5 w-9 shrink-0 items-center rounded-full p-0.5 transition-colors duration-200",
-          checked ? "bg-[#F59E0B]" : "bg-black/[0.15]"
+          "relative inline-flex h-[28px] w-[48px] shrink-0 items-center rounded-full p-[2px] transition-colors duration-200",
+          checked ? "bg-[#F59E0B]" : "bg-[#767680]/[0.28]"
         )}
       >
         <span
           className={cn(
-            "spring-knob inline-block h-4 w-4 rounded-full bg-white shadow-sm",
-            checked ? "translate-x-4" : "translate-x-0"
+            "spring-knob inline-block h-6 w-6 rounded-full bg-white shadow-[0_2px_6px_rgba(0,0,0,0.18)]",
+            checked ? "translate-x-5" : "translate-x-0"
           )}
         />
       </span>

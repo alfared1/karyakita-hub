@@ -25,6 +25,8 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PopUpSelect } from "@/components/ui/popup-select";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { SlideOverSheet } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
 import { UserAvatar } from "@/components/shared/user-avatar";
@@ -419,10 +421,10 @@ export function TaskBoardClient({
                   type="button"
                   onClick={() => handleStatusButtonClick(status)}
                   className={cn(
-                    "flex items-center gap-2 rounded-xl border px-3 py-2.5 text-left text-[13px] font-medium transition-all active:scale-[0.975]",
+                    "flex min-h-[44px] sm:min-h-0 items-center gap-2 rounded-[12px] px-3 py-2.5 text-left text-[13px] font-medium transition-all active:scale-[0.97]",
                     selected
-                      ? "border-[#0F4C3A] bg-[#EEF5F2] text-[#0F4C3A] ring-2 ring-[#0F4C3A]/15 animate-pill-pop"
-                      : "border-black/[0.08] bg-white text-[#1D1D1F] hover:bg-[#F5F5F7]"
+                      ? "bg-[#0F4C3A]/[0.12] text-[#0F4C3A] ring-2 ring-[#0F4C3A]/20 animate-pill-pop"
+                      : "bg-[#F5F5F7]/90 text-[#1D1D1F] hover:bg-[#ECECF0]"
                   )}
                 >
                   <span className={cn("h-2 w-2 shrink-0 rounded-full", meta.dotClass)} />
@@ -472,19 +474,18 @@ export function TaskBoardClient({
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
-            <Label htmlFor={`${formId}-assignee`}>Penanggung Jawab</Label>
-            <select
-              id={`${formId}-assignee`}
+            <Label>Penanggung Jawab</Label>
+            <PopUpSelect
+              ariaLabel="Penanggung Jawab"
               value={editAssigneeId}
-              onChange={(e) => setEditAssigneeId(e.target.value)}
-              className="flex h-10 w-full rounded-xl border border-black/[0.1] bg-white px-3 text-[14px] text-[#1D1D1F] focus:border-[#0F4C3A] focus:outline-none"
-            >
-              {members.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.name} ({m.division})
-                </option>
-              ))}
-            </select>
+              onValueChange={setEditAssigneeId}
+              shape="roundedRect"
+              variant="field"
+              options={members.map((m) => ({
+                value: m.id,
+                label: `${m.name} (${m.division})`,
+              }))}
+            />
           </div>
           <div>
             <Label htmlFor={`${formId}-due`}>Tenggat Waktu</Label>
@@ -520,11 +521,12 @@ export function TaskBoardClient({
         </div>
 
         {formId === "split-inspector-form" && (
-          <div className="flex items-center justify-between gap-3 border-t border-black/[0.06] pt-4">
+          <div className="flex items-center justify-between gap-3 border-t border-[var(--ios-hairline)] pt-4">
             {(canReview || selectedTask.assigneeId === currentUser.id) ? (
               <Button
                 type="button"
                 variant="destructive"
+                shape="roundedRect"
                 size="sm"
                 disabled={savingEdit}
                 onClick={handleDeleteTask}
@@ -536,7 +538,7 @@ export function TaskBoardClient({
               <div />
             )}
 
-            <Button type="submit" variant="filled" disabled={savingEdit}>
+            <Button type="submit" variant="filled" shape="roundedRect" disabled={savingEdit}>
               {savedNotice
                 ? "Tersimpan ✓"
                 : savingEdit
@@ -554,131 +556,94 @@ export function TaskBoardClient({
 
   return (
     <div className="space-y-5">
-      {/* Toolbar Segmented Control + Filter */}
       <div className="apple-card p-4 sm:p-5">
         <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
           <div className="flex flex-wrap items-center gap-2.5">
-            {/* Segmented Control Tim */}
-            <div className="inline-flex rounded-xl border border-black/[0.08] bg-[#F5F5F7] p-0.5">
-              <button
-                type="button"
-                onClick={() => {
+            <SegmentedControl
+              value={onlyMine ? "MINE" : "TEAM"}
+              onChange={(val) => {
+                if (val === "MINE") {
+                  setOnlyMine(true);
+                } else {
                   setOnlyMine(false);
                   setSelectedAssigneeId("SEMUA");
-                }}
-                className={cn(
-                  "rounded-[10px] px-3 py-1.5 text-[13px] font-medium transition-all active:scale-[0.975]",
-                  !onlyMine
-                    ? "bg-white text-[#1D1D1F] shadow-sm"
-                    : "text-[#6E6E73] hover:text-[#1D1D1F]"
-                )}
-              >
-                Semua Tim
-              </button>
-              <button
-                type="button"
-                onClick={() => setOnlyMine(true)}
-                className={cn(
-                  "rounded-[10px] px-3 py-1.5 text-[13px] font-medium transition-all active:scale-[0.975]",
-                  onlyMine
-                    ? "bg-white text-[#0F4C3A] shadow-sm"
-                    : "text-[#6E6E73] hover:text-[#1D1D1F]"
-                )}
-              >
-                Tugas Saya
-              </button>
-            </div>
+                }
+              }}
+              options={[
+                { value: "TEAM", label: "Semua Tim" },
+                { value: "MINE", label: "Tugas Saya" },
+              ]}
+            />
 
-            <select
-              aria-label="Pilih Sprint"
+            <PopUpSelect
+              ariaLabel="Pilih Sprint"
               value={selectedSprintId}
-              onChange={(e) => setSelectedSprintId(e.target.value)}
-              className="h-9 rounded-full border border-black/[0.09] bg-white px-3.5 text-[13px] font-medium text-[#1D1D1F] focus:border-[#0F4C3A] focus:outline-none"
-            >
-              <option value="ALL">Semua Pekan</option>
-              {sprints.map((sp) => (
-                <option key={sp.id} value={sp.id}>
-                  {sp.title}
-                </option>
-              ))}
-            </select>
+              onValueChange={setSelectedSprintId}
+              shape="capsule"
+              variant="gray"
+              options={[
+                { value: "ALL", label: "Semua Pekan" },
+                ...sprints.map((sp) => ({ value: sp.id, label: sp.title })),
+              ]}
+            />
 
             {!onlyMine && (
-              <select
-                aria-label="Filter Anggota"
+              <PopUpSelect
+                ariaLabel="Filter Anggota"
                 value={selectedAssigneeId}
-                onChange={(e) => setSelectedAssigneeId(e.target.value)}
-                className="h-9 rounded-full border border-black/[0.09] bg-white px-3.5 text-[13px] font-medium text-[#1D1D1F] focus:border-[#0F4C3A] focus:outline-none"
-              >
-                <option value="SEMUA">Semua Co-Founder</option>
-                {members.map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.name} ({m.division})
-                  </option>
-                ))}
-              </select>
+                onValueChange={setSelectedAssigneeId}
+                shape="capsule"
+                variant="gray"
+                options={[
+                  { value: "SEMUA", label: "Semua Co-Founder" },
+                  ...members.map((m) => ({
+                    value: m.id,
+                    label: `${m.name} (${m.division})`,
+                  })),
+                ]}
+              />
             )}
 
-            <select
-              aria-label="Filter Divisi"
+            <PopUpSelect
+              ariaLabel="Filter Divisi"
               value={selectedDivision}
-              onChange={(e) => setSelectedDivision(e.target.value)}
-              className="h-9 rounded-full border border-black/[0.09] bg-white px-3.5 text-[13px] font-medium text-[#1D1D1F] focus:border-[#0F4C3A] focus:outline-none"
-            >
-              <option value="SEMUA">Semua Divisi</option>
-              {DIVISIONS.map((div) => (
-                <option key={div} value={div}>
-                  Divisi {div}
-                </option>
-              ))}
-            </select>
+              onValueChange={setSelectedDivision}
+              shape="capsule"
+              variant="gray"
+              options={[
+                { value: "SEMUA", label: "Semua Divisi" },
+                ...DIVISIONS.map((div) => ({
+                  value: div,
+                  label: `Divisi ${div}`,
+                })),
+              ]}
+            />
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2.5 xl:justify-end">
-            {/* Segmented Control Mode Tampilan */}
-            <div className="inline-flex rounded-xl border border-black/[0.08] bg-[#F5F5F7] p-0.5">
-              <button
-                type="button"
-                onClick={() => setViewMode("SPLIT")}
-                className={cn(
-                  "inline-flex items-center gap-1.5 rounded-[10px] px-3 py-1.5 text-[13px] font-medium transition-all",
-                  viewMode === "SPLIT"
-                    ? "bg-white text-[#1D1D1F] shadow-sm"
-                    : "text-[#6E6E73] hover:text-[#1D1D1F]"
-                )}
-              >
-                <Columns3 className="h-3.5 w-3.5" strokeWidth={1.75} />
-                Split Screen
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewMode("KANBAN")}
-                className={cn(
-                  "inline-flex items-center gap-1.5 rounded-[10px] px-3 py-1.5 text-[13px] font-medium transition-all",
-                  viewMode === "KANBAN"
-                    ? "bg-white text-[#1D1D1F] shadow-sm"
-                    : "text-[#6E6E73] hover:text-[#1D1D1F]"
-                )}
-              >
-                <LayoutGrid className="h-3.5 w-3.5" strokeWidth={1.75} />
-                Papan
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewMode("LIST")}
-                className={cn(
-                  "inline-flex items-center gap-1.5 rounded-[10px] px-3 py-1.5 text-[13px] font-medium transition-all",
-                  viewMode === "LIST"
-                    ? "bg-white text-[#1D1D1F] shadow-sm"
-                    : "text-[#6E6E73] hover:text-[#1D1D1F]"
-                )}
-              >
-                <List className="h-3.5 w-3.5" strokeWidth={1.75} />
-                Daftar
-              </button>
-            </div>
+            <SegmentedControl
+              value={viewMode}
+              onChange={setViewMode}
+              options={[
+                {
+                  value: "SPLIT",
+                  label: "Split Screen",
+                  icon: <Columns3 className="h-3.5 w-3.5" strokeWidth={1.75} />,
+                },
+                {
+                  value: "KANBAN",
+                  label: "Papan",
+                  icon: <LayoutGrid className="h-3.5 w-3.5" strokeWidth={1.75} />,
+                },
+                {
+                  value: "LIST",
+                  label: "Daftar",
+                  icon: <List className="h-3.5 w-3.5" strokeWidth={1.75} />,
+                },
+              ]}
+            />
 
-            <Button type="button" onClick={() => setCreateOpen(true)}>
+            <Button type="button" variant="filled" shape="capsule" onClick={() => setCreateOpen(true)}>
               <Plus className="h-4 w-4" strokeWidth={1.75} />
               Tugas Baru
             </Button>
@@ -958,6 +923,7 @@ export function TaskBoardClient({
                 <Button
                   type="button"
                   variant="destructive"
+                  shape="roundedRect"
                   size="sm"
                   disabled={savingEdit}
                   onClick={handleDeleteTask}
@@ -972,11 +938,12 @@ export function TaskBoardClient({
                 <Button
                   type="button"
                   variant="plain"
+                  shape="roundedRect"
                   onClick={() => setSheetOpen(false)}
                 >
                   Batal
                 </Button>
-                <Button type="submit" variant="filled" form="sheet-task-form" disabled={savingEdit}>
+                <Button type="submit" variant="filled" shape="roundedRect" form="sheet-task-form" disabled={savingEdit}>
                   {savingEdit ? "Menyimpan..." : "Simpan Perubahan"}
                 </Button>
               </div>
@@ -1028,34 +995,29 @@ export function TaskBoardClient({
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <Label htmlFor="newTaskSprint">Sprint Mingguan</Label>
-                <select
-                  id="newTaskSprint"
+                <Label>Sprint Mingguan</Label>
+                <PopUpSelect
+                  ariaLabel="Sprint Mingguan"
                   value={newSprintId}
-                  onChange={(e) => setNewSprintId(e.target.value)}
-                  className="flex h-10 w-full rounded-xl border border-black/[0.1] bg-white px-3 text-[14px] text-[#1D1D1F] focus:border-[#0F4C3A] focus:outline-none"
-                >
-                  {sprints.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.title}
-                    </option>
-                  ))}
-                </select>
+                  onValueChange={setNewSprintId}
+                  shape="roundedRect"
+                  variant="field"
+                  options={sprints.map((s) => ({ value: s.id, label: s.title }))}
+                />
               </div>
               <div>
-                <Label htmlFor="newTaskAssignee">Penanggung Jawab</Label>
-                <select
-                  id="newTaskAssignee"
+                <Label>Penanggung Jawab</Label>
+                <PopUpSelect
+                  ariaLabel="Penanggung Jawab"
                   value={newAssigneeId}
-                  onChange={(e) => setNewAssigneeId(e.target.value)}
-                  className="flex h-10 w-full rounded-xl border border-black/[0.1] bg-white px-3 text-[14px] text-[#1D1D1F] focus:border-[#0F4C3A] focus:outline-none"
-                >
-                  {members.map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {m.name} ({m.division})
-                    </option>
-                  ))}
-                </select>
+                  onValueChange={setNewAssigneeId}
+                  shape="roundedRect"
+                  variant="field"
+                  options={members.map((m) => ({
+                    value: m.id,
+                    label: `${m.name} (${m.division})`,
+                  }))}
+                />
               </div>
             </div>
 
@@ -1083,10 +1045,15 @@ export function TaskBoardClient({
             </div>
 
             <div className="flex justify-end gap-2 pt-2">
-              <Button type="button" variant="plain" onClick={() => setCreateOpen(false)}>
+              <Button
+                type="button"
+                variant="plain"
+                shape="roundedRect"
+                onClick={() => setCreateOpen(false)}
+              >
                 Batal
               </Button>
-              <Button type="submit" variant="filled" disabled={creating}>
+              <Button type="submit" variant="filled" shape="roundedRect" disabled={creating}>
                 {creating ? "Menyimpan..." : "Simpan Tugas"}
               </Button>
             </div>

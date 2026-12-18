@@ -57,10 +57,12 @@ export function LoginCard({ errorCode, callbackUrl = "/" }: LoginCardProps) {
       <div className="mt-7">
         <Button
           type="button"
+          variant="filled"
+          shape="roundedRect"
           size="lg"
           disabled={loading}
           onClick={handleGoogleLogin}
-          className="w-full justify-center gap-3 rounded-2xl bg-[#0F4C3A] text-white hover:bg-[#0B3B2D] h-12 text-[15px]"
+          className="w-full justify-center gap-3 h-12 text-[15px]"
         >
           <svg className="h-5 w-5" viewBox="0 0 24 24" aria-hidden="true">
             <path

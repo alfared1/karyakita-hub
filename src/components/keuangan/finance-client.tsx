@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Textarea } from "@/components/ui/textarea";
 import { UserAvatar } from "@/components/shared/user-avatar";
 import {
@@ -260,35 +261,20 @@ export function FinanceClient({ initialRecords, currentUser }: FinanceClientProp
         </div>
       )}
 
-      {/* Filter & Tombol Catat Transaksi */}
       <div className="apple-card flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
-        <div className="flex flex-wrap gap-2">
-          {(
-            [
-              { key: "ALL", label: "Semua" },
-              { key: "PENDING", label: `Menunggu Cek (${summary.pending})` },
-              { key: FinanceType.INCOME, label: "Pemasukan" },
-              { key: FinanceType.EXPENSE, label: "Pengeluaran" },
-              { key: FinanceType.ZAKAT_INFAQ, label: "Zakat & Infaq" },
-            ] as const
-          ).map((tab) => (
-            <button
-              key={tab.key}
-              type="button"
-              onClick={() => setFilter(tab.key)}
-              className={cn(
-                "rounded-full border px-3.5 py-1.5 text-[12.5px] font-medium transition-all active:scale-[0.975]",
-                filter === tab.key
-                  ? "border-[#0F4C3A] bg-[#0F4C3A] text-white"
-                  : "border-black/[0.08] bg-white text-[#6E6E73] hover:text-[#1D1D1F]"
-              )}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
+        <SegmentedControl
+          value={filter}
+          onChange={setFilter}
+          options={[
+            { value: "ALL", label: "Semua" },
+            { value: "PENDING", label: `Menunggu Cek (${summary.pending})` },
+            { value: FinanceType.INCOME, label: "Pemasukan" },
+            { value: FinanceType.EXPENSE, label: "Pengeluaran" },
+            { value: FinanceType.ZAKAT_INFAQ, label: "Zakat & Infaq" },
+          ]}
+        />
 
-        <Button type="button" onClick={() => setCreateOpen(true)}>
+        <Button type="button" variant="filled" shape="capsule" onClick={() => setCreateOpen(true)}>
           <Plus className="h-4 w-4" strokeWidth={1.75} />
           Catat Transaksi
         </Button>
@@ -374,6 +360,7 @@ export function FinanceClient({ initialRecords, currentUser }: FinanceClientProp
                               <Button
                                 type="button"
                                 variant="filled"
+                                shape="square"
                                 size="sm"
                                 disabled={processingId === item.id}
                                 onClick={() => handleReview(item.id, FinanceStatus.APPROVED)}
@@ -386,6 +373,7 @@ export function FinanceClient({ initialRecords, currentUser }: FinanceClientProp
                                 type="button"
                                 size="sm"
                                 variant="destructive"
+                                shape="square"
                                 disabled={processingId === item.id}
                                 onClick={() => handleReview(item.id, FinanceStatus.REJECTED)}
                                 className="h-8 px-3 text-[12px]"
@@ -450,10 +438,10 @@ export function FinanceClient({ initialRecords, currentUser }: FinanceClientProp
                     type="button"
                     onClick={() => setNewType(t)}
                     className={cn(
-                      "rounded-xl border px-3 py-2 text-[13px] font-medium transition-all active:scale-[0.975]",
+                      "min-h-[44px] sm:min-h-0 rounded-[12px] px-3 py-2 text-[13px] font-medium transition-all active:scale-[0.97]",
                       newType === t
-                        ? "border-[#0F4C3A] bg-[#EEF5F2] text-[#0F4C3A]"
-                        : "border-black/[0.08] bg-white text-[#1D1D1F] hover:bg-[#F5F5F7]"
+                        ? "bg-[#0F4C3A]/[0.12] text-[#0F4C3A] ring-2 ring-[#0F4C3A]/20"
+                        : "bg-[#F5F5F7]/90 text-[#1D1D1F] hover:bg-[#ECECF0]"
                     )}
                   >
                     {FINANCE_TYPE_META[t].label}
@@ -501,10 +489,10 @@ export function FinanceClient({ initialRecords, currentUser }: FinanceClientProp
             </div>
 
             <div className="flex justify-end gap-2 pt-2">
-              <Button type="button" variant="plain" onClick={() => setCreateOpen(false)}>
+              <Button type="button" variant="plain" shape="roundedRect" onClick={() => setCreateOpen(false)}>
                 Batal
               </Button>
-              <Button type="submit" variant="filled" disabled={creating}>
+              <Button type="submit" variant="filled" shape="roundedRect" disabled={creating}>
                 {creating ? "Mengirim..." : "Ajukan Catatan"}
               </Button>
             </div>

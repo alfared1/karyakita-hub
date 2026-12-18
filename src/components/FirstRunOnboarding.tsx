@@ -287,6 +287,7 @@ export function FirstRunOnboarding({
                   <Button
                     type="button"
                     variant="filled"
+                    shape="roundedRect"
                     size="lg"
                     disabled={saving}
                     onClick={() => markCompleted("START")}
@@ -298,6 +299,7 @@ export function FirstRunOnboarding({
                     type="button"
                     size="lg"
                     variant="tinted"
+                    shape="roundedRect"
                     disabled={saving}
                     onClick={() => markCompleted("CREATE_TASK")}
                     className="flex-1"
@@ -335,6 +337,7 @@ export function FirstRunOnboarding({
                   type="button"
                   size="sm"
                   variant="plain"
+                  shape="roundedRect"
                   disabled={saving}
                   onClick={() => setStep((s) => Math.max(0, s - 1))}
                 >
@@ -346,6 +349,7 @@ export function FirstRunOnboarding({
                 <Button
                   type="button"
                   variant="filled"
+                  shape="roundedRect"
                   size="sm"
                   onClick={() => setStep((s) => Math.min(3, s + 1))}
                 >

@@ -4,66 +4,73 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 /**
- * Gaya Tombol UI (iOS HIG Button Styles):
- * - filled / default : Bordered Prominent (aksi utama penuh kontras)
- * - tinted / secondary: Bordered / Tinted (latar tint & batas tipis)
- * - bordered / outline: Bordered netral (permukaan putih berbingkai halus)
- * - glass            : Liquid Glass (efek kaca transparan di atas latar/aurora)
- * - plain / ghost    : Borderless / Plain (tanpa bingkai untuk Cancel/Lewati)
- * - destructive      : Destructive (peran merah untuk Hapus / Tolak / Keluar)
- * - size="icon"      : Icon / Symbol Button (bulat ringkas untuk toolbar)
+ * Gaya & Bentuk Tombol iOS 26/27 (UIKit / SwiftUI + Apple HIG):
+ * - Shapes: capsule | roundedRect | circular | square
+ * - Styles: filled | tinted | gray | plain | liquidGlass | amber | destructive
+ *   (dengan alias kompatibilitas: default->filled, secondary->tinted, outline->gray, ghost->plain, glass->liquidGlass)
  */
 const buttonVariants = cva(
   "inline-flex items-center justify-center gap-2 whitespace-nowrap text-[14px] font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/35 disabled:pointer-events-none disabled:opacity-50 active:scale-[0.96]",
   {
     variants: {
       variant: {
-        // iOS Bordered Prominent / Filled
-        default:
-          "rounded-full bg-[#0F4C3A] text-white shadow-[0_2px_8px_rgba(15,76,58,0.22),inset_0_1px_0_rgba(255,255,255,0.16)] hover:bg-[#0B3B2D]",
+        // Filled (Primary CTA)
         filled:
-          "rounded-full bg-[#0F4C3A] text-white shadow-[0_2px_8px_rgba(15,76,58,0.22),inset_0_1px_0_rgba(255,255,255,0.16)] hover:bg-[#0B3B2D]",
+          "bg-[#0F4C3A] text-white shadow-[0_2px_10px_rgba(15,76,58,0.22),inset_0_1px_0_rgba(255,255,255,0.16)] hover:bg-[#0B3B2D]",
+        default:
+          "bg-[#0F4C3A] text-white shadow-[0_2px_10px_rgba(15,76,58,0.22),inset_0_1px_0_rgba(255,255,255,0.16)] hover:bg-[#0B3B2D]",
 
-        // iOS Bordered / Tinted
-        secondary:
-          "rounded-full border border-[#0F4C3A]/15 bg-[#0F4C3A]/[0.09] text-[#0F4C3A] hover:bg-[#0F4C3A]/[0.15]",
+        // Tinted (Latar transparan diwarnai aksen tipis, tanpa border kasar)
         tinted:
-          "rounded-full border border-[#0F4C3A]/15 bg-[#0F4C3A]/[0.09] text-[#0F4C3A] hover:bg-[#0F4C3A]/[0.15]",
+          "bg-[#0F4C3A]/[0.11] text-[#0F4C3A] hover:bg-[#0F4C3A]/[0.17]",
+        secondary:
+          "bg-[#0F4C3A]/[0.11] text-[#0F4C3A] hover:bg-[#0F4C3A]/[0.17]",
 
-        // iOS Bordered Netral
+        // Gray (Latar abu-abu netral lembut khas iOS)
+        gray:
+          "bg-[#767680]/[0.12] text-[#1D1D1F] hover:bg-[#767680]/[0.18]",
         outline:
-          "rounded-full border border-black/[0.1] bg-white/95 text-[#1D1D1F] shadow-[0_1px_2px_rgba(0,0,0,0.03)] hover:bg-[#F5F5F7]",
+          "bg-[#767680]/[0.11] text-[#1D1D1F] hover:bg-[#767680]/[0.17]",
         bordered:
-          "rounded-full border border-black/[0.1] bg-white/95 text-[#1D1D1F] shadow-[0_1px_2px_rgba(0,0,0,0.03)] hover:bg-[#F5F5F7]",
+          "border border-black/[0.08] bg-white/95 text-[#1D1D1F] shadow-[0_1px_2px_rgba(0,0,0,0.03)] hover:bg-[#F5F5F7]",
 
-        // iOS Liquid Glass
+        // Liquid Glass (iOS 26 & 27 Material Kaca Dinamis)
+        liquidGlass:
+          "ios-liquid-glass text-[#1D1D1F] hover:bg-white/85",
         glass:
-          "rounded-full border border-white/80 bg-white/65 text-[#1D1D1F] backdrop-blur-xl shadow-[0_2px_12px_rgba(0,0,0,0.06),inset_0_1px_0_rgba(255,255,255,0.9)] hover:bg-white/85",
+          "ios-liquid-glass text-[#1D1D1F] hover:bg-white/85",
 
-        // iOS Borderless / Plain
-        ghost:
-          "rounded-full bg-transparent text-[#6E6E73] hover:bg-black/[0.045] hover:text-[#1D1D1F]",
+        // Plain / Borderless
         plain:
-          "rounded-full bg-transparent text-[#0F4C3A] hover:bg-[#0F4C3A]/[0.07]",
+          "bg-transparent text-[#0F4C3A] hover:bg-[#0F4C3A]/[0.07]",
+        ghost:
+          "bg-transparent text-[#6E6E73] hover:bg-[#767680]/[0.1] hover:text-[#1D1D1F]",
 
-        // iOS Amber Tinted
+        // Amber Tinted
         amber:
-          "rounded-full border border-[#F59E0B]/25 bg-[#FEF3C7]/85 text-[#B45309] hover:bg-[#FDE68A]/90",
+          "bg-[#F59E0B]/[0.15] text-[#B45309] hover:bg-[#F59E0B]/[0.24]",
 
-        // iOS Destructive
+        // Destructive
         destructive:
-          "rounded-full border border-rose-500/20 bg-rose-500/[0.09] text-rose-600 hover:bg-rose-600 hover:text-white hover:border-rose-600",
+          "bg-rose-500/[0.11] text-rose-600 hover:bg-rose-600 hover:text-white",
+      },
+      shape: {
+        capsule: "rounded-full",
+        roundedRect: "rounded-[12px]",
+        circular: "rounded-full",
+        square: "rounded-[10px]",
       },
       size: {
-        default: "h-10 px-5 py-2",
-        sm: "h-9 px-3.5 text-[13px]",
+        default: "min-h-[44px] sm:min-h-0 sm:h-10 px-5 py-2",
+        sm: "min-h-[44px] sm:min-h-0 sm:h-9 px-3.5 text-[13px]",
         lg: "h-11 px-6 text-[15px]",
-        icon: "h-9 w-9 shrink-0 rounded-full p-0",
-        "icon-sm": "h-8 w-8 shrink-0 rounded-full p-0",
+        icon: "h-11 w-11 sm:h-9 sm:w-9 shrink-0 p-0",
+        "icon-sm": "h-9 w-9 sm:h-8 sm:w-8 shrink-0 p-0",
       },
     },
     defaultVariants: {
       variant: "filled",
+      shape: "capsule",
       size: "default",
     },
   }
@@ -76,11 +83,11 @@ export interface ButtonProps
 }
 
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant, size, asChild = false, ...props }, ref) => {
+  ({ className, variant, shape, size, asChild = false, ...props }, ref) => {
     const Comp = asChild ? Slot : "button";
     return (
       <Comp
-        className={cn(buttonVariants({ variant, size, className }))}
+        className={cn(buttonVariants({ variant, shape, size, className }))}
         ref={ref}
         {...props}
       />

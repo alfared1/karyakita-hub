@@ -258,9 +258,11 @@ export function OnboardingCard({ userEmail, initialSlots }: OnboardingCardProps)
 
           <Button
             type="submit"
+            variant="filled"
+            shape="roundedRect"
             size="lg"
             disabled={submitting || !selectedSlotId}
-            className="h-12 w-full rounded-2xl text-[15px]"
+            className="h-12 w-full text-[15px]"
           >
             {submitting ? "Memverifikasi & Mengaktifkan..." : "Klaim Profil & Masuk Studio"}
           </Button>

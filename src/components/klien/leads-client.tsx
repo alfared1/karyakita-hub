@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PopUpSelect } from "@/components/ui/popup-select";
 import { SlideOverSheet } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
 import { UserAvatar } from "@/components/shared/user-avatar";
@@ -295,7 +296,7 @@ export function LeadsClient({
           </div>
           <div className="flex items-center gap-2">
             {isValidHttpUrl(editDemoUrl) && (
-              <Button asChild size="sm" variant="tinted">
+              <Button asChild size="sm" variant="tinted" shape="capsule">
                 <a href={editDemoUrl} target="_blank" rel="noreferrer">
                   Buka Link Demo
                   <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.75} />
@@ -329,10 +330,10 @@ export function LeadsClient({
                   type="button"
                   onClick={() => setEditStage(stage)}
                   className={cn(
-                    "rounded-xl border px-3 py-2 text-[13px] font-medium transition-all active:scale-[0.975]",
+                    "min-h-[44px] sm:min-h-0 rounded-[12px] px-3 py-2 text-[13px] font-medium transition-all active:scale-[0.97]",
                     selected
-                      ? "border-[#0F4C3A] bg-[#EEF5F2] text-[#0F4C3A] animate-pill-pop"
-                      : "border-black/[0.08] bg-white text-[#1D1D1F] hover:bg-[#F5F5F7]"
+                      ? "bg-[#0F4C3A]/[0.12] text-[#0F4C3A] ring-2 ring-[#0F4C3A]/20 animate-pill-pop"
+                      : "bg-[#F5F5F7]/90 text-[#1D1D1F] hover:bg-[#ECECF0]"
                   )}
                 >
                   {meta.label}
@@ -366,19 +367,18 @@ export function LeadsClient({
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
-            <Label htmlFor={`${formId}-pic`}>PIC</Label>
-            <select
-              id={`${formId}-pic`}
+            <Label>PIC</Label>
+            <PopUpSelect
+              ariaLabel="PIC Prospek"
               value={editPicId}
-              onChange={(e) => setEditPicId(e.target.value)}
-              className="flex h-10 w-full rounded-xl border border-black/[0.1] bg-white px-3 text-[14px] text-[#1D1D1F] focus:border-[#0F4C3A] focus:outline-none"
-            >
-              {members.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.name} ({m.division})
-                </option>
-              ))}
-            </select>
+              onValueChange={setEditPicId}
+              shape="roundedRect"
+              variant="field"
+              options={members.map((m) => ({
+                value: m.id,
+                label: `${m.name} (${m.division})`,
+              }))}
+            />
           </div>
           <div>
             <Label htmlFor={`${formId}-followup`}>Jadwal Follow-Up</Label>
@@ -403,11 +403,12 @@ export function LeadsClient({
         </div>
 
         {formId === "lead-master-detail-form" && (
-          <div className="flex items-center justify-between gap-3 border-t border-black/[0.06] pt-4">
+          <div className="flex items-center justify-between gap-3 border-t border-[var(--ios-hairline)] pt-4">
             {canDelete ? (
               <Button
                 type="button"
                 variant="destructive"
+                shape="roundedRect"
                 size="sm"
                 disabled={savingEdit}
                 onClick={handleDeleteLead}
@@ -419,7 +420,7 @@ export function LeadsClient({
               <div />
             )}
 
-            <Button type="submit" variant="filled" disabled={savingEdit}>
+            <Button type="submit" variant="filled" shape="roundedRect" disabled={savingEdit}>
               {savedNotice
                 ? "Tersimpan ✓"
                 : savingEdit
@@ -464,10 +465,10 @@ export function LeadsClient({
             type="button"
             onClick={() => setStageFilter("ALL")}
             className={cn(
-              "rounded-full border px-3.5 py-1.5 text-[12.5px] font-medium transition-all active:scale-[0.975]",
+              "min-h-[40px] sm:min-h-0 rounded-full px-3.5 py-1.5 text-[12.5px] font-medium transition-all active:scale-[0.97]",
               stageFilter === "ALL"
-                ? "border-[#0F4C3A] bg-[#0F4C3A] text-white"
-                : "border-black/[0.08] bg-[#F5F5F7] text-[#6E6E73] hover:text-[#1D1D1F]"
+                ? "bg-[#0F4C3A] text-white shadow-sm"
+                : "bg-[#767680]/[0.11] text-[#6E6E73] hover:text-[#1D1D1F]"
             )}
           >
             Semua ({leads.length})
@@ -482,10 +483,10 @@ export function LeadsClient({
                 type="button"
                 onClick={() => setStageFilter(stage)}
                 className={cn(
-                  "rounded-full border px-3.5 py-1.5 text-[12.5px] font-medium transition-all active:scale-[0.975] tabular-nums",
+                  "min-h-[40px] sm:min-h-0 rounded-full px-3.5 py-1.5 text-[12.5px] font-medium transition-all active:scale-[0.97] tabular-nums",
                   active
-                    ? "border-[#0F4C3A] bg-[#EEF5F2] text-[#0F4C3A]"
-                    : "border-black/[0.08] bg-white text-[#6E6E73] hover:text-[#1D1D1F]"
+                    ? "bg-[#0F4C3A]/[0.12] text-[#0F4C3A]"
+                    : "bg-[#767680]/[0.11] text-[#6E6E73] hover:text-[#1D1D1F]"
                 )}
               >
                 {meta.label} ({count})
@@ -592,6 +593,7 @@ export function LeadsClient({
                 <Button
                   type="button"
                   variant="destructive"
+                  shape="roundedRect"
                   size="sm"
                   disabled={savingEdit}
                   onClick={handleDeleteLead}
@@ -606,11 +608,12 @@ export function LeadsClient({
                 <Button
                   type="button"
                   variant="plain"
+                  shape="roundedRect"
                   onClick={() => setSheetOpen(false)}
                 >
                   Batal
                 </Button>
-                <Button type="submit" variant="filled" form="lead-sheet-form" disabled={savingEdit}>
+                <Button type="submit" variant="filled" shape="roundedRect" form="lead-sheet-form" disabled={savingEdit}>
                   {savingEdit ? "Menyimpan..." : "Simpan Prospek"}
                 </Button>
               </div>
@@ -672,37 +675,35 @@ export function LeadsClient({
                 />
               </div>
               <div>
-                <Label htmlFor="newLeadStage">Tahap Awal</Label>
-                <select
-                  id="newLeadStage"
+                <Label>Tahap Awal</Label>
+                <PopUpSelect
+                  ariaLabel="Tahap Awal"
                   value={newStage}
-                  onChange={(e) => setNewStage(e.target.value as LeadStage)}
-                  className="flex h-10 w-full rounded-xl border border-black/[0.1] bg-white px-3 text-[14px] text-[#1D1D1F] focus:border-[#0F4C3A] focus:outline-none"
-                >
-                  {STAGES.map((stage) => (
-                    <option key={stage} value={stage}>
-                      {LEAD_STAGE_META[stage].label}
-                    </option>
-                  ))}
-                </select>
+                  onValueChange={(v) => setNewStage(v as LeadStage)}
+                  shape="roundedRect"
+                  variant="field"
+                  options={STAGES.map((stage) => ({
+                    value: stage,
+                    label: LEAD_STAGE_META[stage].label,
+                  }))}
+                />
               </div>
             </div>
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <Label htmlFor="newLeadPic">PIC Prospek</Label>
-                <select
-                  id="newLeadPic"
+                <Label>PIC Prospek</Label>
+                <PopUpSelect
+                  ariaLabel="PIC Prospek"
                   value={newPicId}
-                  onChange={(e) => setNewPicId(e.target.value)}
-                  className="flex h-10 w-full rounded-xl border border-black/[0.1] bg-white px-3 text-[14px] text-[#1D1D1F] focus:border-[#0F4C3A] focus:outline-none"
-                >
-                  {members.map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {m.name} ({m.division})
-                    </option>
-                  ))}
-                </select>
+                  onValueChange={setNewPicId}
+                  shape="roundedRect"
+                  variant="field"
+                  options={members.map((m) => ({
+                    value: m.id,
+                    label: `${m.name} (${m.division})`,
+                  }))}
+                />
               </div>
               <div>
                 <Label htmlFor="newLeadFollowUp">Jadwal Follow-Up</Label>
@@ -737,10 +738,10 @@ export function LeadsClient({
             </div>
 
             <div className="flex justify-end gap-2 pt-2">
-              <Button type="button" variant="plain" onClick={() => setCreateOpen(false)}>
+              <Button type="button" variant="plain" shape="roundedRect" onClick={() => setCreateOpen(false)}>
                 Batal
               </Button>
-              <Button type="submit" variant="filled" disabled={creating}>
+              <Button type="submit" variant="filled" shape="roundedRect" disabled={creating}>
                 {creating ? "Menyimpan..." : "Simpan Prospek"}
               </Button>
             </div>

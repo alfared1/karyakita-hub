@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { Role } from "@prisma/client";
 import { Badge } from "@/components/ui/badge";
+import { PopUpSelect } from "@/components/ui/popup-select";
 import { UserAvatar } from "@/components/shared/user-avatar";
 import { DIVISIONS, ROLE_META } from "@/lib/constants";
 import { BUSINESS_LINES, getCoFounderProfile } from "@/lib/team-profiles";
@@ -162,12 +163,13 @@ export function TeamClient({ initialUsers, currentUserRole }: TeamClientProps) {
                     {profile.businessLines.map((line) => (
                       <Badge
                         key={line}
-                        className="bg-[#EEF5F2] text-[#0F4C3A] border-[#0F4C3A]/15 text-[11.5px]"
+                        shape="square"
+                        className="bg-[#0F4C3A]/[0.1] text-[#0F4C3A] text-[11.5px]"
                       >
                         {line}
                       </Badge>
                     ))}
-                    <Badge className="bg-[#F5F5F7] text-[#6E6E73] border-black/[0.06] text-[11.5px]">
+                    <Badge shape="square" className="bg-[#767680]/[0.1] text-[#3A3A3C] text-[11.5px]">
                       Divisi {member.division}
                     </Badge>
                   </div>
@@ -175,7 +177,7 @@ export function TeamClient({ initialUsers, currentUserRole }: TeamClientProps) {
 
                 {/* Spesialisasi, Minat & Passion */}
                 {profile && (
-                  <div className="rounded-2xl border border-black/[0.05] bg-[#F5F5F7]/80 p-3.5 space-y-1.5">
+                  <div className="rounded-2xl bg-[#F5F5F7]/85 p-3.5 space-y-1.5">
                     <div className="flex items-center gap-1.5 text-[11.5px] font-semibold uppercase tracking-wider text-[#0F4C3A]">
                       <Sparkles className="h-3.5 w-3.5" strokeWidth={1.75} />
                       <span>Spesialisasi, Minat &amp; Passion</span>
@@ -194,7 +196,7 @@ export function TeamClient({ initialUsers, currentUserRole }: TeamClientProps) {
 
                 {/* Deskripsi Tugas Strategis & Wewenang Operasional */}
                 {profile && (
-                  <div className="rounded-2xl border border-black/[0.06] bg-[#FAFAFB] p-4 space-y-2.5">
+                  <div className="rounded-2xl bg-[#F5F5F7]/55 p-4 space-y-2.5">
                     <p className="text-[11.5px] font-semibold uppercase tracking-wider text-[#6E6E73]">
                       Tugas Strategis &amp; Wewenang Operasional
                     </p>
@@ -210,7 +212,7 @@ export function TeamClient({ initialUsers, currentUserRole }: TeamClientProps) {
                 )}
 
                 {/* Rasio Tugas Selesai + Progress Bar Tipis */}
-                <div className="rounded-2xl border border-black/[0.05] bg-white p-3.5 space-y-2">
+                <div className="rounded-2xl bg-[#F5F5F7]/75 p-3.5 space-y-2">
                   <div className="flex items-center justify-between text-[12.5px]">
                     <span className="font-medium text-[#6E6E73]">Rasio Tugas Selesai</span>
                     <span className="font-semibold text-[#1D1D1F] tabular-nums">
@@ -240,37 +242,35 @@ export function TeamClient({ initialUsers, currentUserRole }: TeamClientProps) {
               <div className="mt-4 space-y-3 border-t border-black/[0.06] pt-3.5">
                 {isSuperAdmin && (
                   <div className="grid grid-cols-2 gap-2">
-                    <select
-                      aria-label={`Peran ${member.name}`}
+                    <PopUpSelect
+                      ariaLabel={`Peran ${member.name}`}
                       disabled={savingId === member.id}
                       value={member.role}
-                      onChange={(e) =>
-                        updateMember(member.id, { role: e.target.value as Role })
+                      onValueChange={(val) =>
+                        updateMember(member.id, { role: val as Role })
                       }
-                      className="h-9 rounded-xl border border-black/[0.09] bg-white px-2.5 text-[12.5px] font-medium text-[#1D1D1F] focus:border-[#0F4C3A] focus:outline-none"
-                    >
-                      {Object.entries(ROLE_META).map(([value, meta]) => (
-                        <option key={value} value={value}>
-                          {meta.label}
-                        </option>
-                      ))}
-                    </select>
+                      shape="roundedRect"
+                      variant="field"
+                      options={Object.entries(ROLE_META).map(([value, meta]) => ({
+                        value,
+                        label: meta.label,
+                      }))}
+                    />
 
-                    <select
-                      aria-label={`Divisi ${member.name}`}
+                    <PopUpSelect
+                      ariaLabel={`Divisi ${member.name}`}
                       disabled={savingId === member.id}
                       value={member.division}
-                      onChange={(e) =>
-                        updateMember(member.id, { division: e.target.value })
+                      onValueChange={(val) =>
+                        updateMember(member.id, { division: val })
                       }
-                      className="h-9 rounded-xl border border-black/[0.09] bg-white px-2.5 text-[12.5px] font-medium text-[#1D1D1F] focus:border-[#0F4C3A] focus:outline-none"
-                    >
-                      {DIVISIONS.map((div) => (
-                        <option key={div} value={div}>
-                          {div}
-                        </option>
-                      ))}
-                    </select>
+                      shape="roundedRect"
+                      variant="field"
+                      options={DIVISIONS.map((div) => ({
+                        value: div,
+                        label: div,
+                      }))}
+                    />
                   </div>
                 )}
 

@@ -180,13 +180,13 @@ export default async function HomePage() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5">
-              <Button asChild variant="filled">
+              <Button asChild variant="filled" shape="capsule">
                 <Link href="/tugas">
                   Buka Papan Tugas
                   <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
                 </Link>
               </Button>
-              <Button asChild variant="glass">
+              <Button asChild variant="liquidGlass" shape="capsule">
                 <Link href="/monev">Media &amp; Monev</Link>
               </Button>
             </div>
@@ -438,9 +438,9 @@ export default async function HomePage() {
             {BUSINESS_LINES.map((line) => (
               <div
                 key={line.code}
-                className="rounded-2xl border border-black/[0.06] bg-[#FAFAFB] p-3.5"
+                className="rounded-2xl bg-[#F5F5F7]/80 p-4"
               >
-                <Badge className="bg-[#EEF5F2] text-[#0F4C3A] border-[#0F4C3A]/15 text-[11px]">
+                <Badge shape="square" className="bg-[#0F4C3A]/[0.11] text-[#0F4C3A] text-[11px]">
                   {line.code}
                 </Badge>
                 <p className="mt-2 font-heading text-[14px] font-semibold text-[#1D1D1F]">

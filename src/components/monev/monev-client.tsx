@@ -25,6 +25,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PopUpSelect } from "@/components/ui/popup-select";
 import { Textarea } from "@/components/ui/textarea";
 import { ExamModeSwitch } from "@/components/shared/exam-mode-switch";
 import { UserAvatar } from "@/components/shared/user-avatar";
@@ -349,18 +350,14 @@ export function MonevClient({
         <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-2.5">
-              <select
-                aria-label="Pilih Periode Sprint"
+              <PopUpSelect
+                ariaLabel="Pilih Periode Sprint"
                 value={selectedSprint.id}
-                onChange={(e) => handleSelectSprint(e.target.value)}
-                className="h-9 rounded-full border border-black/[0.1] bg-white px-4 text-[13.5px] font-semibold text-[#1D1D1F] focus:border-[#0F4C3A] focus:outline-none"
-              >
-                {sprints.map((sp) => (
-                  <option key={sp.id} value={sp.id}>
-                    {sp.title}
-                  </option>
-                ))}
-              </select>
+                onValueChange={handleSelectSprint}
+                shape="capsule"
+                variant="tinted"
+                options={sprints.map((sp) => ({ value: sp.id, label: sp.title }))}
+              />
 
               <span className="text-[13px] text-[#6E6E73] tabular-nums">
                 {formatTanggalSingkat(selectedSprint.startDate)} –{" "}
@@ -384,7 +381,7 @@ export function MonevClient({
               onToggle={handleToggleExamMode}
             />
 
-            <Button type="button" variant="filled" onClick={handleCopySummary}>
+            <Button type="button" variant="filled" shape="capsule" onClick={handleCopySummary}>
               {copiedSummary ? (
                 <>
                   <Check className="h-4 w-4" strokeWidth={1.75} />
@@ -399,7 +396,7 @@ export function MonevClient({
             </Button>
 
             {canManageSprint && (
-              <Button type="button" variant="glass" onClick={() => setSprintModalOpen(true)}>
+              <Button type="button" variant="liquidGlass" shape="capsule" onClick={() => setSprintModalOpen(true)}>
                 <Plus className="h-4 w-4" strokeWidth={1.75} />
                 Sprint Baru
               </Button>
@@ -469,6 +466,7 @@ export function MonevClient({
               <Button
                 type="button"
                 variant="tinted"
+                shape="capsule"
                 size="sm"
                 disabled={savingNotes}
                 onClick={handleSaveNotes}
@@ -651,19 +649,15 @@ export function MonevClient({
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <Label htmlFor="mediaChannel">Kanal Media</Label>
-                <select
-                  id="mediaChannel"
+                <Label>Kanal Media</Label>
+                <PopUpSelect
+                  ariaLabel="Kanal Media"
                   value={mediaChannel}
-                  onChange={(e) => setMediaChannel(e.target.value)}
-                  className="flex h-10 w-full rounded-xl border border-black/[0.1] bg-white px-3 text-[14px] text-[#1D1D1F] focus:border-[#0F4C3A] focus:outline-none"
-                >
-                  {MEDIA_CHANNELS.map((ch) => (
-                    <option key={ch} value={ch}>
-                      {ch}
-                    </option>
-                  ))}
-                </select>
+                  onValueChange={setMediaChannel}
+                  shape="roundedRect"
+                  variant="field"
+                  options={MEDIA_CHANNELS.map((ch) => ({ value: ch, label: ch }))}
+                />
               </div>
               <div>
                 <Label htmlFor="mediaViews">Jumlah Tayangan (Views)</Label>
@@ -722,10 +716,10 @@ export function MonevClient({
             </div>
 
             <div className="flex justify-end gap-2 pt-2">
-              <Button type="button" variant="plain" onClick={() => setMediaModalOpen(false)}>
+              <Button type="button" variant="plain" shape="roundedRect" onClick={() => setMediaModalOpen(false)}>
                 Batal
               </Button>
-              <Button type="submit" variant="filled" disabled={savingMedia}>
+              <Button type="submit" variant="filled" shape="roundedRect" disabled={savingMedia}>
                 {savingMedia ? "Menyimpan..." : "Simpan Publikasi"}
               </Button>
             </div>
@@ -785,10 +779,10 @@ export function MonevClient({
             </div>
 
             <div className="flex justify-end gap-2 pt-2">
-              <Button type="button" variant="plain" onClick={() => setSprintModalOpen(false)}>
+              <Button type="button" variant="plain" shape="roundedRect" onClick={() => setSprintModalOpen(false)}>
                 Batal
               </Button>
-              <Button type="submit" variant="filled" disabled={savingSprint}>
+              <Button type="submit" variant="filled" shape="roundedRect" disabled={savingSprint}>
                 {savingSprint ? "Membuat..." : "Buat Sprint"}
               </Button>
             </div>
