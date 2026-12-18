@@ -1,0 +1,389 @@
+import React from "react";
+import Link from "next/link";
+import {
+  ArrowRight,
+  BriefcaseBusiness,
+  CheckCircle2,
+  Clock,
+  GraduationCap,
+  Users,
+  Wallet,
+} from "lucide-react";
+import { FinanceStatus, FinanceType, LeadStage, TaskStatus } from "@prisma/client";
+import { AppShell } from "@/components/shared/app-shell";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { UserAvatar } from "@/components/shared/user-avatar";
+import {
+  GRADUATION_CASH_TARGET_IDR,
+  ROLE_META,
+  TASK_STATUS_META,
+} from "@/lib/constants";
+import { prisma } from "@/lib/prisma";
+import { requirePageContext } from "@/lib/server-shell";
+import { formatRupiah, formatTanggalSingkat } from "@/lib/utils";
+
+export const dynamic = "force-dynamic";
+
+export default async function BerandaPage() {
+  const { user, activeSprint, sprints, teamMembers } = await requirePageContext();
+
+  const [sprintTasks, myTasks, leads, financeRecords, coFounders] = await Promise.all([
+    activeSprint
+      ? prisma.task.findMany({
+          where: { sprintId: activeSprint.id },
+          select: { id: true, status: true },
+        })
+      : Promise.resolve([]),
+    prisma.task.findMany({
+      where: {
+        assigneeId: user.id,
+        status: { not: TaskStatus.DONE },
+      },
+      take: 6,
+      orderBy: { dueDate: "asc" },
+      include: {
+        sprint: { select: { title: true } },
+      },
+    }),
+    prisma.clientLead.findMany({
+      select: { id: true, stage: true },
+    }),
+    prisma.financeRecord.findMany({
+      select: { type: true, amount: true, status: true },
+    }),
+    prisma.user.findMany({
+      where: { isActive: true },
+      orderBy: { createdAt: "asc" },
+      select: {
+        id: true,
+        name: true,
+        fullName: true,
+        email: true,
+        division: true,
+        avatarColor: true,
+        tasks: {
+          select: { status: true },
+        },
+      },
+    }),
+  ]);
+
+  const totalTasks = sprintTasks.length;
+  const doneTasks = sprintTasks.filter((t) => t.status === TaskStatus.DONE).length;
+  const reviewTasks = sprintTasks.filter((t) => t.status === TaskStatus.IN_REVIEW).length;
+  const taskProgressPct = totalTasks > 0 ? Math.round((doneTasks / totalTasks) * 100) : 0;
+
+  const activeLeads = leads.filter(
+    (l) => l.stage !== LeadStage.DEAL && l.stage !== LeadStage.BATAL
+  ).length;
+  const dealLeads = leads.filter((l) => l.stage === LeadStage.DEAL).length;
+
+  let incomeTotal = 0;
+  let expenseTotal = 0;
+  let zakatRecordedTotal = 0;
+  let pendingFinanceCount = 0;
+
+  for (const item of financeRecords) {
+    if (item.status === FinanceStatus.PENDING) {
+      pendingFinanceCount += 1;
+      continue;
+    }
+    if (item.status !== FinanceStatus.APPROVED) continue;
+    if (item.type === FinanceType.INCOME) incomeTotal += item.amount;
+    if (item.type === FinanceType.EXPENSE) expenseTotal += item.amount;
+    if (item.type === FinanceType.ZAKAT_INFAQ) zakatRecordedTotal += item.amount;
+  }
+
+  const netCash = incomeTotal - expenseTotal - zakatRecordedTotal;
+  const zakatAllowance = Math.max(0, Math.round(netCash * 0.025));
+  const cashProgressPct = Math.min(
+    100,
+    Math.max(0, Math.round((netCash / GRADUATION_CASH_TARGET_IDR) * 100))
+  );
+
+  const attentionItems: string[] = [];
+  if (myTasks.length > 0) attentionItems.push(`${myTasks.length} tugas Anda masih berjalan`);
+  if (reviewTasks > 0) attentionItems.push(`${reviewTasks} tugas menunggu pengecekan`);
+  if (pendingFinanceCount > 0)
+    attentionItems.push(`${pendingFinanceCount} catatan kas perlu verifikasi`);
+
+  return (
+    <AppShell
+      user={user}
+      activeSprint={activeSprint}
+      sprints={sprints}
+      teamMembers={teamMembers}
+    >
+      <div className="space-y-6">
+        {/* Banner Sambutan (.aurora-card) */}
+        <section className="aurora-card p-6 sm:p-7">
+          <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
+            <div className="max-w-2xl space-y-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge className="bg-[#EEF5F2] text-[#0F4C3A] border-[#0F4C3A]/15">
+                  {user.division} · {ROLE_META[user.role]?.label}
+                </Badge>
+                {activeSprint && (
+                  <Badge className="bg-white/90 text-[#1D1D1F] border-black/[0.08]">
+                    {activeSprint.title}
+                  </Badge>
+                )}
+                {activeSprint?.isAcademicFreeze && (
+                  <Badge className="bg-[#FEF3C7] text-[#B45309] border-[#F59E0B]/35">
+                    <GraduationCap className="h-3.5 w-3.5" strokeWidth={1.75} />
+                    Mode Ujian Aktif
+                  </Badge>
+                )}
+              </div>
+
+              <h2 className="font-heading text-[24px] sm:text-[28px] font-bold tracking-[-0.025em] text-[#1D1D1F]">
+                Assalamu&apos;alaikum, {user.name}
+              </h2>
+              <p className="text-[14px] leading-relaxed text-[#6E6E73]">
+                {attentionItems.length > 0
+                  ? `Ringkasan perhatian hari ini: ${attentionItems.join(" · ")}.`
+                  : "Seluruh pekerjaan pekanan dan pencatatan kas dalam kondisi rapi dan terkendali."}
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5">
+              <Button asChild>
+                <Link href="/tugas">
+                  Buka Papan Tugas
+                  <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
+                </Link>
+              </Button>
+              <Button asChild variant="outline">
+                <Link href="/monev">Media &amp; Monev</Link>
+              </Button>
+            </div>
+          </div>
+        </section>
+
+        {/* Bento Grid 3 Kartu KPI */}
+        <section className="grid grid-cols-1 gap-4 md:grid-cols-3">
+          <Link
+            href="/tugas"
+            className="apple-card group p-5 transition-all hover:border-black/[0.12] active:scale-[0.99]"
+          >
+            <div className="flex items-center justify-between">
+              <span className="text-[13px] font-medium text-[#6E6E73]">
+                Progres Tugas Tim
+              </span>
+              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#EEF5F2] text-[#0F4C3A]">
+                <CheckCircle2 className="h-4 w-4" strokeWidth={1.75} />
+              </span>
+            </div>
+            <div className="mt-3 flex items-baseline gap-2">
+              <p className="font-heading text-[30px] font-bold tracking-[-0.02em] text-[#1D1D1F] tabular-nums">
+                {taskProgressPct}%
+              </p>
+              <span className="text-[13px] text-[#6E6E73] tabular-nums">
+                ({doneTasks}/{totalTasks} selesai)
+              </span>
+            </div>
+            <div className="mt-3 space-y-1.5">
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#F0F0F3]">
+                <div
+                  className="h-full rounded-full bg-[#0F4C3A] transition-all"
+                  style={{ width: `${taskProgressPct}%` }}
+                />
+              </div>
+              <p className="text-[12.5px] text-[#6E6E73] tabular-nums">
+                {reviewTasks} tugas menunggu pengecekan bukti Drive
+              </p>
+            </div>
+          </Link>
+
+          <Link
+            href="/klien"
+            className="apple-card group p-5 transition-all hover:border-black/[0.12] active:scale-[0.99]"
+          >
+            <div className="flex items-center justify-between">
+              <span className="text-[13px] font-medium text-[#6E6E73]">
+                Prospek Klien Aktif
+              </span>
+              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-sky-50 text-sky-700">
+                <BriefcaseBusiness className="h-4 w-4" strokeWidth={1.75} />
+              </span>
+            </div>
+            <div className="mt-3 flex items-baseline gap-2">
+              <p className="font-heading text-[30px] font-bold tracking-[-0.02em] text-[#1D1D1F] tabular-nums">
+                {activeLeads}
+              </p>
+              <span className="text-[13px] text-[#6E6E73]">prospek berjalan</span>
+            </div>
+            <p className="mt-4 text-[12.5px] text-[#6E6E73] tabular-nums">
+              <span className="font-semibold text-[#0F4C3A]">{dealLeads} Deal</span> tercapai dari total {leads.length} prospek UMKM
+            </p>
+          </Link>
+
+          <Link
+            href="/keuangan"
+            className="apple-card group p-5 transition-all hover:border-black/[0.12] active:scale-[0.99]"
+          >
+            <div className="flex items-center justify-between">
+              <span className="text-[13px] font-medium text-[#6E6E73]">
+                Saldo Kas Disetujui
+              </span>
+              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#FEF3C7] text-[#B45309]">
+                <Wallet className="h-4 w-4" strokeWidth={1.75} />
+              </span>
+            </div>
+            <p className="mt-3 font-heading text-[26px] font-bold tracking-[-0.02em] text-[#1D1D1F] tabular-nums">
+              {formatRupiah(netCash)}
+            </p>
+            <div className="mt-3 space-y-1.5">
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#F0F0F3]">
+                <div
+                  className="h-full rounded-full bg-[#0F4C3A] transition-all"
+                  style={{ width: `${cashProgressPct}%` }}
+                />
+              </div>
+              <p className="text-[12.5px] text-[#6E6E73] tabular-nums">
+                Sisihan Zakat/Infaq 2,5%:{" "}
+                <span className="font-semibold text-[#B45309]">
+                  {formatRupiah(zakatAllowance)}
+                </span>
+              </p>
+            </div>
+          </Link>
+        </section>
+
+        {/* Grid 2 Kolom (7:5) */}
+        <section className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          {/* Kiri (7): Tugas Saya Pekan Ini */}
+          <div className="apple-card p-6 lg:col-span-7">
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <div>
+                <h3 className="font-heading text-[17px] font-semibold text-[#1D1D1F]">
+                  Tugas Saya Pekan Ini
+                </h3>
+                <p className="text-[13px] text-[#6E6E73]">
+                  Klik tugas untuk langsung melampirkan bukti Google Drive
+                </p>
+              </div>
+              <Link
+                href="/tugas?mine=1"
+                className="text-[13px] font-medium text-[#0F4C3A] hover:underline"
+              >
+                Lihat semua
+              </Link>
+            </div>
+
+            {myTasks.length === 0 ? (
+              <div className="rounded-2xl bg-[#F5F5F7] px-5 py-8 text-center">
+                <CheckCircle2 className="mx-auto h-7 w-7 text-[#0F4C3A]" strokeWidth={1.75} />
+                <p className="mt-2 font-medium text-[#1D1D1F]">
+                  Semua tugas Anda pekan ini sudah selesai!
+                </p>
+                <p className="mt-1 text-[13px] text-[#6E6E73]">
+                  Gunakan tombol Tambah Tugas di atas bila ada rencana kerja baru.
+                </p>
+              </div>
+            ) : (
+              <div className="divide-y divide-black/[0.06]">
+                {myTasks.map((task) => {
+                  const statusMeta = TASK_STATUS_META[task.status];
+                  return (
+                    <Link
+                      key={task.id}
+                      href={`/tugas?taskId=${task.id}`}
+                      className="flex items-center justify-between gap-4 rounded-xl px-2 py-3.5 -mx-2 transition-colors hover:bg-[#FAFAFB]"
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate text-[14px] font-medium text-[#1D1D1F]">
+                          {task.title}
+                        </p>
+                        <div className="mt-1 flex flex-wrap items-center gap-2 text-[12px] text-[#6E6E73]">
+                          <span className="inline-flex items-center gap-1">
+                            <Clock className="h-3.5 w-3.5" strokeWidth={1.75} />
+                            Tenggat {formatTanggalSingkat(task.dueDate)}
+                          </span>
+                          <span>·</span>
+                          <span
+                            className={
+                              task.driveLink ? "text-[#0F4C3A] font-medium" : "text-[#6E6E73]"
+                            }
+                          >
+                            {task.driveLink ? "Drive ✓" : "Belum ada bukti"}
+                          </span>
+                        </div>
+                      </div>
+                      <Badge className={statusMeta.badgeClass}>{statusMeta.label}</Badge>
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* Kanan (5): Transparansi 7 Co-Founder */}
+          <div className="apple-card p-6 lg:col-span-5">
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <div>
+                <h3 className="font-heading text-[17px] font-semibold text-[#1D1D1F]">
+                  Transparansi 7 Co-Founder
+                </h3>
+                <p className="text-[13px] text-[#6E6E73]">
+                  Klik nama rekan untuk memfilter Papan Tugas
+                </p>
+              </div>
+              <Link
+                href="/tim"
+                className="inline-flex items-center gap-1 text-[13px] font-medium text-[#0F4C3A] hover:underline"
+              >
+                <Users className="h-3.5 w-3.5" strokeWidth={1.75} />
+                Proker
+              </Link>
+            </div>
+
+            <div className="divide-y divide-black/[0.06]">
+              {coFounders.map((member) => {
+                const total = member.tasks.length;
+                const done = member.tasks.filter((t) => t.status === TaskStatus.DONE).length;
+                const active = total - done;
+                return (
+                  <Link
+                    key={member.id}
+                    href={`/tugas?assigneeId=${member.id}`}
+                    className="flex items-center justify-between gap-3 rounded-xl px-2 py-2.5 -mx-2 transition-colors hover:bg-[#FAFAFB]"
+                  >
+                    <div className="flex min-w-0 items-center gap-3">
+                      <UserAvatar
+                        name={member.name}
+                        avatarColor={member.avatarColor}
+                        size="sm"
+                      />
+                      <div className="min-w-0">
+                        <p className="truncate text-[14px] font-medium text-[#1D1D1F]">
+                          {member.name}
+                        </p>
+                        <p className="truncate text-[12px] text-[#6E6E73]">
+                          Divisi {member.division}
+                          {!member.email ? " · Belum klaim" : ""}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 shrink-0 text-[12px] tabular-nums">
+                      <span className="rounded-full bg-[#EEF5F2] px-2.5 py-0.5 font-medium text-[#0F4C3A]">
+                        {done}/{total} selesai
+                      </span>
+                      {active > 0 && (
+                        <span className="text-[#6E6E73] hidden sm:inline">
+                          {active} aktif
+                        </span>
+                      )}
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+      </div>
+    </AppShell>
+  );
+}

@@ -1,7 +1,0 @@
-<svg width="210" height="50" viewBox="0 0 210 50" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="KaryaKita Logo Dark">
-  <rect x="0" y="0" width="50" height="50" rx="5" fill="#FFFFFF"/>
-  <path d="M9.5 9.5 H17 V19 L9.5 27 Z" fill="#0F4C3A"/>
-  <path d="M30.25 9.5 H40.5 L12.25 40.5 H9.5 V32.5 Z" fill="#0F4C3A"/>
-  <path d="M28.75 27.5 L23.75 33.25 L30.25 40.5 H40.5 Z" fill="#0F4C3A"/>
-  <text x="64" y="33" font-family="'Plus Jakarta Sans', Inter, sans-serif" font-weight="700" font-size="25" fill="#FFFFFF" letter-spacing="-0.025em">KaryaKita</text>
-</svg>

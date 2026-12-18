@@ -1,0 +1,6 @@
+_legacy_v1
+.env
+.env.*
+!.env.example
+node_modules
+.next

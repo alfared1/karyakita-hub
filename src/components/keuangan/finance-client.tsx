@@ -1,0 +1,515 @@
+"use client";
+
+import React, { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import {
+  ArrowDownUp,
+  Check,
+  ExternalLink,
+  HeartHandshake,
+  Plus,
+  Wallet,
+  X,
+} from "lucide-react";
+import { FinanceStatus, FinanceType, Role } from "@prisma/client";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { UserAvatar } from "@/components/shared/user-avatar";
+import {
+  FINANCE_STATUS_META,
+  FINANCE_TYPE_META,
+  GRADUATION_CASH_TARGET_IDR,
+} from "@/lib/constants";
+import { cn, formatRupiah, formatTanggalSingkat } from "@/lib/utils";
+import { createFinanceSchema } from "@/lib/validators";
+
+export interface FinanceItem {
+  id: string;
+  type: FinanceType;
+  amount: number;
+  description: string;
+  proofUrl: string;
+  createdById: string;
+  approvedById: string | null;
+  status: FinanceStatus;
+  createdAt: string;
+  createdBy: {
+    id: string;
+    name: string;
+    fullName: string;
+    division: string;
+    avatarColor: string;
+  };
+  approvedBy: {
+    id: string;
+    name: string;
+    fullName: string;
+  } | null;
+}
+
+interface FinanceClientProps {
+  initialRecords: FinanceItem[];
+  currentUser: {
+    id: string;
+    role: Role;
+  };
+}
+
+type FilterKey = "ALL" | "PENDING" | FinanceType;
+
+export function FinanceClient({ initialRecords, currentUser }: FinanceClientProps) {
+  const router = useRouter();
+  const [records, setRecords] = useState<FinanceItem[]>(initialRecords);
+  const [filter, setFilter] = useState<FilterKey>("ALL");
+  const [processingId, setProcessingId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+
+  // Modal create
+  const [createOpen, setCreateOpen] = useState(false);
+  const [newType, setNewType] = useState<FinanceType>(FinanceType.INCOME);
+  const [newAmount, setNewAmount] = useState("");
+  const [newDescription, setNewDescription] = useState("");
+  const [newProofUrl, setNewProofUrl] = useState("");
+  const [createError, setCreateError] = useState<string | null>(null);
+  const [creating, setCreating] = useState(false);
+
+  const canApprove =
+    currentUser.role === Role.SUPER_ADMIN || currentUser.role === Role.FINANCE_ADMIN;
+
+  const summary = useMemo(() => {
+    let income = 0;
+    let expense = 0;
+    let zakat = 0;
+    let pending = 0;
+
+    for (const r of records) {
+      if (r.status === FinanceStatus.PENDING) {
+        pending += 1;
+        continue;
+      }
+      if (r.status !== FinanceStatus.APPROVED) continue;
+      if (r.type === FinanceType.INCOME) income += r.amount;
+      if (r.type === FinanceType.EXPENSE) expense += r.amount;
+      if (r.type === FinanceType.ZAKAT_INFAQ) zakat += r.amount;
+    }
+
+    const net = income - expense - zakat;
+    const zakatAllowance = Math.max(0, Math.round(net * 0.025));
+    const targetPct = Math.min(
+      100,
+      Math.max(0, Math.round((net / GRADUATION_CASH_TARGET_IDR) * 100))
+    );
+
+    return { income, expense, zakat, zakatAllowance, net, pending, targetPct };
+  }, [records]);
+
+  const filteredRecords = useMemo(() => {
+    return records.filter((r) => {
+      if (filter === "ALL") return true;
+      if (filter === "PENDING") return r.status === FinanceStatus.PENDING;
+      return r.type === filter;
+    });
+  }, [records, filter]);
+
+  async function handleReview(id: string, status: "APPROVED" | "REJECTED") {
+    setProcessingId(id);
+    setActionError(null);
+    try {
+      const res = await fetch(`/api/finance/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setActionError(data.error ?? "Gagal memproses persetujuan transaksi.");
+        return;
+      }
+      setRecords((prev) => prev.map((r) => (r.id === id ? data.record : r)));
+      router.refresh();
+    } catch {
+      setActionError("Gangguan koneksi saat memproses verifikasi.");
+    } finally {
+      setProcessingId(null);
+    }
+  }
+
+  async function handleCreateFinance(e: React.FormEvent) {
+    e.preventDefault();
+    const payload = {
+      type: newType,
+      amount: Number(newAmount),
+      description: newDescription,
+      proofUrl: newProofUrl,
+    };
+
+    const parsed = createFinanceSchema.safeParse(payload);
+    if (!parsed.success) {
+      setCreateError(parsed.error.issues[0]?.message ?? "Periksa kembali data transaksi.");
+      return;
+    }
+
+    setCreating(true);
+    setCreateError(null);
+
+    try {
+      const res = await fetch("/api/finance", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setCreateError(data.error ?? "Gagal mencatat transaksi.");
+        return;
+      }
+
+      setRecords((prev) => [data.record, ...prev]);
+      setCreateOpen(false);
+      setNewAmount("");
+      setNewDescription("");
+      setNewProofUrl("");
+      router.refresh();
+    } catch {
+      setCreateError("Gagal menghubungi server saat menyimpan transaksi.");
+    } finally {
+      setCreating(false);
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* 3 Kartu KPI Keuangan */}
+      <section className="grid grid-cols-1 gap-4 md:grid-cols-3">
+        <div className="apple-card p-5">
+          <div className="flex items-center justify-between">
+            <span className="text-[13px] font-medium text-[#6E6E73]">
+              Saldo Kas Disetujui
+            </span>
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#EEF5F2] text-[#0F4C3A]">
+              <Wallet className="h-4 w-4" strokeWidth={1.75} />
+            </span>
+          </div>
+          <p className="mt-3 font-heading text-[26px] font-bold text-[#1D1D1F] tabular-nums">
+            {formatRupiah(summary.net)}
+          </p>
+          <div className="mt-3 space-y-1.5">
+            <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#F0F0F3]">
+              <div
+                className="h-full rounded-full bg-[#0F4C3A] transition-all"
+                style={{ width: `${summary.targetPct}%` }}
+              />
+            </div>
+            <p className="text-[12px] text-[#6E6E73] tabular-nums">
+              {summary.targetPct}% dari target kemandirian Rp3.500.000
+            </p>
+          </div>
+        </div>
+
+        <div className="apple-card p-5">
+          <div className="flex items-center justify-between">
+            <span className="text-[13px] font-medium text-[#6E6E73]">
+              Arus Kas (Masuk &amp; Keluar)
+            </span>
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-sky-50 text-sky-700">
+              <ArrowDownUp className="h-4 w-4" strokeWidth={1.75} />
+            </span>
+          </div>
+          <p className="mt-3 font-heading text-[24px] font-bold text-[#0F4C3A] tabular-nums">
+            + {formatRupiah(summary.income)}
+          </p>
+          <p className="mt-3 text-[13px] text-[#6E6E73] tabular-nums">
+            Pengeluaran disetujui:{" "}
+            <span className="font-semibold text-[#1D1D1F]">
+              - {formatRupiah(summary.expense)}
+            </span>
+          </p>
+        </div>
+
+        <div className="apple-card p-5">
+          <div className="flex items-center justify-between">
+            <span className="text-[13px] font-medium text-[#6E6E73]">
+              Sisihan Zakat &amp; Infaq (2,5%)
+            </span>
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#FEF3C7] text-[#B45309]">
+              <HeartHandshake className="h-4 w-4" strokeWidth={1.75} />
+            </span>
+          </div>
+          <p className="mt-3 font-heading text-[24px] font-bold text-[#B45309] tabular-nums">
+            {formatRupiah(summary.zakatAllowance)}
+          </p>
+          <p className="mt-3 text-[12.5px] text-[#6E6E73] tabular-nums">
+            Sudah disalurkan: {formatRupiah(summary.zakat)} · {summary.pending} menunggu cek
+          </p>
+        </div>
+      </section>
+
+      {actionError && (
+        <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-[13.5px] text-rose-700">
+          {actionError}
+        </div>
+      )}
+
+      {/* Filter & Tombol Catat Transaksi */}
+      <div className="apple-card flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+        <div className="flex flex-wrap gap-2">
+          {(
+            [
+              { key: "ALL", label: "Semua" },
+              { key: "PENDING", label: `Menunggu Cek (${summary.pending})` },
+              { key: FinanceType.INCOME, label: "Pemasukan" },
+              { key: FinanceType.EXPENSE, label: "Pengeluaran" },
+              { key: FinanceType.ZAKAT_INFAQ, label: "Zakat & Infaq" },
+            ] as const
+          ).map((tab) => (
+            <button
+              key={tab.key}
+              type="button"
+              onClick={() => setFilter(tab.key)}
+              className={cn(
+                "rounded-full border px-3.5 py-1.5 text-[12.5px] font-medium transition-all active:scale-[0.975]",
+                filter === tab.key
+                  ? "border-[#0F4C3A] bg-[#0F4C3A] text-white"
+                  : "border-black/[0.08] bg-white text-[#6E6E73] hover:text-[#1D1D1F]"
+              )}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
+        <Button type="button" onClick={() => setCreateOpen(true)}>
+          <Plus className="h-4 w-4" strokeWidth={1.75} />
+          Catat Transaksi
+        </Button>
+      </div>
+
+      {/* Tabel Bersih Tanpa Garis Vertikal (Tinggi Baris Lega 56px+) */}
+      <div className="apple-card overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full border-collapse text-left">
+            <thead>
+              <tr className="border-b border-black/[0.06] bg-[#FAFAFB] text-[12px] font-semibold uppercase tracking-wider text-[#6E6E73]">
+                <th className="px-5 py-3.5">Keterangan</th>
+                <th className="px-4 py-3.5">Jenis</th>
+                <th className="px-4 py-3.5">Nominal</th>
+                <th className="px-4 py-3.5">Pencatat &amp; Bukti</th>
+                <th className="px-4 py-3.5">Verifikasi Maker-Checker</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-black/[0.06] text-[14px]">
+              {filteredRecords.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="px-5 py-10 text-center text-[#6E6E73]">
+                    Belum ada catatan keuangan pada kategori ini.
+                  </td>
+                </tr>
+              ) : (
+                filteredRecords.map((item) => {
+                  const typeMeta = FINANCE_TYPE_META[item.type];
+                  const statusMeta = FINANCE_STATUS_META[item.status];
+                  const isSelfRecord = item.createdById === currentUser.id;
+
+                  return (
+                    <tr key={item.id} className="h-14 transition-colors hover:bg-[#FAFAFB]">
+                      <td className="px-5 py-3.5">
+                        <p className="font-medium text-[#1D1D1F]">{item.description}</p>
+                        <p className="mt-0.5 text-[12px] text-[#6E6E73] tabular-nums">
+                          {formatTanggalSingkat(item.createdAt)}
+                        </p>
+                      </td>
+                      <td className="px-4 py-3.5">
+                        <Badge className={typeMeta.badgeClass}>{typeMeta.label}</Badge>
+                      </td>
+                      <td className="px-4 py-3.5 font-heading font-semibold tabular-nums">
+                        <span
+                          className={
+                            item.type === FinanceType.INCOME
+                              ? "text-[#0F4C3A]"
+                              : "text-[#1D1D1F]"
+                          }
+                        >
+                          {typeMeta.sign} {formatRupiah(item.amount)}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3.5">
+                        <div className="flex items-center gap-2.5">
+                          <UserAvatar
+                            name={item.createdBy.name}
+                            avatarColor={item.createdBy.avatarColor}
+                            size="sm"
+                          />
+                          <div>
+                            <p className="text-[13px] font-medium text-[#1D1D1F]">
+                              {item.createdBy.name}
+                            </p>
+                            <a
+                              href={item.proofUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center gap-1 text-[12px] font-medium text-[#0F4C3A] hover:underline"
+                            >
+                              Lihat Bukti
+                              <ExternalLink className="h-3 w-3" strokeWidth={1.75} />
+                            </a>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-4 py-3.5">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Badge className={statusMeta.badgeClass}>{statusMeta.label}</Badge>
+
+                          {item.status === FinanceStatus.PENDING && canApprove && !isSelfRecord && (
+                            <div className="flex items-center gap-1.5">
+                              <Button
+                                type="button"
+                                size="sm"
+                                disabled={processingId === item.id}
+                                onClick={() => handleReview(item.id, FinanceStatus.APPROVED)}
+                                className="h-8 px-2.5 text-[12px]"
+                              >
+                                <Check className="h-3.5 w-3.5" strokeWidth={1.75} />
+                                Setujui
+                              </Button>
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                disabled={processingId === item.id}
+                                onClick={() => handleReview(item.id, FinanceStatus.REJECTED)}
+                                className="h-8 px-2.5 text-[12px] text-rose-600 hover:bg-rose-50 hover:text-rose-700"
+                              >
+                                <X className="h-3.5 w-3.5" strokeWidth={1.75} />
+                                Tolak
+                              </Button>
+                            </div>
+                          )}
+
+                          {item.status === FinanceStatus.PENDING && isSelfRecord && (
+                            <span className="text-[11.5px] text-[#6E6E73]">
+                              Menunggu pemeriksa lain
+                            </span>
+                          )}
+
+                          {item.approvedBy && item.status !== FinanceStatus.PENDING && (
+                            <span className="text-[12px] text-[#6E6E73]">
+                              oleh {item.approvedBy.name}
+                            </span>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Modal Catat Transaksi */}
+      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Catat Transaksi Keuangan</DialogTitle>
+            <DialogDescription>
+              Setiap pengajuan berstatus Menunggu Cek sampai disetujui pemeriksa lain (Maker-Checker).
+            </DialogDescription>
+          </DialogHeader>
+
+          <form onSubmit={handleCreateFinance} className="space-y-4">
+            {createError && (
+              <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-[13px] text-rose-700">
+                {createError}
+              </div>
+            )}
+
+            <div>
+              <Label>Jenis Transaksi</Label>
+              <div className="grid grid-cols-3 gap-2">
+                {(
+                  [
+                    FinanceType.INCOME,
+                    FinanceType.EXPENSE,
+                    FinanceType.ZAKAT_INFAQ,
+                  ] as const
+                ).map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    onClick={() => setNewType(t)}
+                    className={cn(
+                      "rounded-xl border px-3 py-2 text-[13px] font-medium transition-all active:scale-[0.975]",
+                      newType === t
+                        ? "border-[#0F4C3A] bg-[#EEF5F2] text-[#0F4C3A]"
+                        : "border-black/[0.08] bg-white text-[#1D1D1F] hover:bg-[#F5F5F7]"
+                    )}
+                  >
+                    {FINANCE_TYPE_META[t].label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <Label htmlFor="finAmount">Nominal (Rupiah)</Label>
+              <Input
+                id="finAmount"
+                type="number"
+                min={1000}
+                step={500}
+                required
+                value={newAmount}
+                onChange={(e) => setNewAmount(e.target.value)}
+                placeholder="Contoh: 500000"
+                className="tabular-nums"
+              />
+            </div>
+
+            <div>
+              <Label htmlFor="finDesc">Keterangan Transaksi</Label>
+              <Textarea
+                id="finDesc"
+                required
+                value={newDescription}
+                onChange={(e) => setNewDescription(e.target.value)}
+                placeholder="Contoh: DP 50% Pembuatan Website Kafe Sentul"
+              />
+            </div>
+
+            <div>
+              <Label htmlFor="finProof">Link Bukti Transfer / Nota (Google Drive)</Label>
+              <Input
+                id="finProof"
+                type="url"
+                required
+                value={newProofUrl}
+                onChange={(e) => setNewProofUrl(e.target.value)}
+                placeholder="https://drive.google.com/file/d/..."
+              />
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2">
+              <Button type="button" variant="outline" onClick={() => setCreateOpen(false)}>
+                Batal
+              </Button>
+              <Button type="submit" disabled={creating}>
+                {creating ? "Mengirim..." : "Ajukan Catatan"}
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

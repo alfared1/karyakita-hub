@@ -1,0 +1,107 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    background-color: #f5f5f7;
+    color: #1d1d1f;
+    font-family: var(--font-inter), system-ui, -apple-system, sans-serif;
+    font-size: 14px;
+    line-height: 1.55;
+    min-height: 100vh;
+    background-image:
+      radial-gradient(64% 48% at 12% 0%, rgba(15, 76, 58, 0.075) 0%, rgba(15, 76, 58, 0) 70%),
+      radial-gradient(52% 44% at 88% 2%, rgba(245, 158, 11, 0.065) 0%, rgba(245, 158, 11, 0) 68%);
+    background-attachment: fixed;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-jakarta), system-ui, -apple-system, sans-serif;
+    letter-spacing: -0.02em;
+    color: #1d1d1f;
+  }
+}
+
+@keyframes appleShake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-6px);
+  }
+  40% {
+    transform: translateX(6px);
+  }
+  60% {
+    transform: translateX(-4px);
+  }
+  80% {
+    transform: translateX(4px);
+  }
+}
+
+@keyframes pillPop {
+  0% {
+    transform: scale(0.92);
+  }
+  60% {
+    transform: scale(1.06);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@layer components {
+  .apple-card {
+    background-color: #ffffff;
+    border-radius: 18px;
+    border: 1px solid rgba(0, 0, 0, 0.06);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03), 0 8px 24px -12px rgba(0, 0, 0, 0.07);
+  }
+
+  .aurora-card {
+    position: relative;
+    overflow: hidden;
+    background-color: #ffffff;
+    background-image:
+      radial-gradient(48% 80% at 96% 0%, rgba(15, 76, 58, 0.085) 0%, rgba(15, 76, 58, 0) 72%),
+      radial-gradient(42% 72% at 6% 100%, rgba(245, 158, 11, 0.075) 0%, rgba(245, 158, 11, 0) 70%);
+    border-radius: 18px;
+    border: 1px solid rgba(15, 76, 58, 0.1);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03), 0 12px 32px -14px rgba(15, 76, 58, 0.12);
+  }
+
+  .apple-glass {
+    background-color: rgba(245, 245, 247, 0.8);
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+  }
+
+  .slide-over-panel {
+    transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+  }
+
+  .spring-knob {
+    transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .animate-apple-shake {
+    animation: appleShake 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+  }
+
+  .animate-pill-pop {
+    animation: pillPop 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}

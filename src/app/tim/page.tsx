@@ -1,0 +1,60 @@
+import React from "react";
+import { TaskStatus } from "@prisma/client";
+import { AppShell } from "@/components/shared/app-shell";
+import { TeamClient } from "@/components/tim/team-client";
+import { prisma } from "@/lib/prisma";
+import { requirePageContext } from "@/lib/server-shell";
+
+export const dynamic = "force-dynamic";
+
+export default async function TimPage() {
+  const { user, activeSprint, sprints, teamMembers } = await requirePageContext();
+
+  const users = await prisma.user.findMany({
+    orderBy: { createdAt: "asc" },
+    include: {
+      tasks: {
+        select: { status: true },
+      },
+      _count: {
+        select: { assignedLeads: true },
+      },
+    },
+  });
+
+  const rows = users.map((u) => ({
+    id: u.id,
+    name: u.name,
+    fullName: u.fullName,
+    email: u.email,
+    role: u.role,
+    division: u.division,
+    avatarColor: u.avatarColor,
+    isActive: u.isActive,
+    activeTaskCount: u.tasks.filter((t) => t.status !== TaskStatus.DONE).length,
+    doneTaskCount: u.tasks.filter((t) => t.status === TaskStatus.DONE).length,
+    leadCount: u._count.assignedLeads,
+  }));
+
+  return (
+    <AppShell
+      user={user}
+      activeSprint={activeSprint}
+      sprints={sprints}
+      teamMembers={teamMembers}
+    >
+      <div className="space-y-5">
+        <div>
+          <h2 className="font-heading text-[22px] font-bold tracking-[-0.02em] text-[#1D1D1F]">
+            Program Kerja Tim
+          </h2>
+          <p className="mt-1 text-[14px] text-[#6E6E73]">
+            Pantau rasio penyelesaian tugas dan pembagian peran 7 Co-Founder KaryaKita.
+          </p>
+        </div>
+
+        <TeamClient initialUsers={rows} currentUserRole={user.role} />
+      </div>
+    </AppShell>
+  );
+}
