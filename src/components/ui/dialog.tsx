@@ -42,7 +42,7 @@ const DialogContent = React.forwardRef<
       {children}
       {!hideClose && (
         <DialogPrimitive.Close
-          className="absolute right-4 top-4 rounded-lg p-1.5 text-[#6E6E73] transition-colors hover:bg-black/[0.05] hover:text-[#1D1D1F] focus:outline-none focus:ring-2 focus:ring-[#0F4C3A]/25"
+          className="absolute right-4 top-4 inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#F5F5F7] text-[#6E6E73] transition-all hover:bg-black/[0.08] hover:text-[#1D1D1F] focus:outline-none focus:ring-2 focus:ring-[#0F4C3A]/25 active:scale-[0.94]"
           aria-label="Tutup jendela"
         >
           <X className="h-4 w-4" strokeWidth={1.75} />

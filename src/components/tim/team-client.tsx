@@ -92,7 +92,7 @@ export function TeamClient({ initialUsers, currentUserRole }: TeamClientProps) {
       {/* Ringkasan 5 Lini Bisnis KaryaKita */}
       <section className="aurora-card p-5 sm:p-6 space-y-4">
         <div className="flex items-center gap-2 text-[#0F4C3A]">
-          <Layers className="h-4.5 w-4.5" strokeWidth={1.75} />
+          <Layers className="h-[18px] w-[18px]" strokeWidth={1.75} />
           <h3 className="font-heading text-[16px] font-semibold text-[#1D1D1F]">
             Struktur 5 Lini Bisnis KaryaKita AI &amp; Venture Studio
           </h3>

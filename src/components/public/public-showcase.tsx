@@ -175,13 +175,13 @@ export function PublicShowcase({ isAuthenticated = false }: PublicShowcaseProps)
             </p>
 
             <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
-              <Button asChild size="lg" className="rounded-full px-6">
+              <Button asChild size="lg" variant="filled">
                 <Link href={isAuthenticated ? "/" : "/login"}>
                   {isAuthenticated ? "Masuk ke Dashboard" : "Masuk Workspace (Google)"}
                   <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
                 </Link>
               </Button>
-              <Button asChild size="lg" variant="outline" className="rounded-full px-6">
+              <Button asChild size="lg" variant="glass">
                 <a href="#modul">Pelajari Arsitektur Sistem</a>
               </Button>
             </div>
@@ -364,7 +364,7 @@ export function PublicShowcase({ isAuthenticated = false }: PublicShowcaseProps)
                   className="flex items-start gap-3 rounded-2xl bg-[#FAFAFB] border border-black/[0.05] p-3.5"
                 >
                   <CheckCircle2
-                    className="mt-0.5 h-4.5 w-4.5 shrink-0 text-[#0F4C3A]"
+                    className="mt-0.5 h-[18px] w-[18px] shrink-0 text-[#0F4C3A]"
                     strokeWidth={1.75}
                   />
                   <div>
@@ -434,7 +434,7 @@ export function PublicShowcase({ isAuthenticated = false }: PublicShowcaseProps)
 
           <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-5">
             {BUSINESS_LINES.map((line) => (
-              <div key={line.code} className="apple-card p-4.5 space-y-2">
+              <div key={line.code} className="apple-card p-5 space-y-2">
                 <Badge className="bg-[#EEF5F2] text-[#0F4C3A] border-[#0F4C3A]/15 text-[11px]">
                   {line.code}
                 </Badge>
@@ -463,7 +463,7 @@ export function PublicShowcase({ isAuthenticated = false }: PublicShowcaseProps)
                 7 Co-Founder Mahasiswa Sistem Informasi STMIK Tazkia
               </h2>
             </div>
-            <Button asChild variant="outline" size="sm" className="rounded-full">
+            <Button asChild variant="bordered" size="sm">
               <Link href={isAuthenticated ? "/" : "/login"}>
                 {isAuthenticated ? "Masuk ke Dashboard" : "Akses Internal Co-Founder"}
               </Link>
@@ -472,7 +472,7 @@ export function PublicShowcase({ isAuthenticated = false }: PublicShowcaseProps)
 
           <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
             {TEAM_PUBLIC.map((person) => (
-              <div key={person.name} className="apple-card flex items-start gap-3.5 p-4.5">
+              <div key={person.name} className="apple-card flex items-start gap-3.5 p-5">
                 <UserAvatar name={person.name} avatarColor={person.color} size="md" />
                 <div className="min-w-0">
                   <p className="font-heading text-[15px] font-semibold text-[#1D1D1F]">

@@ -45,7 +45,7 @@ export function SlideOverSheet({
               )}
             </div>
             <DialogPrimitive.Close
-              className="rounded-xl p-2 text-[#6E6E73] transition-colors hover:bg-[#F5F5F7] hover:text-[#1D1D1F] active:scale-[0.975]"
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#F5F5F7] text-[#6E6E73] transition-all hover:bg-black/[0.08] hover:text-[#1D1D1F] active:scale-[0.94]"
               aria-label="Tutup panel"
             >
               <X className="h-4 w-4" strokeWidth={1.75} />

@@ -524,10 +524,10 @@ export function TaskBoardClient({
             {(canReview || selectedTask.assigneeId === currentUser.id) ? (
               <Button
                 type="button"
-                variant="ghost"
+                variant="destructive"
+                size="sm"
                 disabled={savingEdit}
                 onClick={handleDeleteTask}
-                className="text-rose-600 hover:bg-rose-50 hover:text-rose-700"
               >
                 <Trash2 className="h-4 w-4" strokeWidth={1.75} />
                 Hapus
@@ -536,7 +536,7 @@ export function TaskBoardClient({
               <div />
             )}
 
-            <Button type="submit" disabled={savingEdit}>
+            <Button type="submit" variant="filled" disabled={savingEdit}>
               {savedNotice
                 ? "Tersimpan ✓"
                 : savingEdit
@@ -593,7 +593,7 @@ export function TaskBoardClient({
               aria-label="Pilih Sprint"
               value={selectedSprintId}
               onChange={(e) => setSelectedSprintId(e.target.value)}
-              className="h-9.5 rounded-xl border border-black/[0.09] bg-white px-3 text-[13.5px] font-medium text-[#1D1D1F] focus:border-[#0F4C3A] focus:outline-none"
+              className="h-9 rounded-full border border-black/[0.09] bg-white px-3.5 text-[13px] font-medium text-[#1D1D1F] focus:border-[#0F4C3A] focus:outline-none"
             >
               <option value="ALL">Semua Pekan</option>
               {sprints.map((sp) => (
@@ -608,7 +608,7 @@ export function TaskBoardClient({
                 aria-label="Filter Anggota"
                 value={selectedAssigneeId}
                 onChange={(e) => setSelectedAssigneeId(e.target.value)}
-                className="h-9.5 rounded-xl border border-black/[0.09] bg-white px-3 text-[13.5px] font-medium text-[#1D1D1F] focus:border-[#0F4C3A] focus:outline-none"
+                className="h-9 rounded-full border border-black/[0.09] bg-white px-3.5 text-[13px] font-medium text-[#1D1D1F] focus:border-[#0F4C3A] focus:outline-none"
               >
                 <option value="SEMUA">Semua Co-Founder</option>
                 {members.map((m) => (
@@ -623,7 +623,7 @@ export function TaskBoardClient({
               aria-label="Filter Divisi"
               value={selectedDivision}
               onChange={(e) => setSelectedDivision(e.target.value)}
-              className="h-9.5 rounded-xl border border-black/[0.09] bg-white px-3 text-[13.5px] font-medium text-[#1D1D1F] focus:border-[#0F4C3A] focus:outline-none"
+              className="h-9 rounded-full border border-black/[0.09] bg-white px-3.5 text-[13px] font-medium text-[#1D1D1F] focus:border-[#0F4C3A] focus:outline-none"
             >
               <option value="SEMUA">Semua Divisi</option>
               {DIVISIONS.map((div) => (
@@ -957,10 +957,10 @@ export function TaskBoardClient({
               {(canReview || selectedTask.assigneeId === currentUser.id) ? (
                 <Button
                   type="button"
-                  variant="ghost"
+                  variant="destructive"
+                  size="sm"
                   disabled={savingEdit}
                   onClick={handleDeleteTask}
-                  className="text-rose-600 hover:bg-rose-50 hover:text-rose-700"
                 >
                   <Trash2 className="h-4 w-4" strokeWidth={1.75} />
                   Hapus
@@ -971,12 +971,12 @@ export function TaskBoardClient({
               <div className="flex items-center gap-2">
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="plain"
                   onClick={() => setSheetOpen(false)}
                 >
                   Batal
                 </Button>
-                <Button type="submit" form="sheet-task-form" disabled={savingEdit}>
+                <Button type="submit" variant="filled" form="sheet-task-form" disabled={savingEdit}>
                   {savingEdit ? "Menyimpan..." : "Simpan Perubahan"}
                 </Button>
               </div>
@@ -1083,10 +1083,10 @@ export function TaskBoardClient({
             </div>
 
             <div className="flex justify-end gap-2 pt-2">
-              <Button type="button" variant="outline" onClick={() => setCreateOpen(false)}>
+              <Button type="button" variant="plain" onClick={() => setCreateOpen(false)}>
                 Batal
               </Button>
-              <Button type="submit" disabled={creating}>
+              <Button type="submit" variant="filled" disabled={creating}>
                 {creating ? "Menyimpan..." : "Simpan Tugas"}
               </Button>
             </div>

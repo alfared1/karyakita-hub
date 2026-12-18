@@ -126,7 +126,7 @@ export function OnboardingCard({ userEmail, initialSlots }: OnboardingCardProps)
           <button
             type="button"
             onClick={() => signOut({ callbackUrl: "/login" })}
-            className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 text-[11.5px] font-medium text-[#6E6E73] border border-black/[0.06] transition-colors hover:text-rose-700"
+            className="inline-flex items-center gap-1 rounded-full bg-rose-500/[0.09] px-2.5 py-1 text-[11.5px] font-medium text-rose-600 border border-rose-500/20 transition-colors hover:bg-rose-600 hover:text-white active:scale-[0.95]"
           >
             <LogOut className="h-3 w-3" strokeWidth={1.75} />
             Ganti Akun
@@ -187,7 +187,7 @@ export function OnboardingCard({ userEmail, initialSlots }: OnboardingCardProps)
                 type="button"
                 onClick={() => setShowCode((v) => !v)}
                 aria-label={showCode ? "Sembunyikan kode" : "Lihat kode"}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#6E6E73] hover:text-[#1D1D1F]"
+                className="absolute right-2 top-1/2 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-[#6E6E73] transition-colors hover:bg-black/[0.06] hover:text-[#1D1D1F] active:scale-[0.94]"
               >
                 {showCode ? (
                   <EyeOff className="h-4 w-4" strokeWidth={1.75} />

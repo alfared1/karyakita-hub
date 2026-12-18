@@ -106,14 +106,16 @@ export function FirstRunOnboarding({
               </span>
             </div>
 
-            <button
+            <Button
               type="button"
+              variant="plain"
+              size="sm"
               disabled={saving}
               onClick={() => markCompleted("SKIP")}
-              className="rounded-full px-3 py-1 text-[13px] font-medium text-[#6E6E73] transition-colors hover:bg-black/[0.05] hover:text-[#1D1D1F] active:scale-[0.975]"
+              className="text-[#6E6E73]"
             >
               Lewati
-            </button>
+            </Button>
           </div>
 
           {/* Konten Langkah dengan Transisi Halus */}
@@ -222,7 +224,7 @@ export function FirstRunOnboarding({
                 <div className="space-y-2.5">
                   <div className="flex items-start gap-3.5 rounded-2xl border border-black/[0.06] bg-white/90 p-3.5">
                     <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#EEF5F2] text-[#0F4C3A]">
-                      <Columns3 className="h-4.5 w-4.5" strokeWidth={1.75} />
+                      <Columns3 className="h-[18px] w-[18px]" strokeWidth={1.75} />
                     </span>
                     <div>
                       <p className="font-heading text-[14px] font-semibold text-[#1D1D1F]">
@@ -236,7 +238,7 @@ export function FirstRunOnboarding({
 
                   <div className="flex items-start gap-3.5 rounded-2xl border border-black/[0.06] bg-white/90 p-3.5">
                     <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#FEF3C7] text-[#B45309]">
-                      <GraduationCap className="h-4.5 w-4.5" strokeWidth={1.75} />
+                      <GraduationCap className="h-[18px] w-[18px]" strokeWidth={1.75} />
                     </span>
                     <div>
                       <p className="font-heading text-[14px] font-semibold text-[#1D1D1F]">
@@ -250,7 +252,7 @@ export function FirstRunOnboarding({
 
                   <div className="flex items-start gap-3.5 rounded-2xl border border-black/[0.06] bg-white/90 p-3.5">
                     <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-[#1D1D1F]">
-                      <Search className="h-4.5 w-4.5" strokeWidth={1.75} />
+                      <Search className="h-[18px] w-[18px]" strokeWidth={1.75} />
                     </span>
                     <div>
                       <p className="font-heading text-[14px] font-semibold text-[#1D1D1F]">
@@ -284,20 +286,21 @@ export function FirstRunOnboarding({
                 <div className="flex flex-col gap-2.5 pt-2 sm:flex-row">
                   <Button
                     type="button"
+                    variant="filled"
                     size="lg"
                     disabled={saving}
                     onClick={() => markCompleted("START")}
-                    className="flex-1 rounded-2xl"
+                    className="flex-1"
                   >
                     {saving ? "Menyiapkan..." : "Mulai Bekerja"}
                   </Button>
                   <Button
                     type="button"
                     size="lg"
-                    variant="secondary"
+                    variant="tinted"
                     disabled={saving}
                     onClick={() => markCompleted("CREATE_TASK")}
-                    className="flex-1 rounded-2xl"
+                    className="flex-1"
                   >
                     <Plus className="h-4 w-4" strokeWidth={1.75} />
                     Buat Tugas Pertamaku
@@ -331,7 +334,7 @@ export function FirstRunOnboarding({
                 <Button
                   type="button"
                   size="sm"
-                  variant="ghost"
+                  variant="plain"
                   disabled={saving}
                   onClick={() => setStep((s) => Math.max(0, s - 1))}
                 >
@@ -342,6 +345,7 @@ export function FirstRunOnboarding({
               {step < 3 && (
                 <Button
                   type="button"
+                  variant="filled"
                   size="sm"
                   onClick={() => setStep((s) => Math.min(3, s + 1))}
                 >

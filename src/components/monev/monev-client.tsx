@@ -353,7 +353,7 @@ export function MonevClient({
                 aria-label="Pilih Periode Sprint"
                 value={selectedSprint.id}
                 onChange={(e) => handleSelectSprint(e.target.value)}
-                className="h-9.5 rounded-xl border border-black/[0.1] bg-white px-3.5 text-[14px] font-semibold text-[#1D1D1F] focus:border-[#0F4C3A] focus:outline-none"
+                className="h-9 rounded-full border border-black/[0.1] bg-white px-4 text-[13.5px] font-semibold text-[#1D1D1F] focus:border-[#0F4C3A] focus:outline-none"
               >
                 {sprints.map((sp) => (
                   <option key={sp.id} value={sp.id}>
@@ -384,7 +384,7 @@ export function MonevClient({
               onToggle={handleToggleExamMode}
             />
 
-            <Button type="button" onClick={handleCopySummary}>
+            <Button type="button" variant="filled" onClick={handleCopySummary}>
               {copiedSummary ? (
                 <>
                   <Check className="h-4 w-4" strokeWidth={1.75} />
@@ -399,7 +399,7 @@ export function MonevClient({
             </Button>
 
             {canManageSprint && (
-              <Button type="button" variant="outline" onClick={() => setSprintModalOpen(true)}>
+              <Button type="button" variant="glass" onClick={() => setSprintModalOpen(true)}>
                 <Plus className="h-4 w-4" strokeWidth={1.75} />
                 Sprint Baru
               </Button>
@@ -460,7 +460,7 @@ export function MonevClient({
         <div className="apple-card space-y-4 p-6 lg:col-span-6">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2">
-              <FileText className="h-4.5 w-4.5 text-[#0F4C3A]" strokeWidth={1.75} />
+              <FileText className="h-[18px] w-[18px] text-[#0F4C3A]" strokeWidth={1.75} />
               <h3 className="font-heading text-[16px] font-semibold text-[#1D1D1F]">
                 Catatan Evaluasi Pekanan
               </h3>
@@ -468,6 +468,7 @@ export function MonevClient({
             {canManageSprint && (
               <Button
                 type="button"
+                variant="tinted"
                 size="sm"
                 disabled={savingNotes}
                 onClick={handleSaveNotes}
@@ -721,10 +722,10 @@ export function MonevClient({
             </div>
 
             <div className="flex justify-end gap-2 pt-2">
-              <Button type="button" variant="outline" onClick={() => setMediaModalOpen(false)}>
+              <Button type="button" variant="plain" onClick={() => setMediaModalOpen(false)}>
                 Batal
               </Button>
-              <Button type="submit" disabled={savingMedia}>
+              <Button type="submit" variant="filled" disabled={savingMedia}>
                 {savingMedia ? "Menyimpan..." : "Simpan Publikasi"}
               </Button>
             </div>
@@ -784,10 +785,10 @@ export function MonevClient({
             </div>
 
             <div className="flex justify-end gap-2 pt-2">
-              <Button type="button" variant="outline" onClick={() => setSprintModalOpen(false)}>
+              <Button type="button" variant="plain" onClick={() => setSprintModalOpen(false)}>
                 Batal
               </Button>
-              <Button type="submit" disabled={savingSprint}>
+              <Button type="submit" variant="filled" disabled={savingSprint}>
                 {savingSprint ? "Membuat..." : "Buat Sprint"}
               </Button>
             </div>

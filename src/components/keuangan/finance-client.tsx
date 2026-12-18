@@ -373,10 +373,11 @@ export function FinanceClient({ initialRecords, currentUser }: FinanceClientProp
                             <div className="flex items-center gap-1.5">
                               <Button
                                 type="button"
+                                variant="filled"
                                 size="sm"
                                 disabled={processingId === item.id}
                                 onClick={() => handleReview(item.id, FinanceStatus.APPROVED)}
-                                className="h-8 px-2.5 text-[12px]"
+                                className="h-8 px-3 text-[12px]"
                               >
                                 <Check className="h-3.5 w-3.5" strokeWidth={1.75} />
                                 Setujui
@@ -384,10 +385,10 @@ export function FinanceClient({ initialRecords, currentUser }: FinanceClientProp
                               <Button
                                 type="button"
                                 size="sm"
-                                variant="outline"
+                                variant="destructive"
                                 disabled={processingId === item.id}
                                 onClick={() => handleReview(item.id, FinanceStatus.REJECTED)}
-                                className="h-8 px-2.5 text-[12px] text-rose-600 hover:bg-rose-50 hover:text-rose-700"
+                                className="h-8 px-3 text-[12px]"
                               >
                                 <X className="h-3.5 w-3.5" strokeWidth={1.75} />
                                 Tolak
@@ -500,10 +501,10 @@ export function FinanceClient({ initialRecords, currentUser }: FinanceClientProp
             </div>
 
             <div className="flex justify-end gap-2 pt-2">
-              <Button type="button" variant="outline" onClick={() => setCreateOpen(false)}>
+              <Button type="button" variant="plain" onClick={() => setCreateOpen(false)}>
                 Batal
               </Button>
-              <Button type="submit" disabled={creating}>
+              <Button type="submit" variant="filled" disabled={creating}>
                 {creating ? "Mengirim..." : "Ajukan Catatan"}
               </Button>
             </div>

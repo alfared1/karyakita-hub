@@ -105,7 +105,7 @@ export function CommandSearch({ open, onOpenChange }: CommandSearchProps) {
       <DialogContent hideClose className="max-w-xl overflow-hidden p-0">
         <DialogTitle className="sr-only">Pencarian Cepat KaryaKita Hub</DialogTitle>
         <div className="flex items-center gap-3 border-b border-black/[0.06] px-4 py-3.5">
-          <Search className="h-4.5 w-4.5 shrink-0 text-[#6E6E73]" strokeWidth={1.75} />
+          <Search className="h-[18px] w-[18px] shrink-0 text-[#6E6E73]" strokeWidth={1.75} />
           <input
             type="text"
             autoFocus

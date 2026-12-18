@@ -315,15 +315,16 @@ export function AppShell({
               </p>
             </div>
           </div>
-          <button
+          <Button
             type="button"
+            variant="destructive"
+            size="icon-sm"
             onClick={() => signOut({ callbackUrl: "/login" })}
             title="Keluar dari akun"
             aria-label="Keluar dari akun"
-            className="rounded-lg p-1.5 text-[#6E6E73] transition-colors hover:bg-rose-50 hover:text-rose-700 active:scale-[0.95]"
           >
-            <LogOut className="h-4 w-4" strokeWidth={1.75} />
-          </button>
+            <LogOut className="h-3.5 w-3.5" strokeWidth={1.75} />
+          </Button>
         </div>
       </div>
     </div>
@@ -374,14 +375,16 @@ export function AppShell({
             onClick={() => setMobileMenuOpen(false)}
           />
           <aside className="apple-glass relative z-10 h-full w-72 border-r border-black/[0.08] shadow-xl">
-            <button
+            <Button
               type="button"
+              variant="glass"
+              size="icon-sm"
               onClick={() => setMobileMenuOpen(false)}
               aria-label="Tutup menu"
-              className="absolute right-3 top-4 rounded-lg p-2 text-[#6E6E73] hover:bg-black/[0.05]"
+              className="absolute right-3 top-4"
             >
               <X className="h-4 w-4" strokeWidth={1.75} />
-            </button>
+            </Button>
             {SidebarContent}
           </aside>
         </div>
@@ -392,14 +395,16 @@ export function AppShell({
         {/* Sticky Header h-14, frosted glass */}
         <header className="apple-glass sticky top-0 z-20 flex h-14 items-center justify-between gap-2.5 border-b border-black/[0.06] px-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-2.5 min-w-0">
-            <button
+            <Button
               type="button"
+              variant="glass"
+              size="icon"
               onClick={() => setMobileMenuOpen(true)}
               aria-label="Buka menu navigasi"
-              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-black/[0.08] bg-white text-[#1D1D1F] lg:hidden active:scale-[0.975]"
+              className="lg:hidden"
             >
               <Menu className="h-4 w-4" strokeWidth={1.75} />
-            </button>
+            </Button>
             <h1 className="truncate font-heading text-[16px] font-semibold tracking-[-0.02em] text-[#1D1D1F]">
               {currentNav.label}
             </h1>
@@ -417,21 +422,24 @@ export function AppShell({
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            <button
+            <Button
               type="button"
+              variant="glass"
+              size="sm"
               onClick={() => setSearchOpen(true)}
               aria-label="Pencarian Cepat"
-              className="inline-flex h-9 items-center gap-2 rounded-full border border-black/[0.08] bg-white px-3 text-[13px] text-[#6E6E73] transition-all hover:border-black/[0.15] hover:text-[#1D1D1F] active:scale-[0.975]"
+              className="h-9 px-3 text-[#6E6E73] hover:text-[#1D1D1F]"
             >
               <Search className="h-3.5 w-3.5" strokeWidth={1.75} />
               <span className="hidden md:inline">Cari cepat...</span>
-              <kbd className="hidden rounded bg-[#F5F5F7] px-1.5 py-0.5 text-[11px] font-medium text-[#6E6E73] md:inline-block">
+              <kbd className="hidden rounded-full bg-black/[0.05] px-1.5 py-0.5 text-[11px] font-medium text-[#6E6E73] md:inline-block">
                 ⌘K
               </kbd>
-            </button>
+            </Button>
 
             <Button
               type="button"
+              variant="filled"
               size="sm"
               onClick={() => {
                 if (sprints.length === 0 && !activeSprint) {
@@ -440,7 +448,7 @@ export function AppShell({
                   setQuickTaskOpen(true);
                 }
               }}
-              className="h-9 rounded-full px-3.5"
+              className="h-9 px-3.5"
             >
               <Plus className="h-4 w-4" strokeWidth={1.75} />
               <span className="hidden sm:inline">Tambah Tugas</span>
@@ -597,10 +605,10 @@ export function AppShell({
             </div>
 
             <div className="flex justify-end gap-2 pt-2">
-              <Button type="button" variant="outline" onClick={() => setQuickTaskOpen(false)}>
+              <Button type="button" variant="plain" onClick={() => setQuickTaskOpen(false)}>
                 Batal
               </Button>
-              <Button type="submit" disabled={qSaving}>
+              <Button type="submit" variant="filled" disabled={qSaving}>
                 {qSaving ? "Menyimpan..." : "Simpan Tugas"}
               </Button>
             </div>

@@ -180,13 +180,13 @@ export default async function HomePage() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5">
-              <Button asChild>
+              <Button asChild variant="filled">
                 <Link href="/tugas">
                   Buka Papan Tugas
                   <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
                 </Link>
               </Button>
-              <Button asChild variant="outline">
+              <Button asChild variant="glass">
                 <Link href="/monev">Media &amp; Monev</Link>
               </Button>
             </div>
@@ -421,7 +421,7 @@ export default async function HomePage() {
         <section className="apple-card p-6 space-y-4">
           <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-2">
-              <Layers className="h-4.5 w-4.5 text-[#0F4C3A]" strokeWidth={1.75} />
+              <Layers className="h-[18px] w-[18px] text-[#0F4C3A]" strokeWidth={1.75} />
               <h3 className="font-heading text-[17px] font-semibold text-[#1D1D1F]">
                 5 Lini Bisnis &amp; PIC Studio
               </h3>

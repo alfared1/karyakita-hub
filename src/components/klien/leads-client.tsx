@@ -295,7 +295,7 @@ export function LeadsClient({
           </div>
           <div className="flex items-center gap-2">
             {isValidHttpUrl(editDemoUrl) && (
-              <Button asChild size="sm" variant="secondary">
+              <Button asChild size="sm" variant="tinted">
                 <a href={editDemoUrl} target="_blank" rel="noreferrer">
                   Buka Link Demo
                   <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.75} />
@@ -407,10 +407,10 @@ export function LeadsClient({
             {canDelete ? (
               <Button
                 type="button"
-                variant="ghost"
+                variant="destructive"
+                size="sm"
                 disabled={savingEdit}
                 onClick={handleDeleteLead}
-                className="text-rose-600 hover:bg-rose-50 hover:text-rose-700"
               >
                 <Trash2 className="h-4 w-4" strokeWidth={1.75} />
                 Hapus Prospek
@@ -419,7 +419,7 @@ export function LeadsClient({
               <div />
             )}
 
-            <Button type="submit" disabled={savingEdit}>
+            <Button type="submit" variant="filled" disabled={savingEdit}>
               {savedNotice
                 ? "Tersimpan ✓"
                 : savingEdit
@@ -591,10 +591,10 @@ export function LeadsClient({
               {canDelete ? (
                 <Button
                   type="button"
-                  variant="ghost"
+                  variant="destructive"
+                  size="sm"
                   disabled={savingEdit}
                   onClick={handleDeleteLead}
-                  className="text-rose-600 hover:bg-rose-50 hover:text-rose-700"
                 >
                   <Trash2 className="h-4 w-4" strokeWidth={1.75} />
                   Hapus
@@ -605,12 +605,12 @@ export function LeadsClient({
               <div className="flex items-center gap-2">
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="plain"
                   onClick={() => setSheetOpen(false)}
                 >
                   Batal
                 </Button>
-                <Button type="submit" form="lead-sheet-form" disabled={savingEdit}>
+                <Button type="submit" variant="filled" form="lead-sheet-form" disabled={savingEdit}>
                   {savingEdit ? "Menyimpan..." : "Simpan Prospek"}
                 </Button>
               </div>
@@ -737,10 +737,10 @@ export function LeadsClient({
             </div>
 
             <div className="flex justify-end gap-2 pt-2">
-              <Button type="button" variant="outline" onClick={() => setCreateOpen(false)}>
+              <Button type="button" variant="plain" onClick={() => setCreateOpen(false)}>
                 Batal
               </Button>
-              <Button type="submit" disabled={creating}>
+              <Button type="submit" variant="filled" disabled={creating}>
                 {creating ? "Menyimpan..." : "Simpan Prospek"}
               </Button>
             </div>
