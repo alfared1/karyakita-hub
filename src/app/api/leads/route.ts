@@ -11,10 +11,12 @@ export async function GET(req: NextRequest) {
   const stageParam = req.nextUrl.searchParams.get("stage") as LeadStage | null;
 
   const leads = await prisma.clientLead.findMany({
-    where:
-      stageParam && Object.values(LeadStage).includes(stageParam)
+    where: {
+      deletedAt: null,
+      ...(stageParam && Object.values(LeadStage).includes(stageParam)
         ? { stage: stageParam }
-        : undefined,
+        : {}),
+    },
     orderBy: [{ updatedAt: "desc" }],
     include: {
       pic: {

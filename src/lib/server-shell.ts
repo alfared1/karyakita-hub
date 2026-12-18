@@ -11,7 +11,7 @@ export async function requirePageContext() {
     redirect("/onboarding");
   }
 
-  const [sprints, teamMembers] = await Promise.all([
+  const [sprints, teamMembers, trashedTaskCount, trashedLeadCount] = await Promise.all([
     prisma.weeklySprint.findMany({
       orderBy: { startDate: "desc" },
       select: {
@@ -34,6 +34,8 @@ export async function requirePageContext() {
         avatarColor: true,
       },
     }),
+    prisma.task.count({ where: { deletedAt: { not: null } } }),
+    prisma.clientLead.count({ where: { deletedAt: { not: null } } }),
   ]);
 
   const activeSprint = sprints[0] ?? null;
@@ -43,5 +45,6 @@ export async function requirePageContext() {
     activeSprint,
     sprints: sprints.map((s) => ({ id: s.id, title: s.title })),
     teamMembers,
+    trashCount: trashedTaskCount + trashedLeadCount,
   };
 }

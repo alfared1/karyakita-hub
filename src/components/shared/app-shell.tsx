@@ -19,6 +19,7 @@ import {
   Menu,
   Plus,
   Search,
+  Trash2,
   Users,
   Wallet,
   X,
@@ -28,6 +29,7 @@ import { KaryaLogo } from "@/components/shared/karya-logo";
 import { FirstRunOnboarding } from "@/components/FirstRunOnboarding";
 import { UserAvatar } from "@/components/shared/user-avatar";
 import { CommandSearch } from "@/components/shared/command-search";
+import { AutoLiveSync, notifyWorkspaceMutation } from "@/components/shared/auto-live-sync";
 import { ExamModeSwitch } from "@/components/shared/exam-mode-switch";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -66,6 +68,7 @@ interface AppShellProps {
   } | null;
   sprints?: Array<{ id: string; title: string }>;
   teamMembers?: Array<{ id: string; name: string; division: string }>;
+  trashCount?: number;
 }
 
 const NAV_ITEMS = [
@@ -83,6 +86,7 @@ export function AppShell({
   activeSprint,
   sprints = [],
   teamMembers = [],
+  trashCount = 0,
 }: AppShellProps) {
   const pathname = usePathname();
   const router = useRouter();
@@ -117,6 +121,10 @@ export function AppShell({
   useEffect(() => {
     setNavigatingHref(null);
   }, [pathname]);
+
+  useEffect(() => {
+    setExamMode(activeSprint?.isAcademicFreeze ?? false);
+  }, [activeSprint?.isAcademicFreeze]);
 
   function startRouteFeedback(href: string) {
     const targetPath = href.split("?")[0];
@@ -156,6 +164,7 @@ export function AppShell({
         setExamMode(!nextValue);
         return;
       }
+      notifyWorkspaceMutation();
       router.refresh();
     } catch {
       setExamMode(!nextValue);
@@ -200,6 +209,7 @@ export function AppShell({
       setQTitle("");
       setQDesc("");
       setQDriveLink("");
+      notifyWorkspaceMutation();
       if (pathname !== "/tugas") {
         router.push(`/tugas?taskId=${data.task.id}`);
       } else {
@@ -212,10 +222,11 @@ export function AppShell({
     }
   }
 
-  const currentNav =
-    NAV_ITEMS.find((item) =>
-      item.href === "/" ? pathname === "/" : pathname.startsWith(item.href)
-    ) ?? NAV_ITEMS[0];
+  const currentNav = pathname.startsWith("/sampah")
+    ? { label: "Sampah & Arsip" }
+    : NAV_ITEMS.find((item) =>
+        item.href === "/" ? pathname === "/" : pathname.startsWith(item.href)
+      ) ?? NAV_ITEMS[0];
 
   const SidebarContent = (
     <div className="flex h-full flex-col justify-between px-3.5 py-5">
@@ -286,6 +297,37 @@ export function AppShell({
       </div>
 
       <div className="space-y-2.5 border-t border-[var(--ios-hairline)] pt-4">
+        <Link
+          href="/sampah"
+          onClick={() => {
+            setMobileMenuOpen(false);
+            startRouteFeedback("/sampah");
+          }}
+          className={cn(
+            "flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-[13.5px] font-medium transition-all active:scale-[0.985]",
+            pathname.startsWith("/sampah")
+              ? "bg-[#0F4C3A] text-white shadow-sm"
+              : "text-[#6E6E73] hover:bg-black/[0.045] hover:text-[#1D1D1F]"
+          )}
+        >
+          <span className="flex items-center gap-2.5">
+            <Trash2 className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+            <span>Sampah &amp; Arsip</span>
+          </span>
+          {trashCount > 0 && (
+            <span
+              className={cn(
+                "rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums",
+                pathname.startsWith("/sampah")
+                  ? "bg-white/20 text-white"
+                  : "bg-[#767680]/[0.14] text-[#3A3A3C]"
+              )}
+            >
+              {trashCount}
+            </span>
+          )}
+        </Link>
+
         {activeSprint && (
           <ExamModeSwitch
             checked={examMode}
@@ -351,6 +393,7 @@ export function AppShell({
 
   return (
     <div className="min-h-screen overflow-x-hidden">
+      <AutoLiveSync />
       {navigatingHref && (
         <div
           aria-live="polite"

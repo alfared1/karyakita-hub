@@ -57,9 +57,11 @@ model User {
   reviewedTasks    Task[]          @relation("TaskReviewer")
   createdFinances  FinanceRecord[] @relation("FinanceMaker")
   approvedFinances FinanceRecord[] @relation("FinanceChecker")
-  assignedLeads    ClientLead[]    @relation("LeadPic")
-  mediaMetrics     MediaMetric[]   @relation("MediaRecorder")
-  createdAt        DateTime        @default(now())
+  assignedLeads          ClientLead[]    @relation("LeadPic")
+  mediaMetrics           MediaMetric[]   @relation("MediaRecorder")
+  deletedTasks           Task[]          @relation("TaskDeleter")
+  deletedLeads           ClientLead[]    @relation("LeadDeleter")
+  createdAt              DateTime        @default(now())
 }
 
 model WeeklySprint {
@@ -88,8 +90,13 @@ model Task {
   reviewedById String?
   reviewedBy   User?        @relation("TaskReviewer", fields: [reviewedById], references: [id])
   dueDate      DateTime
+  deletedAt    DateTime?
+  deletedById  String?
+  deletedBy    User?        @relation("TaskDeleter", fields: [deletedById], references: [id])
   createdAt    DateTime     @default(now())
   updatedAt    DateTime     @updatedAt
+
+  @@index([deletedAt])
 }
 
 model ClientLead {
@@ -103,8 +110,13 @@ model ClientLead {
   pic            User      @relation("LeadPic", fields: [picId], references: [id])
   notes          String?
   nextFollowUp   DateTime?
+  deletedAt      DateTime?
+  deletedById    String?
+  deletedBy      User?     @relation("LeadDeleter", fields: [deletedById], references: [id])
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
+
+  @@index([deletedAt])
 }
 
 model FinanceRecord {

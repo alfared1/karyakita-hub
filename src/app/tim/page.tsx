@@ -8,16 +8,19 @@ import { requirePageContext } from "@/lib/server-shell";
 export const dynamic = "force-dynamic";
 
 export default async function TimPage() {
-  const { user, activeSprint, sprints, teamMembers } = await requirePageContext();
+  const { user, activeSprint, sprints, teamMembers, trashCount } = await requirePageContext();
 
   const users = await prisma.user.findMany({
     orderBy: { createdAt: "asc" },
     include: {
       tasks: {
+        where: { deletedAt: null },
         select: { status: true },
       },
       _count: {
-        select: { assignedLeads: true },
+        select: {
+          assignedLeads: { where: { deletedAt: null } },
+        },
       },
     },
   });
@@ -42,6 +45,7 @@ export default async function TimPage() {
       activeSprint={activeSprint}
       sprints={sprints}
       teamMembers={teamMembers}
+      trashCount={trashCount}
     >
       <div className="space-y-5">
         <div>

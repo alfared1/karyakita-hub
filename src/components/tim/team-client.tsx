@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -15,6 +15,7 @@ import { Role } from "@prisma/client";
 import { Badge } from "@/components/ui/badge";
 import { PopUpSelect } from "@/components/ui/popup-select";
 import { UserAvatar } from "@/components/shared/user-avatar";
+import { notifyWorkspaceMutation } from "@/components/shared/auto-live-sync";
 import { DIVISIONS, ROLE_META } from "@/lib/constants";
 import { BUSINESS_LINES, getCoFounderProfile } from "@/lib/team-profiles";
 
@@ -42,6 +43,10 @@ export function TeamClient({ initialUsers, currentUserRole }: TeamClientProps) {
   const [users, setUsers] = useState<TeamMemberRow[]>(initialUsers);
   const [savingId, setSavingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setUsers(initialUsers);
+  }, [initialUsers]);
 
   const isSuperAdmin = currentUserRole === Role.SUPER_ADMIN;
 
@@ -74,6 +79,7 @@ export function TeamClient({ initialUsers, currentUserRole }: TeamClientProps) {
             : u
         )
       );
+      notifyWorkspaceMutation();
       router.refresh();
     } catch {
       setError("Gagal terhubung ke server.");

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Check,
@@ -33,6 +33,7 @@ import {
   ContextualEmptyGuide,
   ContextualTipBanner,
 } from "@/components/shared/contextual-guide";
+import { notifyWorkspaceMutation } from "@/components/shared/auto-live-sync";
 import { UserAvatar } from "@/components/shared/user-avatar";
 import { MEDIA_CHANNELS, TASK_STATUS_META } from "@/lib/constants";
 import { formatRupiah, formatTanggalSingkat, isValidHttpUrl } from "@/lib/utils";
@@ -91,6 +92,10 @@ export function MonevClient({
   const router = useRouter();
   const [sprints, setSprints] = useState<MonevSprint[]>(initialSprints);
   const [selectedSprintId, setSelectedSprintId] = useState(initialSprints[0]?.id ?? "");
+
+  useEffect(() => {
+    setSprints(initialSprints);
+  }, [initialSprints]);
 
   const selectedSprint = useMemo(
     () => sprints.find((s) => s.id === selectedSprintId) ?? sprints[0] ?? null,
@@ -156,6 +161,7 @@ export function MonevClient({
             : s
         )
       );
+      notifyWorkspaceMutation();
       router.refresh();
     } finally {
       setTogglingExam(false);
@@ -184,6 +190,7 @@ export function MonevClient({
       );
       setNotesSaved(true);
       setTimeout(() => setNotesSaved(false), 2000);
+      notifyWorkspaceMutation();
       router.refresh();
     } finally {
       setSavingNotes(false);
@@ -238,6 +245,7 @@ export function MonevClient({
       setMediaViews("0");
       setMediaProofUrl("");
       setMediaNote("");
+      notifyWorkspaceMutation();
       router.refresh();
     } finally {
       setSavingMedia(false);

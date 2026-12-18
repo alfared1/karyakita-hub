@@ -32,6 +32,7 @@ import {
   ContextualEmptyGuide,
   ContextualTipBanner,
 } from "@/components/shared/contextual-guide";
+import { notifyWorkspaceMutation } from "@/components/shared/auto-live-sync";
 import { LEAD_STAGE_META } from "@/lib/constants";
 import { cn, formatTanggalSingkat, isValidHttpUrl } from "@/lib/utils";
 import { createLeadSchema, updateLeadSchema } from "@/lib/validators";
@@ -133,6 +134,28 @@ export function LeadsClient({
     currentUser.role === Role.TECH_CRM;
 
   useEffect(() => {
+    setLeads(initialLeads);
+    setActiveLead((prev) => {
+      if (initialLeads.length === 0) {
+        setSheetOpen(false);
+        return null;
+      }
+      if (!prev) {
+        return (
+          (initialLeadId ? initialLeads.find((l) => l.id === initialLeadId) : null) ??
+          initialLeads[0]
+        );
+      }
+      const stillExists = initialLeads.some((l) => l.id === prev.id);
+      if (!stillExists) {
+        setSheetOpen(false);
+        return initialLeads[0];
+      }
+      return prev;
+    });
+  }, [initialLeads, initialLeadId]);
+
+  useEffect(() => {
     if (activeLead) {
       setEditStage(activeLead.stage);
       setEditContact(activeLead.contactChannel ?? "");
@@ -211,6 +234,7 @@ export function LeadsClient({
         setSavedNotice(false);
       }, 1500);
       if (sheetOpen) setSheetOpen(false);
+      notifyWorkspaceMutation();
       router.refresh();
     } catch {
       setSheetError("Gangguan koneksi saat menyimpan prospek.");
@@ -233,6 +257,7 @@ export function LeadsClient({
       setLeads(remaining);
       setActiveLead(remaining[0] ?? null);
       setSheetOpen(false);
+      notifyWorkspaceMutation();
       router.refresh();
     } finally {
       setSavingEdit(false);
@@ -282,6 +307,7 @@ export function LeadsClient({
       setNewDemoUrl("");
       setNewNotes("");
       setNewFollowUp("");
+      notifyWorkspaceMutation();
       router.refresh();
     } catch {
       setCreateError("Terjadi kesalahan koneksi saat menyimpan prospek.");
@@ -431,7 +457,7 @@ export function LeadsClient({
                 onClick={handleDeleteLead}
               >
                 <Trash2 className="h-4 w-4" strokeWidth={1.75} />
-                Hapus Prospek
+                Pindah ke Sampah
               </Button>
             ) : (
               <div />
@@ -633,7 +659,7 @@ export function LeadsClient({
                   onClick={handleDeleteLead}
                 >
                   <Trash2 className="h-4 w-4" strokeWidth={1.75} />
-                  Hapus
+                  Pindah ke Sampah
                 </Button>
               ) : (
                 <div />

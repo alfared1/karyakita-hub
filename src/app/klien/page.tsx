@@ -11,11 +11,12 @@ interface KlienPageProps {
 }
 
 export default async function KlienPage({ searchParams }: KlienPageProps) {
-  const { user, activeSprint, sprints, teamMembers } = await requirePageContext();
+  const { user, activeSprint, sprints, teamMembers, trashCount } = await requirePageContext();
   const params = await searchParams;
 
   const [leads, members] = await Promise.all([
     prisma.clientLead.findMany({
+      where: { deletedAt: null },
       orderBy: { updatedAt: "desc" },
       include: {
         pic: {
@@ -52,6 +53,7 @@ export default async function KlienPage({ searchParams }: KlienPageProps) {
       activeSprint={activeSprint}
       sprints={sprints}
       teamMembers={teamMembers}
+      trashCount={trashCount}
     >
       <div className="space-y-5">
         <div>

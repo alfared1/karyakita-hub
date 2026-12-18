@@ -10,6 +10,7 @@ export async function GET(req: NextRequest) {
   if (q.length < 1) {
     const [recentTasks, recentLeads] = await Promise.all([
       prisma.task.findMany({
+        where: { deletedAt: null },
         take: 4,
         orderBy: { updatedAt: "desc" },
         select: {
@@ -20,6 +21,7 @@ export async function GET(req: NextRequest) {
         },
       }),
       prisma.clientLead.findMany({
+        where: { deletedAt: null },
         take: 4,
         orderBy: { updatedAt: "desc" },
         select: {
@@ -37,6 +39,7 @@ export async function GET(req: NextRequest) {
   const [tasks, leads] = await Promise.all([
     prisma.task.findMany({
       where: {
+        deletedAt: null,
         OR: [
           { title: { contains: q, mode: "insensitive" } },
           { description: { contains: q, mode: "insensitive" } },
@@ -53,6 +56,7 @@ export async function GET(req: NextRequest) {
     }),
     prisma.clientLead.findMany({
       where: {
+        deletedAt: null,
         OR: [
           { businessName: { contains: q, mode: "insensitive" } },
           { category: { contains: q, mode: "insensitive" } },

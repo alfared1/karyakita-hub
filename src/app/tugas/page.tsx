@@ -16,7 +16,7 @@ interface TugasPageProps {
 }
 
 export default async function TugasPage({ searchParams }: TugasPageProps) {
-  const { user, activeSprint, sprints: shellSprints, teamMembers } = await requirePageContext();
+  const { user, activeSprint, sprints: shellSprints, teamMembers, trashCount } = await requirePageContext();
   const params = await searchParams;
 
   const [sprints, members, tasks] = await Promise.all([
@@ -36,6 +36,7 @@ export default async function TugasPage({ searchParams }: TugasPageProps) {
       },
     }),
     prisma.task.findMany({
+      where: { deletedAt: null },
       orderBy: [{ dueDate: "asc" }, { createdAt: "desc" }],
       include: {
         assignee: {
@@ -68,6 +69,7 @@ export default async function TugasPage({ searchParams }: TugasPageProps) {
       activeSprint={activeSprint}
       sprints={shellSprints}
       teamMembers={teamMembers}
+      trashCount={trashCount}
     >
       <div className="space-y-5">
         <div>

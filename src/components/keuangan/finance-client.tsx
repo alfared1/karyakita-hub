@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowDownUp,
@@ -31,6 +31,7 @@ import {
   ContextualEmptyGuide,
   ContextualTipBanner,
 } from "@/components/shared/contextual-guide";
+import { notifyWorkspaceMutation } from "@/components/shared/auto-live-sync";
 import {
   FINANCE_STATUS_META,
   FINANCE_TYPE_META,
@@ -79,6 +80,10 @@ export function FinanceClient({ initialRecords, currentUser }: FinanceClientProp
   const [filter, setFilter] = useState<FilterKey>("ALL");
   const [processingId, setProcessingId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setRecords(initialRecords);
+  }, [initialRecords]);
 
   // Modal create
   const [createOpen, setCreateOpen] = useState(false);
@@ -142,6 +147,7 @@ export function FinanceClient({ initialRecords, currentUser }: FinanceClientProp
         return;
       }
       setRecords((prev) => prev.map((r) => (r.id === id ? data.record : r)));
+      notifyWorkspaceMutation();
       router.refresh();
     } catch {
       setActionError("Gangguan koneksi saat memproses verifikasi.");
@@ -185,6 +191,7 @@ export function FinanceClient({ initialRecords, currentUser }: FinanceClientProp
       setNewAmount("");
       setNewDescription("");
       setNewProofUrl("");
+      notifyWorkspaceMutation();
       router.refresh();
     } catch {
       setCreateError("Gagal menghubungi server saat menyimpan transaksi.");

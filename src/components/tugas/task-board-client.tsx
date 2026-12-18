@@ -35,6 +35,7 @@ import {
   ContextualEmptyGuide,
   ContextualTipBanner,
 } from "@/components/shared/contextual-guide";
+import { notifyWorkspaceMutation } from "@/components/shared/auto-live-sync";
 import { DIVISIONS, TASK_STATUS_META } from "@/lib/constants";
 import { cn, formatTanggalSingkat, isValidHttpUrl } from "@/lib/utils";
 import { createTaskSchema, updateTaskSchema } from "@/lib/validators";
@@ -175,10 +176,28 @@ export function TaskBoardClient({
   const canReview =
     currentUser.role === Role.SUPER_ADMIN || currentUser.role === Role.OPS_ADMIN;
 
-  // Sync URL updates or initialTasks updates
+  // Sync URL updates or initialTasks updates (termasuk sinkronisasi otomatis lintas perangkat)
   useEffect(() => {
     setTasks(initialTasks);
-  }, [initialTasks]);
+    setSelectedTask((prev) => {
+      if (initialTasks.length === 0) {
+        setSheetOpen(false);
+        return null;
+      }
+      if (!prev) {
+        return (
+          (initialTaskId ? initialTasks.find((t) => t.id === initialTaskId) : null) ??
+          initialTasks[0]
+        );
+      }
+      const stillExists = initialTasks.some((t) => t.id === prev.id);
+      if (!stillExists) {
+        setSheetOpen(false);
+        return initialTasks[0];
+      }
+      return prev;
+    });
+  }, [initialTasks, initialTaskId]);
 
   useEffect(() => {
     if (initialCreateOpen) {
@@ -307,6 +326,7 @@ export function TaskBoardClient({
       if (sheetOpen) {
         setSheetOpen(false);
       }
+      notifyWorkspaceMutation();
       router.refresh();
     } catch {
       setSheetError("Terjadi gangguan jaringan saat menyimpan perubahan.");
@@ -329,6 +349,7 @@ export function TaskBoardClient({
       setTasks(remaining);
       setSelectedTask(remaining[0] ?? null);
       setSheetOpen(false);
+      notifyWorkspaceMutation();
       router.refresh();
     } finally {
       setSavingEdit(false);
@@ -374,6 +395,7 @@ export function TaskBoardClient({
       setNewTitle("");
       setNewDescription("");
       setNewDriveLink("");
+      notifyWorkspaceMutation();
       router.refresh();
     } catch {
       setCreateError("Terjadi kesalahan koneksi saat menyimpan tugas.");
@@ -549,7 +571,7 @@ export function TaskBoardClient({
                 onClick={handleDeleteTask}
               >
                 <Trash2 className="h-4 w-4" strokeWidth={1.75} />
-                Hapus
+                Pindah ke Sampah
               </Button>
             ) : (
               <div />

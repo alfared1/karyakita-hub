@@ -15,6 +15,7 @@ export async function GET(req: NextRequest) {
 
   const tasks = await prisma.task.findMany({
     where: {
+      deletedAt: null,
       ...(sprintId ? { sprintId } : {}),
       ...(assigneeId ? { assigneeId } : {}),
       ...(statusParam && Object.values(TaskStatus).includes(statusParam)

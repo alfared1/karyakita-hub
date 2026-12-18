@@ -20,8 +20,8 @@ export async function GET() {
       createdAt: true,
       _count: {
         select: {
-          tasks: true,
-          assignedLeads: true,
+          tasks: { where: { deletedAt: null } },
+          assignedLeads: { where: { deletedAt: null } },
         },
       },
     },

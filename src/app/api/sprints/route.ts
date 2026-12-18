@@ -16,7 +16,10 @@ export async function GET() {
     orderBy: { startDate: "desc" },
     include: {
       _count: {
-        select: { tasks: true, mediaMetrics: true },
+        select: {
+          tasks: { where: { deletedAt: null } },
+          mediaMetrics: true,
+        },
       },
     },
   });

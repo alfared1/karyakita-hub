@@ -8,13 +8,14 @@ import { requirePageContext } from "@/lib/server-shell";
 export const dynamic = "force-dynamic";
 
 export default async function MonevPage() {
-  const { user, activeSprint, sprints: shellSprints, teamMembers } = await requirePageContext();
+  const { user, activeSprint, sprints: shellSprints, teamMembers, trashCount } = await requirePageContext();
 
   const [sprints, financeRecords, leads] = await Promise.all([
     prisma.weeklySprint.findMany({
       orderBy: { startDate: "desc" },
       include: {
         tasks: {
+          where: { deletedAt: null },
           orderBy: { dueDate: "asc" },
           select: {
             id: true,
@@ -40,6 +41,7 @@ export default async function MonevPage() {
       select: { type: true, amount: true },
     }),
     prisma.clientLead.findMany({
+      where: { deletedAt: null },
       select: { stage: true },
     }),
   ]);
@@ -71,6 +73,7 @@ export default async function MonevPage() {
       activeSprint={activeSprint}
       sprints={shellSprints}
       teamMembers={teamMembers}
+      trashCount={trashCount}
     >
       <MonevClient
         initialSprints={serializedSprints}

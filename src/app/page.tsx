@@ -48,12 +48,12 @@ export default async function HomePage() {
     redirect("/onboarding");
   }
 
-  const { user, activeSprint, sprints, teamMembers } = await requirePageContext();
+  const { user, activeSprint, sprints, teamMembers, trashCount } = await requirePageContext();
 
   const [sprintTasks, myTasks, leads, financeRecords, coFounders] = await Promise.all([
     activeSprint
       ? prisma.task.findMany({
-          where: { sprintId: activeSprint.id },
+          where: { sprintId: activeSprint.id, deletedAt: null },
           select: { id: true, status: true },
         })
       : Promise.resolve([]),
@@ -61,6 +61,7 @@ export default async function HomePage() {
       where: {
         assigneeId: user.id,
         status: { not: TaskStatus.DONE },
+        deletedAt: null,
       },
       take: 6,
       orderBy: { dueDate: "asc" },
@@ -69,6 +70,7 @@ export default async function HomePage() {
       },
     }),
     prisma.clientLead.findMany({
+      where: { deletedAt: null },
       select: { id: true, stage: true },
     }),
     prisma.financeRecord.findMany({
@@ -85,6 +87,7 @@ export default async function HomePage() {
         division: true,
         avatarColor: true,
         tasks: {
+          where: { deletedAt: null },
           select: { status: true },
         },
       },
@@ -135,12 +138,13 @@ export default async function HomePage() {
     totalTasks === 0 && leads.length === 0 && financeRecords.length === 0;
 
   return (
-    <AppShell
-      user={user}
-      activeSprint={activeSprint}
-      sprints={sprints}
-      teamMembers={teamMembers}
-    >
+      <AppShell
+        user={user}
+        activeSprint={activeSprint}
+        sprints={sprints}
+        teamMembers={teamMembers}
+        trashCount={trashCount}
+      >
       <div className="space-y-6">
         {/* Banner Sambutan (.aurora-card) */}
         <section className="aurora-card p-6 sm:p-7">

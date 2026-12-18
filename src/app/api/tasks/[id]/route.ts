@@ -19,8 +19,11 @@ export async function PATCH(
 
   const { id } = await context.params;
   const existing = await prisma.task.findUnique({ where: { id } });
-  if (!existing) {
-    return NextResponse.json({ error: "Tugas tidak ditemukan." }, { status: 404 });
+  if (!existing || existing.deletedAt) {
+    return NextResponse.json(
+      { error: "Tugas tidak ditemukan atau sedang berada di Sampah." },
+      { status: 404 }
+    );
   }
 
   const body = await req.json().catch(() => null);
@@ -107,7 +110,7 @@ export async function DELETE(
 
   const { id } = await context.params;
   const existing = await prisma.task.findUnique({ where: { id } });
-  if (!existing) {
+  if (!existing || existing.deletedAt) {
     return NextResponse.json({ error: "Tugas tidak ditemukan." }, { status: 404 });
   }
 
@@ -115,6 +118,12 @@ export async function DELETE(
     return forbiddenResponse("Anda hanya dapat menghapus tugas milik sendiri atau sebagai Admin.");
   }
 
-  await prisma.task.delete({ where: { id } });
-  return NextResponse.json({ ok: true });
+  await prisma.task.update({
+    where: { id },
+    data: {
+      deletedAt: new Date(),
+      deletedById: session.user.id,
+    },
+  });
+  return NextResponse.json({ ok: true, trashed: true });
 }

@@ -7,7 +7,7 @@ import { requirePageContext } from "@/lib/server-shell";
 export const dynamic = "force-dynamic";
 
 export default async function KeuanganPage() {
-  const { user, activeSprint, sprints, teamMembers } = await requirePageContext();
+  const { user, activeSprint, sprints, teamMembers, trashCount } = await requirePageContext();
 
   const records = await prisma.financeRecord.findMany({
     orderBy: { createdAt: "desc" },
@@ -38,6 +38,7 @@ export default async function KeuanganPage() {
       activeSprint={activeSprint}
       sprints={sprints}
       teamMembers={teamMembers}
+      trashCount={trashCount}
     >
       <div className="space-y-5">
         <div>

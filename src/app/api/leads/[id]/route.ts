@@ -17,8 +17,11 @@ export async function PATCH(
 
   const { id } = await context.params;
   const existing = await prisma.clientLead.findUnique({ where: { id } });
-  if (!existing) {
-    return NextResponse.json({ error: "Prospek klien tidak ditemukan." }, { status: 404 });
+  if (!existing || existing.deletedAt) {
+    return NextResponse.json(
+      { error: "Prospek klien tidak ditemukan atau sedang berada di Sampah." },
+      { status: 404 }
+    );
   }
 
   const body = await req.json().catch(() => null);
@@ -72,10 +75,16 @@ export async function DELETE(
 
   const { id } = await context.params;
   const existing = await prisma.clientLead.findUnique({ where: { id } });
-  if (!existing) {
+  if (!existing || existing.deletedAt) {
     return NextResponse.json({ error: "Prospek klien tidak ditemukan." }, { status: 404 });
   }
 
-  await prisma.clientLead.delete({ where: { id } });
-  return NextResponse.json({ ok: true });
+  await prisma.clientLead.update({
+    where: { id },
+    data: {
+      deletedAt: new Date(),
+      deletedById: session.user.id,
+    },
+  });
+  return NextResponse.json({ ok: true, trashed: true });
 }
