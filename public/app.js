@@ -1015,7 +1015,7 @@ function openQuickActionSheet() {
       <div class="grid grid-cols-2 gap-2.5 text-xs">
         <button onclick="closeModal(); navigateTo('reports');" class="p-3 rounded-lg bg-[#EEF5F2] border border-[#CFE0D8] text-[#0F4C3A] font-semibold flex items-center gap-2 text-left">
           <i data-lucide="clock" class="w-4 h-4"></i>
-          <span>Check-In 30 Detik</span>
+          <span>Isi Laporan Pekan</span>
         </button>
         <button onclick="closeModal(); openCreateTaskModal();" class="p-3 rounded-xl bg-gray-50 border border-gray-200 text-gray-800 font-bold flex items-center gap-2 text-left hover:bg-gray-100">
           <i data-lucide="plus-circle" class="w-4 h-4 text-brand-emerald"></i>
@@ -1023,35 +1023,35 @@ function openQuickActionSheet() {
         </button>
         <button onclick="closeModal(); navigateTo('projects');" class="p-3 rounded-xl bg-gray-50 border border-gray-200 text-gray-800 font-semibold flex items-center gap-2 text-left hover:bg-gray-100">
           <i data-lucide="briefcase" class="w-4 h-4 text-emerald-700"></i>
-          <span>Proyek & Triage</span>
+          <span>Proyek &amp; Revisi</span>
         </button>
         <button onclick="closeModal(); navigateTo('finance');" class="p-3 rounded-xl bg-gray-50 border border-gray-200 text-gray-800 font-semibold flex items-center gap-2 text-left hover:bg-gray-100">
           <i data-lucide="wallet" class="w-4 h-4 text-amber-700"></i>
-          <span>Keuangan & Syirkah</span>
+          <span>Kas &amp; Bagi Hasil</span>
         </button>
         <button onclick="closeModal(); navigateTo('crm');" class="p-3 rounded-xl bg-gray-50 border border-gray-200 text-gray-800 font-semibold flex items-center gap-2 text-left hover:bg-gray-100">
           <i data-lucide="kanban" class="w-4 h-4 text-sky-700"></i>
-          <span>Pipeline CRM</span>
+          <span>Calon Klien</span>
         </button>
         <button onclick="closeModal(); navigateTo('academy');" class="p-3 rounded-xl bg-gray-50 border border-gray-200 text-gray-800 font-semibold flex items-center gap-2 text-left hover:bg-gray-100">
           <i data-lucide="graduation-cap" class="w-4 h-4 text-emerald-800"></i>
-          <span>AI Academy (Lini 5)</span>
+          <span>Kelas Pelatihan AI</span>
         </button>
         <button onclick="closeModal(); navigateTo('affiliate');" class="p-3 rounded-xl bg-gray-50 border border-gray-200 text-gray-800 font-semibold flex items-center gap-2 text-left hover:bg-gray-100">
           <i data-lucide="clapperboard" class="w-4 h-4 text-orange-600"></i>
-          <span>Media & Affiliate</span>
+          <span>Konten &amp; Afiliasi</span>
         </button>
         <button onclick="closeModal(); navigateTo('archives');" class="p-3 rounded-xl bg-gray-50 border border-gray-200 text-gray-800 font-semibold flex items-center gap-2 text-left hover:bg-gray-100">
           <i data-lucide="folder-archive" class="w-4 h-4 text-teal-700"></i>
-          <span>Arsip & Vault (NDA)</span>
+          <span>Dokumen &amp; File</span>
         </button>
         <button onclick="closeModal(); navigateTo('analytics');" class="p-3 rounded-xl bg-gray-50 border border-gray-200 text-gray-800 font-semibold flex items-center gap-2 text-left hover:bg-gray-100">
           <i data-lucide="bar-chart-3" class="w-4 h-4 text-purple-700"></i>
-          <span>Analitik & Wellbeing</span>
+          <span>Grafik &amp; Beban Tim</span>
         </button>
         <button onclick="closeModal(); navigateTo('system');" class="p-3 rounded-xl bg-gray-50 border border-gray-200 text-gray-800 font-semibold flex items-center gap-2 text-left hover:bg-gray-100">
           <i data-lucide="settings" class="w-4 h-4 text-gray-600"></i>
-          <span>Sistem & Audit Log</span>
+          <span>Pengaturan &amp; Reset</span>
         </button>
       </div>
     </div>
@@ -1140,34 +1140,34 @@ function navigateTo(viewName) {
   const breadcrumb = document.getElementById('breadcrumb-current-page');
   const clusterEl = document.getElementById('breadcrumb-cluster');
   const clusters = {
-    overview: 'Ringkasan & Kinerja',
-    analytics: 'Ringkasan & Kinerja',
-    tasks: 'Eksekusi & Kolaborasi',
-    reports: 'Eksekusi & Kolaborasi',
-    archives: 'Eksekusi & Kolaborasi',
-    projects: 'Komersial & Keuangan',
-    crm: 'Komersial & Keuangan',
-    finance: 'Komersial & Keuangan',
-    academy: 'Unit Pertumbuhan',
-    affiliate: 'Unit Pertumbuhan',
-    integrations: 'Tata Kelola & Otomasi',
-    system: 'Tata Kelola & Otomasi',
-    'client-portal': 'Tata Kelola & Otomasi'
+    overview: 'Utama',
+    analytics: 'Utama',
+    tasks: 'Pekerjaan',
+    reports: 'Pekerjaan',
+    archives: 'Pekerjaan',
+    projects: 'Proyek & Keuangan',
+    crm: 'Proyek & Keuangan',
+    finance: 'Proyek & Keuangan',
+    academy: 'Program',
+    affiliate: 'Program',
+    integrations: 'Pengaturan',
+    system: 'Pengaturan',
+    'client-portal': 'Pengaturan'
   };
   const titles = {
-    overview: 'Beranda',
-    tasks: 'Papan Tugas (Kanban & Table)',
-    reports: 'Lapor & Syura (Async-First)',
-    archives: 'Arsip & Dokumen (Link-First Vault)',
-    projects: 'Proyek & Payment Gate',
-    crm: 'Pipeline CRM & Kemitraan',
-    finance: 'Keuangan & Bagi Hasil Syirkah',
-    academy: 'AI Academy (Lini 5)',
-    affiliate: 'Media & Affiliate (Lini 4)',
-    integrations: 'Bot WhatsApp & Telegram',
-    analytics: 'Analitik & Laporan Akademik (MKUT.102)',
-    system: 'Pengaturan & Audit Log',
-    'client-portal': 'Portal Klien B2B (Read-Only)'
+    overview: 'Ringkasan',
+    tasks: 'Daftar Tugas',
+    reports: 'Laporan & Rapat',
+    archives: 'Dokumen & File',
+    projects: 'Proyek & Revisi',
+    crm: 'Calon Klien',
+    finance: 'Kas & Bagi Hasil',
+    academy: 'Kelas Pelatihan AI',
+    affiliate: 'Konten & Afiliasi',
+    integrations: 'Notifikasi WA / TG',
+    analytics: 'Grafik & Beban Tim',
+    system: 'Pengaturan & Reset',
+    'client-portal': 'Halaman Klien'
   };
   if (breadcrumb) {
     breadcrumb.textContent = titles[viewName] || 'Dashboard';
@@ -1298,43 +1298,39 @@ function renderOverviewView() {
   return `
     <div class="space-y-6">
       
-      <!-- Studio Hero Header with Financial & Operational Pulse (Notion Editorial Page Header) -->
+      <!-- Header Ringkas -->
       <div class="kk-page-header xl:flex-row xl:items-center">
         
-        <!-- Left: Greetings & Context -->
         <div class="space-y-1.5 min-w-0">
           <div class="flex items-center gap-2">
             <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#EEF5F2] dark:bg-[#162620] text-[#0F4C3A] dark:text-emerald-300 border border-[#CFE0D8] dark:border-[#23362F]">
               <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-              Sprint ${store.state.currentSprint || 1} &middot; Q1 Bootstrapping
+              Pekan ${store.state.currentSprint || 1}
             </span>
-            <span class="text-xs text-gray-400 dark:text-gray-500">&middot;</span>
-            <span class="text-xs text-[#4B5563] dark:text-gray-400">STMIK Tazkia</span>
           </div>
           <h2 class="kk-page-title text-xl sm:text-[26px]">
-            Assalamu&apos;alaikum, ${user.name.split(' ')[0]}
+            Halo, ${user.name.split(' ')[0]}
           </h2>
           <p class="kk-page-subtitle text-xs sm:text-sm">
-            Pusat komando operasional harian, disiplin kas syariah, dan kolaborasi 7 Co-Founder KaryaKita.
+            Pantau tugasmu, isi laporan mingguan, dan lihat kas tim dari satu halaman.
           </p>
         </div>
 
-        <!-- Right Side: Compact Spotlight Card + Quick Action Buttons -->
+        <!-- Kas Tim & Aksi Cepat -->
         <div class="flex flex-wrap items-center gap-3 shrink-0">
           
-          <!-- Compact Spotlight Card: Kas Mandiri Rp3,5M -->
-          <div class="card-spotlight p-3 sm:py-2.5 sm:px-4 rounded-xl bg-[#0F4C3A] text-white border border-[#1A6B52] flex items-center gap-3.5 relative overflow-hidden">
+          <div class="card-spotlight p-3 sm:py-2.5 sm:px-4 rounded-xl bg-[#0F4C3A] text-white border border-[#1A6B52] flex items-center gap-3.5 relative overflow-hidden cursor-pointer" onclick="navigateTo('finance')" title="Klik untuk lihat rincian kas">
             <div class="w-8 h-8 rounded-lg bg-white/15 text-[#FCD34D] flex items-center justify-center shrink-0">
               <i data-lucide="wallet" class="w-4 h-4"></i>
             </div>
             <div class="space-y-1">
               <div class="flex items-center justify-between gap-4 text-[10px]">
-                <span class="font-semibold text-emerald-100 tracking-wider">Kas Mandiri Studio</span>
+                <span class="font-semibold text-emerald-100">Kas Tim</span>
                 <span class="font-bold text-[#FCD34D] tabular-nums">${gradPct}%</span>
               </div>
               <div class="flex items-baseline gap-2">
                 <span class="text-sm font-extrabold text-white font-heading tabular-nums">${formatRp(cashBalance)}</span>
-                <span class="text-[10px] text-emerald-200/80">/ Rp3,5M</span>
+                <span class="text-[10px] text-emerald-200/80">/ Rp3,5 jt</span>
               </div>
               <div class="w-36 sm:w-44 bg-black/30 rounded-full h-1.5 overflow-hidden">
                 <div class="bg-[#FCD34D] h-1.5 rounded-full transition-all duration-500" style="width: ${gradPct}%;"></div>
@@ -1342,20 +1338,19 @@ function renderOverviewView() {
             </div>
           </div>
 
-          <!-- Quick Action Buttons -->
           <div class="flex flex-wrap items-center gap-2">
-            <button onclick="navigateTo('tasks')" class="px-3.5 py-2 rounded-lg btn-kk-primary text-xs font-semibold flex items-center gap-1.5 cursor-pointer" aria-label="Buat Tugas Baru di Papan Tugas">
+            <button onclick="navigateTo('tasks')" class="px-3.5 py-2 rounded-lg btn-kk-primary text-xs font-semibold flex items-center gap-1.5 cursor-pointer" aria-label="Buat Tugas Baru">
               <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-              <span>Tugas Baru</span>
+              <span>+ Tugas Baru</span>
             </button>
-            <button onclick="navigateTo('reports')" class="px-3 py-2 rounded-lg border border-[#CFE0D8] dark:border-[#23362F] text-[#4B5563] dark:text-gray-300 hover:bg-[#EEF5F2] dark:hover:bg-[#162620] text-xs font-semibold transition-colors duration-200 flex items-center gap-1.5 cursor-pointer" aria-label="Lapor Check-In Rabu">
-              <i data-lucide="message-square-heart" class="w-3.5 h-3.5 text-[#B45309] dark:text-[#F59E0B]"></i>
-              <span>Lapor Rabu</span>
+            <button onclick="navigateTo('reports')" class="px-3 py-2 rounded-lg border border-[#CFE0D8] dark:border-[#23362F] text-[#4B5563] dark:text-gray-300 hover:bg-[#EEF5F2] dark:hover:bg-[#162620] text-xs font-semibold transition-colors duration-200 flex items-center gap-1.5 cursor-pointer" aria-label="Isi Laporan Pekan">
+              <i data-lucide="clipboard-check" class="w-3.5 h-3.5 text-[#B45309] dark:text-[#F59E0B]"></i>
+              <span>Isi Laporan Pekan</span>
             </button>
             ${['SUPER_ADMIN', 'FINANCE_ADMIN', 'OPS_ADMIN'].includes(user.role) ? `
-              <button onclick="openCeoPaymentAdminTab()" class="px-3 py-2 rounded-lg btn-kk-ghost text-xs font-semibold flex items-center gap-1.5 cursor-pointer" aria-label="Panel Admin Pembayaran Web & AI Academy">
+              <button onclick="openCeoPaymentAdminTab()" class="px-3 py-2 rounded-lg btn-kk-ghost text-xs font-semibold flex items-center gap-1.5 cursor-pointer" aria-label="Cek Pembayaran Masuk">
                 <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
-                <span>Panel Admin Web &amp; WA</span>
+                <span>Cek Pembayaran</span>
               </button>
             ` : ''}
           </div>
@@ -1364,104 +1359,104 @@ function renderOverviewView() {
 
       </div>
 
-      <!-- 4 Core KPI Cards with Strict Tabular Numerics & Flat Hairline Borders -->
+      <!-- 4 Kartu Ringkasan -->
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         
-        <!-- KPI 1: Micro-Sprint Progress -->
-        <div class="card-surface p-4 sm:p-5 flex flex-col justify-between hover:border-[#0F4C3A] dark:hover:border-emerald-500 transition-colors duration-200">
+        <!-- Kartu 1: Tugas Selesai -->
+        <div class="card-surface p-4 sm:p-5 flex flex-col justify-between hover:border-[#0F4C3A] dark:hover:border-emerald-500 transition-colors duration-200 cursor-pointer" onclick="navigateTo('tasks')">
           <div class="flex items-center justify-between text-gray-500 dark:text-gray-400">
-            <span class="text-xs font-semibold">Sprint ${store.state.currentSprint || 1} Eksekusi</span>
+            <span class="text-xs font-semibold">Tugas Selesai</span>
             <div class="w-8 h-8 rounded-lg bg-[#EEF5F2] dark:bg-[#162620] text-[#0F4C3A] dark:text-emerald-400 flex items-center justify-center">
               <i data-lucide="check-circle" class="w-4 h-4"></i>
             </div>
           </div>
           <div class="mt-3">
             <div class="text-2xl font-bold font-heading text-[#1F2937] dark:text-white tabular-nums">
-              ${doneTasks} <span class="text-sm font-medium text-gray-500 dark:text-gray-400">/ ${totalTasks} Selesai</span>
+              ${doneTasks} <span class="text-sm font-medium text-gray-500 dark:text-gray-400">/ ${totalTasks}</span>
             </div>
             <div class="w-full bg-[#EEF5F2] dark:bg-gray-800 rounded-full h-2 mt-2.5 overflow-hidden">
               <div class="bg-[#0F4C3A] dark:bg-emerald-500 h-2 rounded-full transition-all duration-500" style="width: ${taskProgressPct}%;"></div>
             </div>
-            <span class="text-[11px] text-[#4B5563] dark:text-gray-400 mt-1.5 block font-medium tabular-nums">${taskProgressPct}% tingkat penyelesaian sprint</span>
+            <span class="text-[11px] text-[#4B5563] dark:text-gray-400 mt-1.5 block font-medium tabular-nums">${taskProgressPct}% selesai pekan ini</span>
           </div>
         </div>
 
-        <!-- KPI 2: Async Check-In Rabu -->
-        <div class="card-surface p-4 sm:p-5 flex flex-col justify-between hover:border-[#0F4C3A] dark:hover:border-emerald-500 transition-colors duration-200">
+        <!-- Kartu 2: Laporan Tim -->
+        <div class="card-surface p-4 sm:p-5 flex flex-col justify-between hover:border-[#0F4C3A] dark:hover:border-emerald-500 transition-colors duration-200 cursor-pointer" onclick="navigateTo('reports')">
           <div class="flex items-center justify-between text-gray-500 dark:text-gray-400">
-            <span class="text-xs font-semibold">Async Check-In Rabu</span>
+            <span class="text-xs font-semibold">Laporan Mingguan</span>
             <div class="w-8 h-8 rounded-lg bg-amber-50 dark:bg-amber-950/60 text-[#B45309] dark:text-amber-400 flex items-center justify-center">
               <i data-lucide="clock" class="w-4 h-4"></i>
             </div>
           </div>
           <div class="mt-3">
             <div class="text-2xl font-bold font-heading text-[#1F2937] dark:text-white tabular-nums">
-              ${checkinsCount} <span class="text-sm font-medium text-gray-500 dark:text-gray-400">/ ${totalFounders} Co-Founder</span>
+              ${checkinsCount} <span class="text-sm font-medium text-gray-500 dark:text-gray-400">/ ${totalFounders} Anggota</span>
             </div>
             <div class="flex items-center gap-1.5 mt-2">
-              <span class="text-[10px] bg-[#EEF5F2] text-[#0F4C3A] dark:bg-emerald-950 dark:text-emerald-300 border border-[#CFE0D8] dark:border-emerald-800 px-2 py-0.5 rounded-full font-semibold tabular-nums">${checkinsCount} Lapor</span>
-              <span class="text-[10px] bg-amber-50 text-[#B45309] dark:bg-amber-950 dark:text-amber-300 border border-amber-200 dark:border-amber-800 px-2 py-0.5 rounded-full font-semibold tabular-nums">${Math.max(0, totalFounders - checkinsCount)} Pending</span>
+              <span class="text-[10px] bg-[#EEF5F2] text-[#0F4C3A] dark:bg-emerald-950 dark:text-emerald-300 border border-[#CFE0D8] dark:border-emerald-800 px-2 py-0.5 rounded-full font-semibold tabular-nums">${checkinsCount} Sudah</span>
+              <span class="text-[10px] bg-amber-50 text-[#B45309] dark:bg-amber-950 dark:text-amber-300 border border-amber-200 dark:border-amber-800 px-2 py-0.5 rounded-full font-semibold tabular-nums">${Math.max(0, totalFounders - checkinsCount)} Belum</span>
             </div>
-            <span class="text-[11px] text-[#4B5563] dark:text-gray-400 mt-1.5 block">&lt; 90 detik via ponsel</span>
+            <span class="text-[11px] text-[#4B5563] dark:text-gray-400 mt-1.5 block">Klik untuk isi laporan</span>
           </div>
         </div>
 
-        <!-- KPI 3: Proyek & Payment Gate Status -->
+        <!-- Kartu 3: Proyek Berjalan -->
         <div class="card-surface p-4 sm:p-5 flex flex-col justify-between hover:border-[#0F4C3A] dark:hover:border-emerald-500 transition-colors duration-200 cursor-pointer" onclick="navigateTo('projects')">
           <div class="flex items-center justify-between text-gray-500 dark:text-gray-400">
-            <span class="text-xs font-semibold">Payment Gate Radar</span>
+            <span class="text-xs font-semibold">Status Proyek Klien</span>
             <div class="w-8 h-8 rounded-lg bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-400 flex items-center justify-center">
               <i data-lucide="shield-check" class="w-4 h-4"></i>
             </div>
           </div>
           <div class="mt-3">
             <div class="text-2xl font-bold font-heading text-[#1F2937] dark:text-white tabular-nums">
-              ${activeProjectsCount} <span class="text-sm font-medium text-gray-500 dark:text-gray-400">Proyek Aktif</span>
+              ${activeProjectsCount} <span class="text-sm font-medium text-gray-500 dark:text-gray-400">Proyek</span>
             </div>
             <div class="flex flex-wrap items-center gap-1.5 mt-2 text-[10px]">
-              <span class="px-2 py-0.5 rounded-full bg-amber-50 text-[#B45309] dark:bg-amber-950 dark:text-amber-300 border border-amber-200 dark:border-amber-800 font-semibold tabular-nums" title="Menunggu DP 50%">
-                ${waitingDpProjects} Menunggu DP
+              <span class="px-2 py-0.5 rounded-full bg-amber-50 text-[#B45309] dark:bg-amber-950 dark:text-amber-300 border border-amber-200 dark:border-amber-800 font-semibold tabular-nums">
+                ${waitingDpProjects} Belum DP
               </span>
-              <span class="px-2 py-0.5 rounded-full bg-[#EEF5F2] text-[#0F4C3A] dark:bg-emerald-950 dark:text-emerald-300 border border-[#CFE0D8] dark:border-emerald-800 font-semibold tabular-nums" title="DP 50% Verified / Lunas 100%">
+              <span class="px-2 py-0.5 rounded-full bg-[#EEF5F2] text-[#0F4C3A] dark:bg-emerald-950 dark:text-emerald-300 border border-[#CFE0D8] dark:border-emerald-800 font-semibold tabular-nums">
                 ${inProgressProjects + paid100Projects} Produksi
               </span>
             </div>
-            <span class="text-[11px] text-sky-700 dark:text-sky-400 font-semibold mt-1.5 block">Guardrail DP 50% Aktif &rarr;</span>
+            <span class="text-[11px] text-sky-700 dark:text-sky-400 font-semibold mt-1.5 block">Wajib DP 50% sebelum mulai &rarr;</span>
           </div>
         </div>
 
-        <!-- KPI 4: Tugas Terhambat & Bantuan Tim -->
+        <!-- Kartu 4: Tugas Terkendala -->
         <div class="card-surface p-4 sm:p-5 flex flex-col justify-between cursor-pointer hover:border-red-400 dark:hover:border-red-700 transition-colors duration-200" onclick="navigateTo('tasks')">
           <div class="flex items-center justify-between text-gray-500 dark:text-gray-400">
-            <span class="text-xs font-semibold">Kendala &amp; Bantuan</span>
+            <span class="text-xs font-semibold">Tugas Terkendala</span>
             <div class="w-8 h-8 rounded-lg bg-red-50 dark:bg-red-950/60 text-red-700 dark:text-red-400 flex items-center justify-center">
               <i data-lucide="alert-octagon" class="w-4 h-4"></i>
             </div>
           </div>
           <div class="mt-3">
             <div class="text-2xl font-bold font-heading text-red-700 dark:text-red-400 tabular-nums">
-              ${blockedTasks.length} <span class="text-sm font-medium text-gray-500 dark:text-gray-400">Tugas Terhambat</span>
+              ${blockedTasks.length} <span class="text-sm font-medium text-gray-500 dark:text-gray-400">Kendala</span>
             </div>
             <p class="text-[11px] text-[#4B5563] dark:text-gray-400 mt-2">
-              ${blockedTasks.length > 0 ? 'Butuh bantuan & musyawarah tim' : 'Alhamdulillah seluruh tugas lancar'}
+              ${blockedTasks.length > 0 ? 'Butuh bantuan tim lain' : 'Semua tugas berjalan lancar'}
             </p>
             <span class="text-[11px] text-red-600 dark:text-red-400 font-semibold mt-1.5 flex items-center gap-1">
-              Lihat di Papan Tugas &rarr;
+              Buka Daftar Tugas &rarr;
             </span>
           </div>
         </div>
 
       </div>
 
-      <!-- Supportive Rhythm Pulse: Status Kapasitas & Kesiapan 7 Co-Founder -->
+      <!-- Kesiapan Tim Pekan Ini (Rhythm Pulse) -->
       <div class="card-surface p-5 sm:p-6">
         <div class="flex items-center justify-between mb-4">
           <div>
             <h3 class="font-heading font-bold text-sm sm:text-base text-gray-900 dark:text-white flex items-center gap-2">
               <i data-lucide="heart-pulse" class="w-4 h-4 text-brand-emerald dark:text-emerald-400"></i>
-              Rhythm Pulse Kesiapan 7 Co-Founder
+              Rhythm Pulse (Kesiapan Tim)
             </h3>
-            <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Transparansi beban kuliah STMIK Tazkia & ketersediaan waktu tim pekan ini</p>
+            <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Lihat siapa yang luang, sibuk kuliah, atau sedang ujian pekan ini.</p>
           </div>
           <button onclick="openCapacityModal()" class="text-xs font-semibold text-brand-emerald dark:text-emerald-400 hover:underline flex items-center gap-1 cursor-pointer">
             <span>Ubah Status Saya</span>
@@ -1495,10 +1490,10 @@ function renderOverviewView() {
         </div>
       </div>
 
-      <!-- 2 Main Columns Layout -->
+      <!-- 2 Kolom Utama -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
         
-        <!-- Left Column: Tugas Saya Pekan Ini + 5 Unit Bisnis (8 cols) -->
+        <!-- Kiri: Tugas Saya + Daftar Layanan -->
         <div class="lg:col-span-8 space-y-6">
           
           <!-- Tugas Saya Pekan Ini -->
@@ -1507,24 +1502,24 @@ function renderOverviewView() {
               <div>
                 <h3 class="font-heading font-bold text-sm sm:text-base text-gray-900 dark:text-white flex items-center gap-2">
                   <i data-lucide="list-todo" class="w-4 h-4 text-brand-emerald dark:text-emerald-400"></i>
-                  Tugas Saya Pekan Ini (${user.name})
+                  Tugas Saya (${user.name.split(' ')[0]})
                 </h3>
                 <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                  Estimasi beban: <strong class="tabular-nums ${store.calculateUserWeeklyHours(user.id) > 5 ? 'text-red-600 dark:text-red-400 font-bold' : 'text-brand-emerald dark:text-emerald-400 font-bold'}">${store.calculateUserWeeklyHours(user.id)} jam / maks 5 jam</strong>
+                  Perkiraan jam kerja: <strong class="tabular-nums ${store.calculateUserWeeklyHours(user.id) > 5 ? 'text-red-600 dark:text-red-400 font-bold' : 'text-brand-emerald dark:text-emerald-400 font-bold'}">${store.calculateUserWeeklyHours(user.id)} jam / maks 5 jam per pekan</strong>
                 </p>
               </div>
               <button onclick="navigateTo('tasks')" class="text-xs font-semibold text-brand-emerald dark:text-emerald-400 hover:underline flex items-center gap-1 cursor-pointer">
-                <span>Papan Tugas</span>
+                <span>Semua Tugas</span>
                 <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
               </button>
             </div>
 
             ${myTasks.length === 0 ? `
-              <div class="text-center py-10 text-gray-400 dark:text-gray-500 text-xs">
+              <div class="text-center py-8 text-gray-400 dark:text-gray-500 text-xs">
                 <i data-lucide="sparkles" class="w-8 h-8 mx-auto text-emerald-400 mb-2"></i>
-                <p class="font-medium">Tidak ada tugas aktif untuk ${user.name} di Sprint ini.</p>
+                <p class="font-medium">Belum ada tugas untukmu pekan ini.</p>
                 <button onclick="navigateTo('tasks')" class="mt-3 px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-brand-emerald dark:text-emerald-400 text-xs font-semibold border border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100 transition cursor-pointer">
-                  + Buat Tugas Baru
+                  + Tambah Tugas
                 </button>
               </div>
             ` : `
@@ -1539,13 +1534,13 @@ function renderOverviewView() {
                         <span class="text-[10px] px-2 py-0.5 rounded-full font-medium badge-status-${t.status.toLowerCase()}">
                           ${t.status}
                         </span>
-                        ${t.isBlocked ? '<span class="text-[10px] bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300 px-1.5 py-0.2 rounded-full font-bold">BLOCKED</span>' : ''}
+                        ${t.isBlocked ? '<span class="text-[10px] bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300 px-1.5 py-0.2 rounded-full font-bold">TERKENDALA</span>' : ''}
                       </div>
                       <h4 class="text-xs font-bold text-gray-800 dark:text-white truncate">${t.title}</h4>
                       <p class="text-[11px] text-gray-500 dark:text-gray-400 mt-1 flex items-center gap-2">
                         <span class="tabular-nums"><i data-lucide="clock" class="w-3 h-3 inline mr-1 text-gray-400"></i>${t.hoursEstimate} jam</span>
                         <span>•</span>
-                        <span class="tabular-nums">Tenggat: ${t.dueDate || '-'}</span>
+                        <span class="tabular-nums">Batas: ${t.dueDate || '-'}</span>
                       </p>
                     </div>
                     <div class="flex items-center gap-1.5 self-end sm:self-center shrink-0">
@@ -1555,7 +1550,7 @@ function renderOverviewView() {
                         </button>
                       ` : `
                         <span class="text-xs text-emerald-700 dark:text-emerald-400 font-semibold flex items-center gap-1 bg-emerald-50 dark:bg-emerald-950/60 px-2.5 py-1 rounded-xl border border-emerald-200 dark:border-emerald-800">
-                          <i data-lucide="check-check" class="w-3.5 h-3.5"></i> Itqan
+                          <i data-lucide="check-check" class="w-3.5 h-3.5"></i> Selesai
                         </span>
                       `}
                     </div>
@@ -1565,26 +1560,25 @@ function renderOverviewView() {
             `}
           </div>
 
-          <!-- Portofolio 5 Unit Bisnis KaryaKita -->
-          <div class="card-surface p-5 sm:p-6">
-            <div class="flex items-center justify-between mb-3.5">
-              <h3 class="font-heading font-bold text-sm sm:text-base text-gray-900 dark:text-white flex items-center gap-2">
+          <!-- Ringkasan 5 Layanan (Dilipat agar tampilan tidak penuh) -->
+          <details class="card-surface p-4 sm:p-5 group">
+            <summary class="flex items-center justify-between cursor-pointer list-none select-none">
+              <div class="flex items-center gap-2">
                 <i data-lucide="grid" class="w-4 h-4 text-brand-emerald dark:text-emerald-400"></i>
-                Portofolio 5 Unit Bisnis KaryaKita
-              </h3>
-              <span class="text-[10px] text-gray-500 dark:text-gray-400 font-medium">Model Inkubasi Studio</span>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                <span class="font-heading font-bold text-sm text-gray-900 dark:text-white">Daftar 5 Layanan KaryaKita</span>
+              </div>
+              <span class="text-xs font-semibold text-[#0F4C3A] dark:text-emerald-400">Tampilkan / Sembunyikan</span>
+            </summary>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 mt-4">
               ${Object.values(store.state.units).filter(u => u.code !== 'INTERNAL_OPS').map(u => {
                 const unitProjects = store.state.projects.filter(p => p.unitId === u.code).length;
                 const unitTasks = store.state.tasks.filter(t => t.unitId === u.code).length;
                 return `
-                  <div class="p-3.5 rounded-xl border border-[#CFE0D8] dark:border-[#23362F] bg-white dark:bg-[#121C18] hover:border-[#0F4C3A] dark:hover:border-emerald-500 transition-colors duration-200">
+                  <div class="p-3.5 rounded-xl border border-[#CFE0D8] dark:border-[#23362F] bg-white dark:bg-[#121C18]">
                     <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${u.badgeClass}">
                       ${u.name.split(' (')[0]}
                     </span>
-                    <p class="text-[11px] text-gray-500 dark:text-gray-400 mt-2 line-clamp-2 leading-relaxed">${u.desc}</p>
-                    <div class="mt-3 pt-2.5 border-t border-gray-100 dark:border-gray-800/80 flex items-center justify-between text-[11px] text-gray-600 dark:text-gray-400 font-medium">
+                    <div class="mt-2.5 flex items-center justify-between text-[11px] text-gray-600 dark:text-gray-400 font-medium">
                       <span class="tabular-nums font-semibold">${unitProjects} Proyek</span>
                       <span class="tabular-nums font-semibold">${unitTasks} Tugas</span>
                     </div>
@@ -1592,25 +1586,23 @@ function renderOverviewView() {
                 `;
               }).join('')}
             </div>
-          </div>
+          </details>
 
         </div>
 
-        <!-- Right Column: Activity Feed & Shariah Governance Guardrails (4 cols) -->
+        <!-- Kanan: Aktivitas Terbaru -->
         <div class="lg:col-span-4 space-y-6">
           
-          <!-- Linimasa Aktivitas Realtime -->
           <div class="card-surface p-5 sm:p-6">
             <div class="flex items-center justify-between mb-4">
               <h3 class="font-heading font-bold text-sm text-gray-900 dark:text-white flex items-center gap-2">
                 <i data-lucide="activity" class="w-4 h-4 text-brand-emerald dark:text-emerald-400"></i>
-                Linimasa Aktivitas Studio
+                Aktivitas Terbaru
               </h3>
-              <span class="text-[10px] bg-emerald-50 dark:bg-emerald-950/60 text-brand-emerald dark:text-emerald-400 px-2 py-0.5 rounded-full font-mono border border-emerald-200 dark:border-emerald-800">Live</span>
             </div>
 
             <div class="space-y-4">
-              ${store.state.auditLogs.slice(0, 6).map(log => `
+              ${store.state.auditLogs.slice(0, 4).map(log => `
                 <div class="relative pl-5 border-l-2 border-emerald-200 dark:border-emerald-800">
                   <div class="absolute -left-[5px] top-1 w-2 h-2 rounded-full bg-brand-emerald dark:bg-emerald-400"></div>
                   <p class="text-xs font-semibold text-gray-800 dark:text-gray-200">${log.actorName}</p>
@@ -1620,37 +1612,9 @@ function renderOverviewView() {
               `).join('')}
             </div>
 
-            <button onclick="navigateTo('system')" class="w-full mt-4 text-center text-xs text-brand-emerald dark:text-emerald-400 font-semibold hover:underline cursor-pointer block" aria-label="Buka Semua Audit Log Studio">
-              Buka Semua Audit Log →
+            <button onclick="navigateTo('system')" class="w-full mt-4 text-center text-xs text-brand-emerald dark:text-emerald-400 font-semibold hover:underline cursor-pointer block" aria-label="Lihat Semua Riwayat Aktivitas">
+              Lihat Semua Aktivitas →
             </button>
-          </div>
-
-          <!-- Guardrails by Design Shariah Compliance Card (Flat Deep Emerald Contrast Island) -->
-          <div class="rounded-xl p-5 bg-[#0F4C3A] text-white border border-[#1A6B52]">
-            <div class="flex items-center gap-2 mb-3">
-              <div class="w-7 h-7 rounded-lg bg-white/15 flex items-center justify-center text-[#FCD34D]">
-                <i data-lucide="shield" class="w-3.5 h-3.5"></i>
-              </div>
-              <h4 class="font-heading font-bold text-xs text-white">Tata Kelola Syariah &amp; Guardrails</h4>
-            </div>
-            <ul class="text-[11px] space-y-2 text-emerald-100/90 leading-relaxed">
-              <li class="flex items-start gap-2">
-                <span class="text-[#FCD34D] font-bold">&bull;</span>
-                <span><strong>Wajib DP 50%:</strong> Produksi proyek terkunci otomatis sebelum verifikasi CFO.</span>
-              </li>
-              <li class="flex items-start gap-2">
-                <span class="text-[#FCD34D] font-bold">&bull;</span>
-                <span><strong>Graduation Rule:</strong> Kas ditahan 70% hingga cadangan Rp3,5 juta tercapai.</span>
-              </li>
-              <li class="flex items-start gap-2">
-                <span class="text-[#FCD34D] font-bold">&bull;</span>
-                <span><strong>Radar 3–5 Jam:</strong> Membatasi beban kerja agar tidak mengganggu kuliah.</span>
-              </li>
-              <li class="flex items-start gap-2">
-                <span class="text-[#FCD34D] font-bold">&bull;</span>
-                <span><strong>Zakat 2,5%:</strong> Dipotong otomatis dari laba sebelum bagi hasil Syirkah &apos;Abdan.</span>
-              </li>
-            </ul>
           </div>
 
         </div>
@@ -1681,25 +1645,24 @@ function renderTasksView() {
   });
 
   const columns = [
-    { id: 'BACKLOG', title: 'Backlog', color: 'border-gray-300' },
-    { id: 'TODO', title: 'To Do Pekan Ini', color: 'border-slate-400' },
-    { id: 'IN_PROGRESS', title: 'In Progress', color: 'border-sky-500' },
-    { id: 'REVIEW', title: 'Review / QA', color: 'border-amber-500' },
-    { id: 'DONE', title: 'Done (Itqan)', color: 'border-emerald-600' }
+    { id: 'BACKLOG', title: 'Rencana', color: 'border-gray-300' },
+    { id: 'TODO', title: 'Tugas Pekan Ini', color: 'border-slate-400' },
+    { id: 'IN_PROGRESS', title: 'Dikerjakan', color: 'border-sky-500' },
+    { id: 'REVIEW', title: 'Diperiksa', color: 'border-amber-500' },
+    { id: 'DONE', title: 'Selesai', color: 'border-emerald-600' }
   ];
 
   return `
     <div class="space-y-5">
       
-      <!-- Notion Editorial Page Header -->
       <div class="kk-page-header">
         <div class="space-y-1 min-w-0">
           <div class="flex items-center gap-2">
-            <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#EEF5F2] dark:bg-[#162620] text-[#0F4C3A] dark:text-emerald-300 border border-[#CFE0D8] dark:border-[#23362F]">Eksekusi &amp; Kolaborasi</span>
+            <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#EEF5F2] dark:bg-[#162620] text-[#0F4C3A] dark:text-emerald-300 border border-[#CFE0D8] dark:border-[#23362F]">Pekerjaan</span>
             <span class="text-xs text-[#4B5563] dark:text-gray-400 tabular-nums">${tasks.length} Tugas</span>
           </div>
-          <h2 class="kk-page-title text-xl sm:text-2xl">Papan Tugas &amp; Eksekusi</h2>
-          <p class="kk-page-subtitle text-xs sm:text-sm">Kelola alur kerja mingguan 5 unit bisnis dalam batas sehat 3&ndash;5 jam per pekan.</p>
+          <h2 class="kk-page-title text-xl sm:text-2xl">Daftar Tugas Tim</h2>
+          <p class="kk-page-subtitle text-xs sm:text-sm">Cara pakai: klik &ldquo;Buat Tugas Baru&rdquo;, pilih penanggung jawab, lalu ubah statusnya hingga Selesai.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2 shrink-0">
           ${['SUPER_ADMIN', 'OPS_ADMIN'].includes(user.role) && (store.state.tasks.length > 0 || store.state.projects.length > 0) ? `
@@ -2316,35 +2279,33 @@ function renderReportsView() {
   return `
     <div class="space-y-5">
       
-      <!-- Notion Page Header -->
       <div class="kk-page-header">
         <div class="space-y-1 min-w-0">
           <div class="flex items-center gap-2">
-            <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#EEF5F2] dark:bg-[#162620] text-[#0F4C3A] dark:text-emerald-300 border border-[#CFE0D8] dark:border-[#23362F]">Ritme &amp; Musyawarah</span>
-            <span class="text-xs text-[#4B5563] dark:text-gray-400">Sprint ${store.state.currentSprint || 1}</span>
+            <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#EEF5F2] dark:bg-[#162620] text-[#0F4C3A] dark:text-emerald-300 border border-[#CFE0D8] dark:border-[#23362F]">Pekerjaan</span>
+            <span class="text-xs text-[#4B5563] dark:text-gray-400">Pekan ${store.state.currentSprint || 1}</span>
           </div>
-          <h2 class="kk-page-title text-xl sm:text-2xl">Laporan Mingguan &amp; Syura</h2>
-          <p class="kk-page-subtitle text-xs sm:text-sm">Laporan asinkron Rabu malam kurang dari 90 detik serta pencatatan mufakat mingguan tim.</p>
+          <h2 class="kk-page-title text-xl sm:text-2xl">Laporan Mingguan &amp; Rapat</h2>
+          <p class="kk-page-subtitle text-xs sm:text-sm">Cara pakai: isi laporan progres tiap pekan, catat hasil rapat, dan pantau pembagian kerja tim.</p>
         </div>
         <button onclick="copyCheckinsToWhatsApp()" class="btn-kk-ghost text-xs font-semibold px-3.5 py-2 rounded-lg flex items-center gap-1.5 shrink-0 cursor-pointer">
           <i data-lucide="copy" class="w-3.5 h-3.5"></i>
-          <span>Salin Rekap WA</span>
+          <span>Salin ke WhatsApp</span>
         </button>
       </div>
 
-      <!-- Notion Segmented Tabs -->
       <div class="kk-tab-strip text-xs font-semibold">
         <button id="tab-reports-checkin" class="px-3.5 py-2 rounded-lg whitespace-nowrap transition-colors flex items-center gap-1.5 cursor-pointer ${reportsActiveTab === 'checkin' ? 'bg-white dark:bg-[#121C18] text-[#0F4C3A] dark:text-emerald-300 border border-[#CFE0D8] dark:border-[#23362F]' : 'text-[#4B5563] dark:text-gray-300 hover:text-[#1F2937]'}">
           <i data-lucide="clock" class="w-3.5 h-3.5"></i>
-          <span>Async Check-In Rabu Malam</span>
+          <span>Laporan Pekan Ini</span>
         </button>
         <button id="tab-reports-syura" class="px-3.5 py-2 rounded-lg whitespace-nowrap transition-colors flex items-center gap-1.5 cursor-pointer ${reportsActiveTab === 'syura' ? 'bg-white dark:bg-[#121C18] text-[#0F4C3A] dark:text-emerald-300 border border-[#CFE0D8] dark:border-[#23362F]' : 'text-[#4B5563] dark:text-gray-300 hover:text-[#1F2937]'}">
           <i data-lucide="users" class="w-3.5 h-3.5"></i>
-          <span>Notulen Weekly Syura (Minggu)</span>
+          <span>Catatan Rapat</span>
         </button>
         <button id="tab-reports-fairness" class="px-3.5 py-2 rounded-lg whitespace-nowrap transition-colors flex items-center gap-1.5 cursor-pointer ${reportsActiveTab === 'syirkah-fairness' ? 'bg-white dark:bg-[#121C18] text-[#0F4C3A] dark:text-emerald-300 border border-[#CFE0D8] dark:border-[#23362F]' : 'text-[#4B5563] dark:text-gray-300 hover:text-[#1F2937]'}">
           <i data-lucide="scale" class="w-3.5 h-3.5"></i>
-          <span>Indikator Keadilan Syirkah</span>
+          <span>Porsi Kerja Tim</span>
         </button>
       </div>
 
@@ -2847,19 +2808,18 @@ function renderArchivesView() {
   return `
     <div class="space-y-5">
       
-      <!-- Notion Page Header -->
       <div class="kk-page-header">
         <div class="space-y-1 min-w-0">
           <div class="flex items-center gap-2">
-            <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#EEF5F2] dark:bg-[#162620] text-[#0F4C3A] dark:text-emerald-300 border border-[#CFE0D8] dark:border-[#23362F]">Dokumentasi &amp; NDA</span>
+            <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#EEF5F2] dark:bg-[#162620] text-[#0F4C3A] dark:text-emerald-300 border border-[#CFE0D8] dark:border-[#23362F]">Pekerjaan</span>
             <span class="text-xs text-[#4B5563] dark:text-gray-400 tabular-nums">${archives.length} Berkas</span>
           </div>
-          <h2 class="kk-page-title text-xl sm:text-2xl">Arsip Dokumen &amp; Vault NDA</h2>
-          <p class="kk-page-subtitle text-xs sm:text-sm">Penyimpanan terstruktur akad klien, SOP internal, dan deliverable dengan kontrol kerahasiaan.</p>
+          <h2 class="kk-page-title text-xl sm:text-2xl">Dokumen &amp; File Penting</h2>
+          <p class="kk-page-subtitle text-xs sm:text-sm">Cara pakai: simpan tautan kontrak klien, panduan kerja, dan hasil proyek di sini.</p>
         </div>
         <button onclick="openAddArchiveModal()" class="btn-kk-primary text-xs font-semibold px-4 py-2 rounded-lg flex items-center gap-1.5 shrink-0 cursor-pointer">
           <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-          <span>Tambah Arsip / Tautan</span>
+          <span>+ Tambah File / Link</span>
         </button>
       </div>
 
@@ -3095,16 +3055,15 @@ function renderProjectsView() {
   return `
     <div class="space-y-5">
       
-      <!-- Notion Page Header -->
       <div class="kk-page-header">
         <div class="space-y-1 min-w-0">
           <div class="flex items-center gap-2">
-            <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#EEF5F2] dark:bg-[#162620] text-[#0F4C3A] dark:text-emerald-300 border border-[#CFE0D8] dark:border-[#23362F]">Gerbang DP 50%</span>
+            <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#EEF5F2] dark:bg-[#162620] text-[#0F4C3A] dark:text-emerald-300 border border-[#CFE0D8] dark:border-[#23362F]">Proyek &amp; Keuangan</span>
             <span class="text-xs text-[#4B5563] dark:text-gray-400 tabular-nums">${projects.length} Proyek</span>
           </div>
-          <h2 class="kk-page-title text-xl sm:text-2xl">Proyek, Gate &amp; Triase Revisi</h2>
+          <h2 class="kk-page-title text-xl sm:text-2xl">Proyek &amp; Revisi Klien</h2>
           <p class="kk-page-subtitle text-xs sm:text-sm">
-            Proyek B2B wajib DP 50% terverifikasi Keuangan sebelum tugas eksekusi terbuka (prinsip Maker-Checker).
+            Cara pakai: pastikan DP 50% sudah dicek bagian Keuangan sebelum pengerjaan proyek dimulai.
           </p>
         </div>
         <div class="flex items-center gap-2 flex-shrink-0 flex-wrap">
@@ -3858,12 +3817,12 @@ function submitNewProject() {
 function renderCrmView() {
   const leads = store.state.crmLeads;
   const stages = [
-    { id: 'LEAD_IN', title: 'Lead Masuk' },
-    { id: 'OUTREACH', title: 'Outreach / Follow-Up' },
-    { id: 'DISCOVERY', title: 'Discovery Call' },
-    { id: 'PROPOSAL_SENT', title: 'Proposal Terkirim' },
+    { id: 'LEAD_IN', title: 'Kontak Masuk' },
+    { id: 'OUTREACH', title: 'Sedang Dihubungi' },
+    { id: 'DISCOVERY', title: 'Diskusi Kebutuhan' },
+    { id: 'PROPOSAL_SENT', title: 'Penawaran Dikirim' },
     { id: 'NEGOTIATION', title: 'Negosiasi' },
-    { id: 'WON', title: 'Menang (Won)' }
+    { id: 'WON', title: 'Deal / Jadi Klien' }
   ];
 
   return `
@@ -3871,15 +3830,15 @@ function renderCrmView() {
       <div class="kk-page-header">
         <div class="space-y-1 min-w-0">
           <div class="flex items-center gap-2">
-            <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#EEF5F2] dark:bg-[#162620] text-[#0F4C3A] dark:text-emerald-300 border border-[#CFE0D8] dark:border-[#23362F]">Komersial B2B</span>
-            <span class="text-xs text-[#4B5563] dark:text-gray-400 tabular-nums">${leads.length} Prospek</span>
+            <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#EEF5F2] dark:bg-[#162620] text-[#0F4C3A] dark:text-emerald-300 border border-[#CFE0D8] dark:border-[#23362F]">Proyek &amp; Keuangan</span>
+            <span class="text-xs text-[#4B5563] dark:text-gray-400 tabular-nums">${leads.length} Calon Klien</span>
           </div>
-          <h2 class="kk-page-title text-xl sm:text-2xl">Pipeline CRM &amp; Kemitraan</h2>
-          <p class="kk-page-subtitle text-xs sm:text-sm">Pantau prospek dari kontak awal hingga konversi ke proyek aktif (peringatan jika jeda tindak lanjut &gt; 3 hari).</p>
+          <h2 class="kk-page-title text-xl sm:text-2xl">Daftar Calon Klien</h2>
+          <p class="kk-page-subtitle text-xs sm:text-sm">Cara pakai: catat calon klien yang masuk dan ubah tahapannya sampai Deal agar jadi proyek aktif.</p>
         </div>
         <button onclick="openAddLeadModal()" class="btn-kk-primary text-xs font-semibold px-4 py-2 rounded-lg flex items-center gap-1.5 shrink-0 cursor-pointer">
           <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-          <span>Tambah Lead Baru</span>
+          <span>+ Tambah Calon Klien</span>
         </button>
       </div>
 
@@ -4912,66 +4871,63 @@ function renderFinanceView() {
   return `
     <div class="space-y-5">
       
-      <!-- Notion Page Header -->
       <div class="kk-page-header">
         <div class="space-y-1 min-w-0">
           <div class="flex items-center gap-2">
-            <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#EEF5F2] dark:bg-[#162620] text-[#0F4C3A] dark:text-emerald-300 border border-[#CFE0D8] dark:border-[#23362F]">Keuangan Syariah</span>
-            <span class="text-xs text-[#4B5563] dark:text-gray-400">Zero-Riba &amp; Zakat 2,5%</span>
+            <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#EEF5F2] dark:bg-[#162620] text-[#0F4C3A] dark:text-emerald-300 border border-[#CFE0D8] dark:border-[#23362F]">Proyek &amp; Keuangan</span>
           </div>
-          <h2 class="kk-page-title text-xl sm:text-2xl">Keuangan &amp; Syirkah &apos;Abdan</h2>
-          <p class="kk-page-subtitle text-xs sm:text-sm">Pencatatan kas masuk/keluar, pelacak talangan Qardh Hasan, meja persetujuan CFO, dan bagi hasil tim.</p>
+          <h2 class="kk-page-title text-xl sm:text-2xl">Kas, Tagihan &amp; Bagi Hasil</h2>
+          <p class="kk-page-subtitle text-xs sm:text-sm">Cara pakai: catat uang masuk/keluar, cek pembayaran DP dari web, dan hitung pembagian hasil tim.</p>
         </div>
       </div>
 
-      <!-- 4 Financial Summary Cards -->
+      <!-- 4 Kartu Ringkasan Keuangan -->
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         
         <div class="card-spotlight p-5 bg-[#0F4C3A] text-white border border-[#1A6B52]">
-          <span class="text-[10px] text-emerald-200 block uppercase font-bold tracking-wider">Saldo Kas Mandiri Aktif</span>
+          <span class="text-[10px] text-emerald-200 block uppercase font-bold tracking-wider">Saldo Kas Saat Ini</span>
           <div class="text-xl font-bold font-heading mt-1 tabular-nums text-white">${formatRp(cashBalance)}</div>
           <span class="text-[10px] px-2.5 py-0.5 rounded-full font-semibold mt-2.5 inline-block bg-white/15 text-[#FCD34D]">
-            ${isGraduated ? 'Graduation Rule Lulus' : 'Mode Bootstrapping (< Rp3,5 Juta)'}
+            ${isGraduated ? 'Target Kas Aman Tercapai' : 'Mengumpulkan Kas (< Rp3,5 Juta)'}
           </span>
         </div>
 
         <div class="card-surface p-5">
-          <span class="text-[10px] text-[#4B5563] block uppercase font-bold tracking-wider">Total Pemasukan Bruto</span>
+          <span class="text-[10px] text-[#4B5563] block uppercase font-bold tracking-wider">Total Pemasukan</span>
           <div class="text-xl font-bold font-heading text-[#1F2937] mt-1 tabular-nums">${formatRp(totalIncome)}</div>
-          <span class="text-[11px] text-[#0F4C3A] dark:text-emerald-400 mt-2 block font-medium">Lini 1, 2 &amp; Lini 5</span>
+          <span class="text-[11px] text-[#0F4C3A] dark:text-emerald-400 mt-2 block font-medium">Semua proyek &amp; kelas</span>
         </div>
 
         <div class="card-surface p-5">
-          <span class="text-[10px] text-[#4B5563] block uppercase font-bold tracking-wider">Akumulasi Zakat 2,5%</span>
+          <span class="text-[10px] text-[#4B5563] block uppercase font-bold tracking-wider">Zakat / Infaq (2,5%)</span>
           <div class="text-xl font-bold font-heading text-[#0F4C3A] dark:text-emerald-400 mt-1 tabular-nums">${formatRp(zakat25)}</div>
-          <span class="text-[11px] text-[#4B5563] mt-2 block">Kewajiban Infaq/Zakat Perusahaan</span>
+          <span class="text-[11px] text-[#4B5563] mt-2 block">Disisihkan otomatis</span>
         </div>
 
         <div class="card-surface p-5">
-          <span class="text-[10px] text-[#4B5563] block uppercase font-bold tracking-wider">Dana Bagi Hasil (Net)</span>
+          <span class="text-[10px] text-[#4B5563] block uppercase font-bold tracking-wider">Dana Bagi Hasil Tim</span>
           <div class="text-xl font-bold font-heading text-sky-800 dark:text-sky-400 mt-1 tabular-nums">${formatRp(distributablePool)}</div>
-          <span class="text-[11px] text-sky-700 dark:text-sky-400 mt-2 block">Porsi ${sharedPct}% Syirkah &apos;Abdan</span>
+          <span class="text-[11px] text-sky-700 dark:text-sky-400 mt-2 block">Porsi ${sharedPct}% siap dibagi</span>
         </div>
 
       </div>
 
-      <!-- Notion Segmented Navigation Tabs -->
       <div class="kk-tab-strip text-xs font-semibold">
         <button id="tab-fin-ledger" class="px-3.5 py-2 rounded-lg whitespace-nowrap transition-colors flex items-center gap-1.5 cursor-pointer ${financeActiveTab === 'ledger' ? 'bg-white dark:bg-[#121C18] text-[#0F4C3A] dark:text-emerald-300 border border-[#CFE0D8] dark:border-[#23362F]' : 'text-[#4B5563] dark:text-gray-300 hover:text-[#1F2937]'}">
           <i data-lucide="receipt" class="w-3.5 h-3.5"></i>
-          <span>Buku Kas &amp; Pelacak Qardh</span>
+          <span>Buku Kas &amp; Talangan</span>
         </button>
         <button id="tab-fin-cfo-queue" class="px-3.5 py-2 rounded-lg whitespace-nowrap transition-colors flex items-center gap-1.5 cursor-pointer ${financeActiveTab === 'cfo-queue' ? 'bg-white dark:bg-[#121C18] text-[#0F4C3A] dark:text-emerald-300 border border-[#CFE0D8] dark:border-[#23362F]' : 'text-[#4B5563] dark:text-gray-300 hover:text-[#1F2937]'}">
           <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
-          <span>Meja CFO: Antrean Web, Mayar &amp; Link WA</span>
+          <span>Cek Pembayaran Masuk</span>
         </button>
         <button id="tab-fin-syirkah" class="px-3.5 py-2 rounded-lg whitespace-nowrap transition-colors flex items-center gap-1.5 cursor-pointer ${financeActiveTab === 'syirkah' ? 'bg-white dark:bg-[#121C18] text-[#0F4C3A] dark:text-emerald-300 border border-[#CFE0D8] dark:border-[#23362F]' : 'text-[#4B5563] dark:text-gray-300 hover:text-[#1F2937]'}">
           <i data-lucide="calculator" class="w-3.5 h-3.5"></i>
-          <span>Kalkulator Bagi Hasil Syirkah &apos;Abdan</span>
+          <span>Hitung Bagi Hasil</span>
         </button>
         <button id="tab-fin-invoice" class="px-3.5 py-2 rounded-lg whitespace-nowrap transition-colors flex items-center gap-1.5 cursor-pointer ${financeActiveTab === 'invoice' ? 'bg-white dark:bg-[#121C18] text-[#0F4C3A] dark:text-emerald-300 border border-[#CFE0D8] dark:border-[#23362F]' : 'text-[#4B5563] dark:text-gray-300 hover:text-[#1F2937]'}">
           <i data-lucide="printer" class="w-3.5 h-3.5"></i>
-          <span>Generator Invoice &amp; Kuitansi PDF</span>
+          <span>Buat Tagihan &amp; Kuitansi PDF</span>
         </button>
       </div>
 
@@ -5621,18 +5577,18 @@ function renderAcademyView() {
       <div class="kk-page-header">
         <div class="space-y-1 min-w-0">
           <div class="flex items-center gap-2">
-            <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full badge-unit-lini5">Unit Pertumbuhan &middot; Lini 5</span>
-            <span class="text-xs text-[#4B5563] dark:text-gray-400 tabular-nums">${batches.length} Batch</span>
+            <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full badge-unit-lini5">Program Pelatihan</span>
+            <span class="text-xs text-[#4B5563] dark:text-gray-400 tabular-nums">${batches.length} Kelas</span>
           </div>
-          <h2 class="kk-page-title text-xl sm:text-2xl">KaryaKita AI Academy</h2>
+          <h2 class="kk-page-title text-xl sm:text-2xl">Kelas Pelatihan AI</h2>
           <p class="kk-page-subtitle text-xs sm:text-sm">
-            Penanggung jawab: Alfatih (Kepala AI) &amp; Nazwa (CRO). Workshop publik dan pelatihan korporat B2B.
+            Cara pakai: buat jadwal kelas baru, pantau peserta yang sudah bayar, dan bagikan link kelas online.
           </p>
         </div>
         <div class="flex flex-wrap items-center gap-2 shrink-0">
           <button onclick="academyActiveTab='live-schedule'; renderActiveView();" class="btn-kk-ghost text-xs font-semibold px-3 py-2 rounded-lg flex items-center gap-1.5 cursor-pointer">
             <i data-lucide="calendar-clock" class="w-3.5 h-3.5"></i>
-            <span>Jadwal Live &amp; WA</span>
+            <span>Jadwal &amp; Link WA</span>
           </button>
           <button onclick="copyPaidParticipantsWa()" class="px-3 py-2 rounded-lg border border-[#CFE0D8] dark:border-[#23362F] text-[#4B5563] dark:text-gray-300 hover:bg-[#EEF5F2] text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer">
             <i data-lucide="copy" class="w-3.5 h-3.5"></i>
@@ -5640,20 +5596,19 @@ function renderAcademyView() {
           </button>
           <button onclick="openCreateBatchModal()" class="btn-kk-primary text-xs font-semibold px-4 py-2 rounded-lg flex items-center gap-1.5 cursor-pointer">
             <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-            <span>Buat Batch Baru</span>
+            <span>+ Buat Kelas</span>
           </button>
         </div>
       </div>
 
-      <!-- Sub-Navigation Tabs AI Academy -->
       <div class="kk-tab-strip text-xs font-semibold">
         <button id="tab-acad-batches" class="px-3.5 py-2 rounded-lg whitespace-nowrap transition-colors flex items-center gap-1.5 cursor-pointer ${academyActiveTab === 'batches' ? 'bg-white dark:bg-[#121C18] text-[#0F4C3A] dark:text-emerald-300 border border-[#CFE0D8] dark:border-[#23362F]' : 'text-[#4B5563] dark:text-gray-300 hover:text-[#1F2937]'}">
           <i data-lucide="layers" class="w-3.5 h-3.5"></i>
-          <span>Daftar Batch Pelatihan (${batches.length})</span>
+          <span>Daftar Kelas (${batches.length})</span>
         </button>
         <button id="tab-acad-live-schedule" class="px-3.5 py-2 rounded-lg whitespace-nowrap transition-colors flex items-center gap-1.5 cursor-pointer ${academyActiveTab === 'live-schedule' ? 'bg-white dark:bg-[#121C18] text-[#0F4C3A] dark:text-emerald-300 border border-[#CFE0D8] dark:border-[#23362F]' : 'text-[#4B5563] dark:text-gray-300 hover:text-[#1F2937]'}">
           <i data-lucide="calendar-clock" class="w-3.5 h-3.5"></i>
-          <span>Admin Jadwal Workshop Live &amp; Link Kelas Web</span>
+          <span>Jadwal &amp; Link Kelas</span>
         </button>
       </div>
 
@@ -5863,19 +5818,18 @@ function renderAffiliateView() {
   return `
     <div class="space-y-5">
       
-      <!-- Notion Page Header -->
       <div class="kk-page-header">
         <div class="space-y-1 min-w-0">
           <div class="flex items-center gap-2">
-            <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full badge-unit-lini4">Unit Pertumbuhan &middot; Lini 4</span>
+            <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full badge-unit-lini4">Program Konten</span>
             <span class="text-xs text-[#4B5563] dark:text-gray-400 tabular-nums">${contents.length} Konten</span>
           </div>
-          <h2 class="kk-page-title text-xl sm:text-2xl">Media &amp; Jaringan Afiliasi</h2>
-          <p class="kk-page-subtitle text-xs sm:text-sm">Papan produksi konten video multi-platform dan buku pelacakan komisi afiliasi studio.</p>
+          <h2 class="kk-page-title text-xl sm:text-2xl">Konten &amp; Komisi Afiliasi</h2>
+          <p class="kk-page-subtitle text-xs sm:text-sm">Cara pakai: jadwalkan konten promosi media sosial dan catat komisi afiliasi yang masuk.</p>
         </div>
         <button onclick="openAddContentModal()" class="btn-kk-primary text-xs font-semibold px-4 py-2 rounded-lg flex items-center gap-1.5 shrink-0 cursor-pointer">
           <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-          <span>Tambah Konten</span>
+          <span>+ Tambah Konten</span>
         </button>
       </div>
 
@@ -6166,19 +6120,18 @@ function renderIntegrationsView() {
   return `
     <div class="space-y-5">
       
-      <!-- Notion Page Header -->
       <div class="kk-page-header">
         <div class="space-y-1 min-w-0">
           <div class="flex items-center gap-2">
-            <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#EEF5F2] dark:bg-[#162620] text-[#0F4C3A] dark:text-emerald-300 border border-[#CFE0D8] dark:border-[#23362F]">Tata Kelola &amp; Otomasi</span>
-            <span class="text-xs ${hasChannel ? 'text-[#0F4C3A] font-semibold' : 'text-[#B45309] font-semibold'}">${hasChannel ? 'Webhook / Chat ID Aktif' : 'Mode Cloud Log'}</span>
+            <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#EEF5F2] dark:bg-[#162620] text-[#0F4C3A] dark:text-emerald-300 border border-[#CFE0D8] dark:border-[#23362F]">Pengaturan</span>
+            <span class="text-xs ${hasChannel ? 'text-[#0F4C3A] font-semibold' : 'text-[#B45309] font-semibold'}">${hasChannel ? 'Terhubung' : 'Belum Terhubung'}</span>
           </div>
-          <h2 class="kk-page-title text-xl sm:text-2xl">Bot Asisten WhatsApp, Telegram &amp; Webhook</h2>
-          <p class="kk-page-subtitle text-xs sm:text-sm">Terhubung ke endpoint Vercel <code>/api/notify</code> dan tersimpan otomatis di Neon Postgres.</p>
+          <h2 class="kk-page-title text-xl sm:text-2xl">Notifikasi WhatsApp &amp; Telegram</h2>
+          <p class="kk-page-subtitle text-xs sm:text-sm">Cara pakai: sambungkan nomor atau ID grup untuk mengirim pengingat laporan dan pembayaran otomatis.</p>
         </div>
         <span class="text-xs ${hasChannel ? 'bg-[#EEF5F2] text-[#0F4C3A] border-[#CFE0D8]' : 'bg-amber-50 text-[#B45309] border-amber-200'} border font-semibold px-3 py-1.5 rounded-full flex items-center gap-1.5 shrink-0">
           <span class="w-2 h-2 rounded-full ${hasChannel ? 'bg-emerald-500' : 'bg-amber-500'}"></span>
-          ${hasChannel ? 'Webhook / Chat ID Aktif' : 'Mode Cloud Log (Siap Webhook)'}
+          ${hasChannel ? 'Sudah Terhubung' : 'Belum Terhubung'}
         </span>
       </div>
 
@@ -6371,21 +6324,20 @@ function renderAnalyticsView() {
   return `
     <div class="space-y-5">
       
-      <!-- Notion Page Header & Export CTA -->
       <div class="kk-page-header">
         <div class="space-y-1 min-w-0">
           <div class="flex items-center gap-2">
-            <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#EEF5F2] dark:bg-[#162620] text-[#0F4C3A] dark:text-emerald-300 border border-[#CFE0D8] dark:border-[#23362F]">Ringkasan &amp; Kinerja</span>
-            <span class="text-xs text-[#4B5563] dark:text-gray-400">MKUT.102 STMIK Tazkia</span>
+            <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#EEF5F2] dark:bg-[#162620] text-[#0F4C3A] dark:text-emerald-300 border border-[#CFE0D8] dark:border-[#23362F]">Utama</span>
+            <span class="text-xs text-[#4B5563] dark:text-gray-400">Laporan Kuliah (MKUT.102)</span>
           </div>
-          <h2 class="kk-page-title text-xl sm:text-2xl">Analitik Kinerja &amp; Wellbeing Tim</h2>
+          <h2 class="kk-page-title text-xl sm:text-2xl">Grafik Kinerja &amp; Beban Tim</h2>
           <p class="kk-page-subtitle text-xs sm:text-sm">
-            Data agregasi performa 5 unit bisnis serta radar burnout mahasiswa untuk evaluasi mata kuliah Kewirausahaan.
+            Cara pakai: pantau pemasukan tiap layanan dan pastikan jam kerja tim tetap sehat (3&ndash;5 jam/pekan).
           </p>
         </div>
         <button onclick="exportMkutPdfReport()" class="btn-kk-primary text-xs font-semibold px-4 py-2 rounded-lg flex items-center gap-1.5 flex-shrink-0 cursor-pointer">
           <i data-lucide="download" class="w-3.5 h-3.5"></i>
-          <span>Ekspor Laporan PDF (MKUT.102)</span>
+          <span>Unduh Laporan PDF</span>
         </button>
       </div>
 
@@ -6995,35 +6947,32 @@ function renderSystemView() {
   return `
     <div class="space-y-5">
       
-      <!-- Notion Page Header -->
       <div class="kk-page-header">
         <div class="space-y-1 min-w-0">
           <div class="flex items-center gap-2">
-            <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#EEF5F2] dark:bg-[#162620] text-[#0F4C3A] dark:text-emerald-300 border border-[#CFE0D8] dark:border-[#23362F]">Tata Kelola &amp; Keamanan</span>
-            <span class="text-xs text-[#4B5563] dark:text-gray-400">Zero-OAuth Whitelist</span>
+            <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#EEF5F2] dark:bg-[#162620] text-[#0F4C3A] dark:text-emerald-300 border border-[#CFE0D8] dark:border-[#23362F]">Pengaturan</span>
           </div>
-          <h2 class="kk-page-title text-xl sm:text-2xl">Sistem, Hak Akses &amp; Audit Log</h2>
-          <p class="kk-page-subtitle text-xs sm:text-sm">Kelola akses 7 Co-Founder, kalender ujian Academic Freeze, sinkronisasi Neon, serta reset data per domain.</p>
+          <h2 class="kk-page-title text-xl sm:text-2xl">Pengaturan, Anggota &amp; Reset</h2>
+          <p class="kk-page-subtitle text-xs sm:text-sm">Cara pakai: atur hak akses anggota tim, jadwal libur ujian, riwayat aktivitas, atau reset data.</p>
         </div>
       </div>
 
-      <!-- Notion Segmented Tabs -->
       <div class="kk-tab-strip text-xs font-semibold">
         <button id="tab-sys-users" class="px-3.5 py-2 rounded-lg whitespace-nowrap transition-colors cursor-pointer ${systemActiveTab === 'users' ? 'bg-white dark:bg-[#121C18] text-[#0F4C3A] dark:text-emerald-300 border border-[#CFE0D8] dark:border-[#23362F]' : 'text-[#4B5563] dark:text-gray-300 hover:text-[#1F2937]'}">
-          Manajemen Whitelist 7 Co-Founder
+          Anggota Tim
         </button>
         <button id="tab-sys-cfo-queue" class="px-3.5 py-2 rounded-lg whitespace-nowrap transition-colors flex items-center gap-1.5 cursor-pointer ${systemActiveTab === 'cfo-queue' ? 'bg-white dark:bg-[#121C18] text-[#0F4C3A] dark:text-emerald-300 border border-[#CFE0D8] dark:border-[#23362F]' : 'text-[#4B5563] dark:text-gray-300 hover:text-[#1F2937]'}">
           <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
-          <span>Panel Admin Web, Mayar &amp; Link WA (CEO/CFO)</span>
+          <span>Cek Pembayaran</span>
         </button>
         <button id="tab-sys-calendar" class="px-3.5 py-2 rounded-lg whitespace-nowrap transition-colors cursor-pointer ${systemActiveTab === 'calendar' ? 'bg-white dark:bg-[#121C18] text-[#0F4C3A] dark:text-emerald-300 border border-[#CFE0D8] dark:border-[#23362F]' : 'text-[#4B5563] dark:text-gray-300 hover:text-[#1F2937]'}">
-          Kalender Akademik &amp; Freeze Mode
+          Jadwal Libur Ujian
         </button>
         <button id="tab-sys-audit" class="px-3.5 py-2 rounded-lg whitespace-nowrap transition-colors cursor-pointer ${systemActiveTab === 'audit' ? 'bg-white dark:bg-[#121C18] text-[#0F4C3A] dark:text-emerald-300 border border-[#CFE0D8] dark:border-[#23362F]' : 'text-[#4B5563] dark:text-gray-300 hover:text-[#1F2937]'}">
-          Audit Log Permanen (Immutable)
+          Riwayat Aktivitas
         </button>
         <button id="tab-sys-sync" class="px-3.5 py-2 rounded-lg whitespace-nowrap transition-colors cursor-pointer ${systemActiveTab === 'sync' ? 'bg-white dark:bg-[#121C18] text-[#0F4C3A] dark:text-emerald-300 border border-[#CFE0D8] dark:border-[#23362F]' : 'text-[#4B5563] dark:text-gray-300 hover:text-[#1F2937]'}">
-          Sinkronisasi Antar-Perangkat (HP &amp; Laptop)
+          Sinkronisasi Perangkat
         </button>
         <button id="tab-sys-reset" class="px-3.5 py-2 rounded-lg whitespace-nowrap transition-colors flex items-center gap-1 cursor-pointer ${systemActiveTab === 'reset' ? 'bg-white dark:bg-[#121C18] text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-800' : 'text-[#4B5563] dark:text-gray-300 hover:text-rose-600'}">
           <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
@@ -7593,10 +7542,10 @@ function updateTopBanners() {
     gradText.textContent = `Rp${cash.toLocaleString('id-ID')} / Rp${threshold.toLocaleString('id-ID')} (${pct}%)`;
     gradBar.style.width = pct + '%';
     if (cash >= threshold) {
-      gradBadge.textContent = 'Graduation Rule Lulus (Kas Ditahan 30%)';
+      gradBadge.textContent = 'Target Tercapai (30% kas disimpan)';
       gradBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-100 text-emerald-800 border border-emerald-300';
     } else {
-      gradBadge.textContent = 'Mode Bootstrapping (Kas Ditahan 70%)';
+      gradBadge.textContent = '70% kas disimpan dulu';
       gradBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-100 text-amber-800 border border-amber-300';
     }
   }
@@ -7604,7 +7553,7 @@ function updateTopBanners() {
   // Update Topbar Sprint and Tasks Badge
   const sprintBadge = document.getElementById('topbar-sprint-badge');
   if (sprintBadge) {
-    sprintBadge.textContent = `Sprint ${store.state.currentSprint || 1} (Q1)`;
+    sprintBadge.textContent = `Pekan ${store.state.currentSprint || 1}`;
   }
   const taskBadge = document.getElementById('badge-count-tasks');
   if (taskBadge) {
@@ -8048,9 +7997,12 @@ function renderRoleOnboardingSlide() {
     `
       <div class="onboarding-slide-enter space-y-4">
         <div class="flex items-center gap-3">
-          <div class="w-12 h-12 rounded-xl bg-[#0F4C3A] text-white flex items-center justify-center font-heading font-extrabold text-xl border border-[#1A6B52]">
-            KK
-          </div>
+          <svg width="48" height="48" viewBox="0 0 100 100" fill="none" class="shrink-0 rounded-[10%]">
+            <rect x="0" y="0" width="100" height="100" rx="10" fill="#0F4C3A"/>
+            <path d="M19 19 H34 V38 L19 54 Z" fill="#FFFFFF"/>
+            <path d="M60.5 19 H81 L24.5 81 H19 V65 Z" fill="#FFFFFF"/>
+            <path d="M57.5 55 L47.5 66.5 L60.5 81 H81 Z" fill="#FFFFFF"/>
+          </svg>
           <div>
             <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 text-[10px] font-bold border border-emerald-300 dark:border-emerald-800">
               <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
@@ -9654,7 +9606,7 @@ function checkAuthAndRender() {
       if (topbarSimulator) topbarSimulator.classList.remove('hidden');
       if (dynamicBanners) dynamicBanners.classList.remove('hidden');
       if (mobileNav) mobileNav.classList.remove('hidden');
-      if (floatingGemini) floatingGemini.classList.remove('hidden');
+      if (floatingGemini) floatingGemini.classList.add('hidden');
       resetSidebarForViewport();
       updateTopBanners();
     } else {
@@ -9687,7 +9639,7 @@ function checkAuthAndRender() {
       if (topbarSimulator) topbarSimulator.classList.remove('hidden');
       if (dynamicBanners) dynamicBanners.classList.remove('hidden');
       if (mobileNav) mobileNav.classList.remove('hidden');
-      if (floatingGemini) floatingGemini.classList.remove('hidden');
+      if (floatingGemini) floatingGemini.classList.add('hidden');
       resetSidebarForViewport();
 
       const targetView = getViewFromHash();

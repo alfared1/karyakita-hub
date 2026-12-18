@@ -53,8 +53,8 @@
   <!-- Chart.js for Interactive Visual Analytics -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
-  <link rel="icon" type="image/svg+xml" href="/images/logo-karyakita-light.svg">
-  <link rel="stylesheet" href="styles.css?v=4.1">
+  <link rel="icon" type="image/svg+xml" href="/images/icon-karyakita.svg">
+  <link rel="stylesheet" href="styles.css?v=4.3">
 </head>
 <body class="bg-brand-bg text-gray-800 min-h-screen flex flex-col font-sans">
 
@@ -68,13 +68,13 @@
       <div class="lg:col-span-5 bg-[#0F4C3A] text-white p-4 sm:p-8 flex flex-col justify-between relative overflow-hidden border-b lg:border-b-0 lg:border-r border-emerald-800/40">
 
         <div class="relative z-10 space-y-2.5 sm:space-y-4">
-          <!-- Official Reversed Horizontal Lockup Logo (BRAND_RULES.md Section 4) -->
+          <!-- Official Reversed Geometric Logo -->
           <div class="flex items-center gap-3">
-            <svg width="40" height="40" viewBox="0 0 100 100" fill="none" class="shrink-0 rounded-[22%]">
-              <rect x="0" y="0" width="100" height="100" rx="22" fill="#FFFFFF"/>
-              <path d="M24 24 V76 M24 50 L52 24 M36 44 L58 76" stroke="#0F4C3A" stroke-width="9.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-              <path d="M62 50 L78 34 M62 50 L78 68" stroke="#1A6B52" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-              <path d="M78 12 L81.5 20.5 L90 24 L81.5 27.5 L78 36 L74.5 27.5 L66 24 L74.5 20.5 Z" fill="#B45309"/>
+            <svg width="40" height="40" viewBox="0 0 100 100" fill="none" class="shrink-0 rounded-[10%]">
+              <rect x="0" y="0" width="100" height="100" rx="10" fill="#FFFFFF"/>
+              <path d="M19 19 H34 V38 L19 54 Z" fill="#0F4C3A"/>
+              <path d="M60.5 19 H81 L24.5 81 H19 V65 Z" fill="#0F4C3A"/>
+              <path d="M57.5 55 L47.5 66.5 L60.5 81 H81 Z" fill="#0F4C3A"/>
             </svg>
             <div>
               <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-white/10 border border-white/20 text-[10px] font-semibold text-emerald-100">
@@ -199,11 +199,11 @@
         
         <!-- Canonical Logo & Brand Wordmark -->
         <a href="#hero" class="flex items-center gap-2.5 select-none group">
-          <svg width="32" height="32" viewBox="0 0 100 100" fill="none" class="shrink-0 rounded-[22%] transition-transform duration-200 group-hover:scale-105" aria-label="KaryaKita Logo">
-            <rect x="0" y="0" width="100" height="100" rx="22" fill="#0F4C3A"/>
-            <path d="M24 24 V76 M24 50 L52 24 M36 44 L58 76" stroke="#FFFFFF" stroke-width="9.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-            <path d="M62 50 L78 34 M62 50 L78 68" stroke="#A7F3D0" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-            <path d="M78 12 L81.5 20.5 L90 24 L81.5 27.5 L78 36 L74.5 27.5 L66 24 L74.5 20.5 Z" fill="#F59E0B"/>
+          <svg width="32" height="32" viewBox="0 0 100 100" fill="none" class="shrink-0 rounded-[10%] transition-transform duration-200 group-hover:scale-105" aria-label="KaryaKita Logo">
+            <rect x="0" y="0" width="100" height="100" rx="10" fill="#0F4C3A"/>
+            <path d="M19 19 H34 V38 L19 54 Z" fill="#FFFFFF"/>
+            <path d="M60.5 19 H81 L24.5 81 H19 V65 Z" fill="#FFFFFF"/>
+            <path d="M57.5 55 L47.5 66.5 L60.5 81 H81 Z" fill="#FFFFFF"/>
           </svg>
           <div class="flex items-center">
             <span class="font-heading font-extrabold text-base tracking-tight text-[#0F4C3A] dark:text-emerald-300">
@@ -740,51 +740,50 @@
        TOP ROLE SIMULATOR & GLOBAL STATUS BAR (64px Sticky Glass Topbar)
        ======================================================================== -->
   <header id="topbar-simulator" class="h-14 sm:h-16 px-3 sm:px-6 sticky top-0 z-40 bg-white/95 dark:bg-[#121C18]/95 backdrop-blur-md border-b border-[#CFE0D8] dark:border-[#23362F] flex items-center justify-between gap-2 sm:gap-3 transition-colors duration-200 text-xs min-w-0">
-    <div class="flex items-center gap-1.5 sm:gap-3 min-w-0">
+    <div class="flex items-center gap-2 sm:gap-3 min-w-0">
       <div class="flex items-center gap-1.5 sm:gap-2 font-bold tracking-tight text-gray-900 dark:text-white shrink-0">
         <!-- Canonical KaryaKita SVG Monogram -->
-        <svg width="28" height="28" viewBox="0 0 100 100" fill="none" class="shrink-0 rounded-[22%]">
-          <rect x="0" y="0" width="100" height="100" rx="22" fill="#0F4C3A"/>
-          <path d="M24 24 V76 M24 50 L52 24 M36 44 L58 76" stroke="#FFFFFF" stroke-width="9.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-          <path d="M62 50 L78 34 M62 50 L78 68" stroke="#A7F3D0" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-          <path d="M78 12 L81.5 20.5 L90 24 L81.5 27.5 L78 36 L74.5 27.5 L66 24 L74.5 20.5 Z" fill="#F59E0B"/>
+        <svg width="28" height="28" viewBox="0 0 100 100" fill="none" class="shrink-0 rounded-[10%]">
+          <rect x="0" y="0" width="100" height="100" rx="10" fill="#0F4C3A"/>
+          <path d="M19 19 H34 V38 L19 54 Z" fill="#FFFFFF"/>
+          <path d="M60.5 19 H81 L24.5 81 H19 V65 Z" fill="#FFFFFF"/>
+          <path d="M57.5 55 L47.5 66.5 L60.5 81 H81 Z" fill="#FFFFFF"/>
         </svg>
         <span class="font-heading font-extrabold text-sm sm:text-base text-[#0F4C3A] dark:text-white whitespace-nowrap">KaryaKita<span class="text-[#1A6B52] dark:text-emerald-400 font-bold ml-0.5">Hub</span></span>
       </div>
-      <span class="px-2.5 py-0.5 rounded-full bg-[#EEF5F2] dark:bg-[#162620] border border-[#CFE0D8] dark:border-[#23362F] text-[10px] font-semibold text-[#0F4C3A] dark:text-emerald-300 hidden md:inline">STMIK Tazkia &middot; 7 Co-Founder</span>
       
       <!-- Button to toggle public homepage view -->
-      <button onclick="viewPublicHomepage()" class="p-1.5 sm:px-2.5 sm:py-1 rounded-lg border border-[#CFE0D8] dark:border-[#23362F] hover:bg-[#EEF5F2] dark:hover:bg-[#162620] text-[#4B5563] dark:text-gray-300 transition-colors duration-200 flex items-center gap-1.5 text-[11px] font-semibold shrink-0 cursor-pointer" title="Buka Halaman Beranda Publik KaryaKita" aria-label="Buka Beranda Publik">
+      <button onclick="viewPublicHomepage()" class="p-1.5 sm:px-2.5 sm:py-1 rounded-lg border border-[#CFE0D8] dark:border-[#23362F] hover:bg-[#EEF5F2] dark:hover:bg-[#162620] text-[#4B5563] dark:text-gray-300 transition-colors duration-200 flex items-center gap-1.5 text-[11px] font-semibold shrink-0 cursor-pointer" title="Kembali ke Halaman Depan" aria-label="Halaman Depan">
         <i data-lucide="globe" class="w-3.5 h-3.5 text-[#0F4C3A] dark:text-emerald-400"></i>
-        <span class="hidden md:inline">Beranda Publik</span>
+        <span class="hidden md:inline">Halaman Depan</span>
       </button>
     </div>
 
     <div class="flex items-center gap-1 sm:gap-2 min-w-0 shrink-0">
       <!-- Capacity Status Pill -->
-      <button id="btn-topbar-capacity" onclick="openCapacityModal()" class="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-semibold bg-[#EEF5F2] dark:bg-[#162620] border border-[#CFE0D8] dark:border-[#23362F] text-[#0F4C3A] dark:text-emerald-200 hover:bg-[#e1ede8] dark:hover:bg-[#1e3129] transition-colors duration-200 max-w-[115px] sm:max-w-none cursor-pointer" title="Klik untuk mengubah status kapasitas kuliah/tugas pekan ini">
+      <button id="btn-topbar-capacity" onclick="openCapacityModal()" class="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-semibold bg-[#EEF5F2] dark:bg-[#162620] border border-[#CFE0D8] dark:border-[#23362F] text-[#0F4C3A] dark:text-emerald-200 hover:bg-[#e1ede8] dark:hover:bg-[#1e3129] transition-colors duration-200 max-w-[115px] sm:max-w-none cursor-pointer" title="Ubah status kesibukan kuliah/kerja Anda minggu ini">
         <span id="topbar-capacity-dot" class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
         <span id="topbar-capacity-label" class="truncate">Tersedia (4–5j)</span>
       </button>
 
       <!-- Theme Toggle Button -->
-      <button id="btn-toggle-theme" class="p-1.5 sm:p-2 rounded-lg border border-[#CFE0D8] dark:border-[#23362F] hover:bg-[#EEF5F2] dark:hover:bg-[#162620] text-[#4B5563] dark:text-gray-300 transition-colors duration-200 shrink-0 cursor-pointer" title="Ganti Mode Gelap / Terang" aria-label="Ganti Mode Gelap atau Terang">
+      <button id="btn-toggle-theme" class="p-1.5 sm:p-2 rounded-lg border border-[#CFE0D8] dark:border-[#23362F] hover:bg-[#EEF5F2] dark:hover:bg-[#162620] text-[#4B5563] dark:text-gray-300 transition-colors duration-200 shrink-0 cursor-pointer" title="Mode Gelap / Terang" aria-label="Ganti Mode Gelap atau Terang">
         <i id="theme-toggle-icon" data-lucide="moon" class="w-4 h-4"></i>
       </button>
 
-      <!-- Gemini Studio Copilot Button -->
-      <button id="btn-topbar-gemini" onclick="toggleGeminiCopilot()" class="inline-flex items-center gap-1 sm:gap-1.5 p-1.5 sm:px-2.5 sm:py-1 rounded-lg text-xs font-semibold btn-kk-primary group shrink-0 cursor-pointer" title="Buka Asisten AI Gemini Copilot (Ctrl+Shift+G)" aria-label="Buka Asisten AI Gemini Copilot">
+      <!-- Gemini AI Assistant Button -->
+      <button id="btn-topbar-gemini" onclick="toggleGeminiCopilot()" class="inline-flex items-center gap-1 sm:gap-1.5 p-1.5 sm:px-2.5 sm:py-1 rounded-lg text-xs font-semibold btn-kk-primary group shrink-0 cursor-pointer" title="Tanya Asisten AI (Ctrl+Shift+G)" aria-label="Buka Asisten AI">
         <i data-lucide="sparkles" class="w-3.5 h-3.5 text-[#FCD34D]"></i>
-        <span class="hidden sm:inline font-semibold">Gemini AI</span>
+        <span class="hidden sm:inline font-semibold">Asisten AI</span>
       </button>
 
-      <!-- Product Tour / Walkthrough Button -->
-      <button id="btn-topbar-tour" onclick="openOnboardingTour(store.getCurrentUser())" class="hidden sm:inline-flex p-2 rounded-lg border border-[#CFE0D8] dark:border-[#23362F] hover:bg-[#EEF5F2] dark:hover:bg-[#162620] text-[#4B5563] dark:text-gray-300 transition-colors duration-200 shrink-0 cursor-pointer" title="Buka Tur Panduan Aplikasi Sesuai Role" aria-label="Buka Tur Panduan Aplikasi Sesuai Role">
+      <!-- Help Tour Button -->
+      <button id="btn-topbar-tour" onclick="openOnboardingTour(store.getCurrentUser())" class="hidden sm:inline-flex p-2 rounded-lg border border-[#CFE0D8] dark:border-[#23362F] hover:bg-[#EEF5F2] dark:hover:bg-[#162620] text-[#4B5563] dark:text-gray-300 transition-colors duration-200 shrink-0 cursor-pointer" title="Panduan Cara Pakai Aplikasi" aria-label="Panduan Cara Pakai Aplikasi">
         <i data-lucide="help-circle" class="w-4 h-4"></i>
       </button>
 
-      <!-- Logged-in User Profile Badge with Photo Edit Trigger -->
-      <button onclick="openProfileModal(store.getCurrentUser()?.id)" class="flex items-center gap-1.5 sm:gap-2 bg-[#F8FAF9] dark:bg-[#192722] hover:bg-[#EEF5F2] dark:hover:bg-[#1f302b] border border-[#CFE0D8] dark:border-[#23362F] rounded-lg p-1 sm:px-2.5 sm:py-1 text-gray-800 dark:text-gray-200 transition-colors duration-200 group cursor-pointer shrink-0" title="Klik untuk mengelola profil & ganti foto" aria-label="Kelola Profil dan Ganti Foto">
+      <!-- Logged-in User Profile Badge -->
+      <button onclick="openProfileModal(store.getCurrentUser()?.id)" class="flex items-center gap-1.5 sm:gap-2 bg-[#F8FAF9] dark:bg-[#192722] hover:bg-[#EEF5F2] dark:hover:bg-[#1f302b] border border-[#CFE0D8] dark:border-[#23362F] rounded-lg p-1 sm:px-2.5 sm:py-1 text-gray-800 dark:text-gray-200 transition-colors duration-200 group cursor-pointer shrink-0" title="Profil & Ganti Foto" aria-label="Kelola Profil dan Ganti Foto">
         <div class="relative shrink-0">
           <img id="topbar-user-avatar" src="/images/team/alfatih.webp" alt="Avatar" class="w-6 h-6 rounded-full object-cover border border-[#0F4C3A]/30">
           <span class="absolute -bottom-0.5 -right-0.5 w-1.5 h-1.5 bg-emerald-500 rounded-full"></span>
@@ -797,7 +796,7 @@
       </button>
 
       <!-- Logout Button -->
-      <button id="btn-topbar-logout" onclick="logout()" class="p-1.5 sm:p-2 rounded-lg border border-[#CFE0D8] dark:border-[#23362F] hover:bg-red-50 dark:hover:bg-red-950/60 hover:text-red-600 dark:hover:text-red-400 text-[#4B5563] dark:text-gray-400 transition-colors duration-200 flex items-center gap-1 shrink-0 cursor-pointer" title="Keluar / Logout" aria-label="Keluar atau Logout">
+      <button id="btn-topbar-logout" onclick="logout()" class="p-1.5 sm:p-2 rounded-lg border border-[#CFE0D8] dark:border-[#23362F] hover:bg-red-50 dark:hover:bg-red-950/60 hover:text-red-600 dark:hover:text-red-400 text-[#4B5563] dark:text-gray-400 transition-colors duration-200 flex items-center gap-1 shrink-0 cursor-pointer" title="Keluar" aria-label="Keluar atau Logout">
         <i data-lucide="log-out" class="w-4 h-4"></i>
         <span class="hidden lg:inline text-[11px] font-semibold">Keluar</span>
       </button>
@@ -807,32 +806,31 @@
   <!-- DYNAMIC STATUS BANNERS -->
   <div id="dynamic-banners-container">
     <!-- Academic Freeze Banner (Conditional) -->
-    <div id="banner-academic-freeze" class="hidden bg-[#FEF3C7] dark:bg-amber-950/90 text-[#92400E] dark:text-amber-200 border-b border-amber-300 dark:border-amber-800 px-3 sm:px-4 py-2 font-medium text-xs sm:text-sm flex flex-wrap sm:flex-nowrap items-center justify-between gap-2">
+    <div id="banner-academic-freeze" class="hidden bg-[#FEF3C7] dark:bg-amber-950/90 text-[#92400E] dark:text-amber-200 border-b border-amber-300 dark:border-amber-800 px-3 sm:px-6 py-2 font-medium text-xs flex flex-wrap sm:flex-nowrap items-center justify-between gap-2">
       <div class="flex items-center gap-2 min-w-0">
         <i data-lucide="alert-triangle" class="w-4 h-4 flex-shrink-0 text-[#B45309] dark:text-amber-400"></i>
-        <span><strong>Academic Freeze Mode Aktif:</strong> H-7 UTS/UAS STMIK Tazkia. Fokus selesaikan SLA proyek berjalan, tahan penambahan proyek kustom baru!</span>
+        <span><strong>Mode Libur Ujian Aktif:</strong> Fokus selesaikan proyek berjalan dahulu sebelum menambah proyek baru.</span>
       </div>
-      <button id="btn-toggle-freeze" class="text-xs bg-[#B45309] text-white px-2.5 py-1 rounded-lg hover:bg-amber-800 transition-colors font-semibold shrink-0 cursor-pointer">Nonaktifkan</button>
+      <button id="btn-toggle-freeze" class="text-xs bg-[#B45309] text-white px-2.5 py-1 rounded-lg hover:bg-amber-800 transition-colors font-semibold shrink-0 cursor-pointer">Matikan</button>
     </div>
 
-    <!-- Graduation Rule Meter (Kas Mandiri Rp3.500.000) -->
+    <!-- Target Kas Aman Meter (Rp3.500.000) -->
     <div id="banner-graduation-rule" class="bg-[#F8FAF9] dark:bg-[#121C18] border-b border-[#CFE0D8] dark:border-[#23362F] px-3 sm:px-6 py-1.5 text-[11px] sm:text-xs flex flex-wrap items-center justify-between gap-1.5 sm:gap-2">
       <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 min-w-0">
         <span class="font-semibold text-[#4B5563] dark:text-gray-300 flex items-center gap-1.5">
           <i data-lucide="target" class="w-3.5 h-3.5 text-[#0F4C3A] dark:text-emerald-400 shrink-0"></i>
-          <span class="hidden sm:inline">Graduation Rule (Target Kas Rp3.500.000):</span>
-          <span class="sm:hidden">Kas Mandiri:</span>
+          <span class="hidden sm:inline">Target Kas Aman (Rp3.500.000):</span>
+          <span class="sm:hidden">Target Kas:</span>
         </span>
         <span id="grad-rule-text" class="font-bold text-[#0F4C3A] dark:text-emerald-400 tabular-nums">Rp0 / Rp3.500.000 (0%)</span>
         <span id="grad-rule-badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-[#EEF5F2] text-[#0F4C3A] dark:bg-[#162620] dark:text-emerald-300 border border-[#CFE0D8] dark:border-[#23362F]">
-          Mode Bootstrapping (Kas Ditahan 70%)
+          70% kas disimpan dulu
         </span>
       </div>
       <div class="flex items-center gap-2 sm:gap-3 w-full sm:w-auto">
-        <div class="flex-1 sm:w-48 bg-[#CFE0D8]/60 dark:bg-gray-800 rounded-full h-1.5 overflow-hidden">
+        <div class="flex-1 sm:w-44 bg-[#CFE0D8]/60 dark:bg-gray-800 rounded-full h-1.5 overflow-hidden">
           <div id="grad-rule-bar" class="bg-[#0F4C3A] dark:bg-emerald-500 h-1.5 rounded-full transition-all duration-500" style="width: 0%;"></div>
         </div>
-        <span class="text-[#4B5563] dark:text-gray-400 text-[10px] sm:text-[11px] whitespace-nowrap">Q1 Bootstrapping</span>
       </div>
     </div>
   </div>
@@ -852,11 +850,11 @@
       <div>
         <div class="p-3.5 border-b border-[#CFE0D8] dark:border-[#23362F] flex items-center justify-between gap-2 sidebar-header-box">
           <div class="flex items-center gap-2.5 min-w-0">
-            <svg width="34" height="34" viewBox="0 0 100 100" fill="none" class="shrink-0 rounded-[22%]">
-              <rect x="0" y="0" width="100" height="100" rx="22" fill="#0F4C3A"/>
-              <path d="M24 24 V76 M24 50 L52 24 M36 44 L58 76" stroke="#FFFFFF" stroke-width="9.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-              <path d="M62 50 L78 34 M62 50 L78 68" stroke="#A7F3D0" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-              <path d="M78 12 L81.5 20.5 L90 24 L81.5 27.5 L78 36 L74.5 27.5 L66 24 L74.5 20.5 Z" fill="#F59E0B"/>
+            <svg width="34" height="34" viewBox="0 0 100 100" fill="none" class="shrink-0 rounded-[10%]">
+              <rect x="0" y="0" width="100" height="100" rx="10" fill="#0F4C3A"/>
+              <path d="M19 19 H34 V38 L19 54 Z" fill="#FFFFFF"/>
+              <path d="M60.5 19 H81 L24.5 81 H19 V65 Z" fill="#FFFFFF"/>
+              <path d="M57.5 55 L47.5 66.5 L60.5 81 H81 Z" fill="#FFFFFF"/>
             </svg>
             <div class="sidebar-studio-title min-w-0">
               <h1 class="font-heading font-extrabold text-sm text-[#0F4C3A] dark:text-white leading-tight truncate">KaryaKita</h1>
@@ -873,119 +871,119 @@
           </div>
         </div>
 
-        <!-- Navigation Links: 5 Clusters for 13 Modules -->
+        <!-- Navigation Links: 5 Kelompok Menu Sederhana -->
         <nav class="p-3 space-y-4 text-xs overflow-y-auto max-h-[calc(100dvh-145px)] md:max-h-[calc(100vh-250px)]">
           
-          <!-- [1. RINGKASAN & KINERJA] -->
+          <!-- [1. UTAMA] -->
           <div>
-            <div class="sidebar-category-title px-2 mb-1.5 font-bold uppercase tracking-wider text-[10px] text-gray-500 dark:text-gray-400">Ringkasan & Kinerja</div>
+            <div class="sidebar-category-title px-2 mb-1.5 font-bold uppercase tracking-wider text-[10px] text-gray-500 dark:text-gray-400">Utama</div>
             <ul class="space-y-1">
               <li>
-                <button data-nav="overview" class="nav-item w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg font-medium text-[#4B5563] dark:text-gray-300 hover:bg-[#EEF5F2] dark:hover:bg-[#162620] hover:text-[#0F4C3A] dark:hover:text-emerald-300 transition-colors duration-200 active-nav" title="Beranda (Ringkasan KPI)">
+                <button data-nav="overview" class="nav-item w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg font-medium text-[#4B5563] dark:text-gray-300 hover:bg-[#EEF5F2] dark:hover:bg-[#162620] hover:text-[#0F4C3A] dark:hover:text-emerald-300 transition-colors duration-200 active-nav" title="Ringkasan tugas, jadwal &amp; kas">
                   <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0"></i>
-                  <span class="sidebar-label">Beranda</span>
+                  <span class="sidebar-label">Ringkasan</span>
                 </button>
               </li>
               <li>
-                <button data-nav="analytics" class="nav-item w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg font-medium text-[#4B5563] dark:text-gray-300 hover:bg-[#EEF5F2] dark:hover:bg-[#162620] hover:text-[#0F4C3A] dark:hover:text-emerald-300 transition-colors duration-200" title="Analitik & Wellbeing (Beban Kerja)">
+                <button data-nav="analytics" class="nav-item w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg font-medium text-[#4B5563] dark:text-gray-300 hover:bg-[#EEF5F2] dark:hover:bg-[#162620] hover:text-[#0F4C3A] dark:hover:text-emerald-300 transition-colors duration-200" title="Grafik pemasukan &amp; jam kerja tim">
                   <i data-lucide="bar-chart-3" class="w-4 h-4 shrink-0"></i>
-                  <span class="sidebar-label">Analitik & Wellbeing</span>
+                  <span class="sidebar-label">Grafik &amp; Beban Tim</span>
                 </button>
               </li>
             </ul>
           </div>
 
-          <!-- [2. EKSEKUSI & KOLABORASI] -->
+          <!-- [2. PEKERJAAN TIM] -->
           <div>
-            <div class="sidebar-category-title px-2 mb-1.5 font-bold uppercase tracking-wider text-[10px] text-gray-500 dark:text-gray-400">Eksekusi & Kolaborasi</div>
+            <div class="sidebar-category-title px-2 mb-1.5 font-bold uppercase tracking-wider text-[10px] text-gray-500 dark:text-gray-400">Pekerjaan</div>
             <ul class="space-y-1">
               <li>
-                <button data-nav="tasks" class="nav-item w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg font-medium text-[#4B5563] dark:text-gray-300 hover:bg-[#EEF5F2] dark:hover:bg-[#162620] hover:text-[#0F4C3A] dark:hover:text-emerald-300 transition-colors duration-200" title="Papan Tugas Kanban & List">
+                <button data-nav="tasks" class="nav-item w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg font-medium text-[#4B5563] dark:text-gray-300 hover:bg-[#EEF5F2] dark:hover:bg-[#162620] hover:text-[#0F4C3A] dark:hover:text-emerald-300 transition-colors duration-200" title="Daftar tugas tim">
                   <i data-lucide="check-square" class="w-4 h-4 shrink-0"></i>
-                  <span class="sidebar-label">Papan Tugas</span>
+                  <span class="sidebar-label">Daftar Tugas</span>
                   <span id="badge-count-tasks" class="sidebar-label ml-auto text-[10px] bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 px-1.5 py-0.2 rounded-full font-bold tabular-nums">0</span>
                 </button>
               </li>
               <li>
-                <button data-nav="reports" class="nav-item w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg font-medium text-[#4B5563] dark:text-gray-300 hover:bg-[#EEF5F2] dark:hover:bg-[#162620] hover:text-[#0F4C3A] dark:hover:text-emerald-300 transition-colors duration-200" title="Rhythm, Async Check-In & Syura">
+                <button data-nav="reports" class="nav-item w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg font-medium text-[#4B5563] dark:text-gray-300 hover:bg-[#EEF5F2] dark:hover:bg-[#162620] hover:text-[#0F4C3A] dark:hover:text-emerald-300 transition-colors duration-200" title="Isi laporan mingguan &amp; catatan rapat">
                   <i data-lucide="message-square-heart" class="w-4 h-4 shrink-0"></i>
-                  <span class="sidebar-label">Rhythm & Syura</span>
+                  <span class="sidebar-label">Laporan &amp; Rapat</span>
                 </button>
               </li>
               <li>
-                <button data-nav="archives" class="nav-item w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg font-medium text-[#4B5563] dark:text-gray-300 hover:bg-[#EEF5F2] dark:hover:bg-[#162620] hover:text-[#0F4C3A] dark:hover:text-emerald-300 transition-colors duration-200" title="Arsip Dokumen & Vault NDA">
+                <button data-nav="archives" class="nav-item w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg font-medium text-[#4B5563] dark:text-gray-300 hover:bg-[#EEF5F2] dark:hover:bg-[#162620] hover:text-[#0F4C3A] dark:hover:text-emerald-300 transition-colors duration-200" title="Simpan link Google Drive &amp; dokumen tim">
                   <i data-lucide="folder-archive" class="w-4 h-4 shrink-0"></i>
-                  <span class="sidebar-label">Arsip & Vault</span>
+                  <span class="sidebar-label">Dokumen &amp; File</span>
                 </button>
               </li>
             </ul>
           </div>
 
-          <!-- [3. KOMERSIAL & KEUANGAN] -->
+          <!-- [3. PROYEK & KEUANGAN] -->
           <div>
-            <div class="sidebar-category-title px-2 mb-1.5 font-bold uppercase tracking-wider text-[10px] text-gray-500 dark:text-gray-400">Komersial & Keuangan</div>
+            <div class="sidebar-category-title px-2 mb-1.5 font-bold uppercase tracking-wider text-[10px] text-gray-500 dark:text-gray-400">Proyek &amp; Keuangan</div>
             <ul class="space-y-1">
               <li>
-                <button data-nav="projects" class="nav-item w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg font-medium text-[#4B5563] dark:text-gray-300 hover:bg-[#EEF5F2] dark:hover:bg-[#162620] hover:text-[#0F4C3A] dark:hover:text-emerald-300 transition-colors duration-200" title="Proyek, Payment Gate 50% & Revisi">
+                <button data-nav="projects" class="nav-item w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg font-medium text-[#4B5563] dark:text-gray-300 hover:bg-[#EEF5F2] dark:hover:bg-[#162620] hover:text-[#0F4C3A] dark:hover:text-emerald-300 transition-colors duration-200" title="Proyek klien, cek DP 50% &amp; revisi">
                   <i data-lucide="briefcase" class="w-4 h-4 shrink-0"></i>
-                  <span class="sidebar-label">Proyek, Gate & Triage</span>
+                  <span class="sidebar-label">Proyek &amp; Revisi</span>
                 </button>
               </li>
               <li>
-                <button data-nav="crm" class="nav-item w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg font-medium text-[#4B5563] dark:text-gray-300 hover:bg-[#EEF5F2] dark:hover:bg-[#162620] hover:text-[#0F4C3A] dark:hover:text-emerald-300 transition-colors duration-200" title="Pipeline CRM Prospek Klien">
+                <button data-nav="crm" class="nav-item w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg font-medium text-[#4B5563] dark:text-gray-300 hover:bg-[#EEF5F2] dark:hover:bg-[#162620] hover:text-[#0F4C3A] dark:hover:text-emerald-300 transition-colors duration-200" title="Daftar calon klien yang sedang didekati">
                   <i data-lucide="kanban" class="w-4 h-4 shrink-0"></i>
-                  <span class="sidebar-label">Pipeline CRM</span>
+                  <span class="sidebar-label">Calon Klien</span>
                 </button>
               </li>
               <li>
-                <button data-nav="finance" class="nav-item w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg font-medium text-[#4B5563] dark:text-gray-300 hover:bg-[#EEF5F2] dark:hover:bg-[#162620] hover:text-[#0F4C3A] dark:hover:text-emerald-300 transition-colors duration-200" title="Keuangan, Zakat & Syirkah 'Abdan">
+                <button data-nav="finance" class="nav-item w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg font-medium text-[#4B5563] dark:text-gray-300 hover:bg-[#EEF5F2] dark:hover:bg-[#162620] hover:text-[#0F4C3A] dark:hover:text-emerald-300 transition-colors duration-200" title="Uang masuk/keluar, zakat &amp; bagi hasil">
                   <i data-lucide="wallet" class="w-4 h-4 shrink-0"></i>
-                  <span class="sidebar-label">Keuangan & Syirkah</span>
+                  <span class="sidebar-label">Kas &amp; Bagi Hasil</span>
                 </button>
               </li>
             </ul>
           </div>
 
-          <!-- [4. UNIT PERTUMBUHAN] -->
+          <!-- [4. PROGRAM] -->
           <div>
-            <div class="sidebar-category-title px-2 mb-1.5 font-bold uppercase tracking-wider text-[10px] text-gray-500 dark:text-gray-400">Unit Pertumbuhan</div>
+            <div class="sidebar-category-title px-2 mb-1.5 font-bold uppercase tracking-wider text-[10px] text-gray-500 dark:text-gray-400">Program</div>
             <ul class="space-y-1">
               <li>
-                <button data-nav="academy" class="nav-item w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg font-medium text-[#4B5563] dark:text-gray-300 hover:bg-[#EEF5F2] dark:hover:bg-[#162620] hover:text-[#0F4C3A] dark:hover:text-emerald-300 transition-colors duration-200" title="AI Academy (Lini 5)">
+                <button data-nav="academy" class="nav-item w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg font-medium text-[#4B5563] dark:text-gray-300 hover:bg-[#EEF5F2] dark:hover:bg-[#162620] hover:text-[#0F4C3A] dark:hover:text-emerald-300 transition-colors duration-200" title="Kelola kelas &amp; peserta pelatihan AI">
                   <i data-lucide="graduation-cap" class="w-4 h-4 text-[#0F4C3A] dark:text-emerald-400 shrink-0"></i>
-                  <span class="sidebar-label">AI Academy (Lini 5)</span>
+                  <span class="sidebar-label">Kelas Pelatihan AI</span>
                 </button>
               </li>
               <li>
-                <button data-nav="affiliate" class="nav-item w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg font-medium text-[#4B5563] dark:text-gray-300 hover:bg-[#EEF5F2] dark:hover:bg-[#162620] hover:text-[#0F4C3A] dark:hover:text-emerald-300 transition-colors duration-200" title="Media & Affiliate (Lini 4)">
+                <button data-nav="affiliate" class="nav-item w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg font-medium text-[#4B5563] dark:text-gray-300 hover:bg-[#EEF5F2] dark:hover:bg-[#162620] hover:text-[#0F4C3A] dark:hover:text-emerald-300 transition-colors duration-200" title="Jadwal konten media &amp; komisi">
                   <i data-lucide="clapperboard" class="w-4 h-4 text-[#EA580C] dark:text-orange-400 shrink-0"></i>
-                  <span class="sidebar-label">Media & Affiliate (Lini 4)</span>
+                  <span class="sidebar-label">Konten &amp; Afiliasi</span>
                 </button>
               </li>
             </ul>
           </div>
 
-          <!-- [5. TATA KELOLA & OTOMASI] -->
+          <!-- [5. PENGATURAN] -->
           <div>
-            <div class="sidebar-category-title px-2 mb-1.5 font-bold uppercase tracking-wider text-[10px] text-gray-500 dark:text-gray-400">Tata Kelola & Otomasi</div>
+            <div class="sidebar-category-title px-2 mb-1.5 font-bold uppercase tracking-wider text-[10px] text-gray-500 dark:text-gray-400">Pengaturan</div>
             <ul class="space-y-1">
               <li>
-                <button data-nav="integrations" class="nav-item w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg font-medium text-[#4B5563] dark:text-gray-300 hover:bg-[#EEF5F2] dark:hover:bg-[#162620] hover:text-[#0F4C3A] dark:hover:text-emerald-300 transition-colors duration-200" title="Bot WA / Telegram & Webhooks">
+                <button data-nav="integrations" class="nav-item w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg font-medium text-[#4B5563] dark:text-gray-300 hover:bg-[#EEF5F2] dark:hover:bg-[#162620] hover:text-[#0F4C3A] dark:hover:text-emerald-300 transition-colors duration-200" title="Atur pengingat grup WhatsApp / Telegram">
                   <i data-lucide="bot" class="w-4 h-4 shrink-0"></i>
-                  <span class="sidebar-label">Bot WA / Telegram</span>
+                  <span class="sidebar-label">Notifikasi WA / TG</span>
                 </button>
               </li>
               <li>
-                <button data-nav="system" class="nav-item w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg font-medium text-[#4B5563] dark:text-gray-300 hover:bg-[#EEF5F2] dark:hover:bg-[#162620] hover:text-[#0F4C3A] dark:hover:text-emerald-300 transition-colors duration-200" title="Sistem, Hak Akses & Audit Log">
+                <button data-nav="system" class="nav-item w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg font-medium text-[#4B5563] dark:text-gray-300 hover:bg-[#EEF5F2] dark:hover:bg-[#162620] hover:text-[#0F4C3A] dark:hover:text-emerald-300 transition-colors duration-200" title="Akun tim, libur ujian, riwayat &amp; reset data">
                   <i data-lucide="settings" class="w-4 h-4 shrink-0"></i>
-                  <span class="sidebar-label">Sistem & Audit Log</span>
+                  <span class="sidebar-label">Pengaturan &amp; Reset</span>
                 </button>
               </li>
               <li>
-                <button data-nav="client-portal" class="nav-item w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg font-medium text-[#0F4C3A] dark:text-emerald-300 bg-[#EEF5F2] dark:bg-[#162620] hover:bg-[#e1ede8] dark:hover:bg-[#1e3129] transition-colors duration-200 border border-[#CFE0D8] dark:border-[#23362F]" title="Portal Klien B2B (Token Access)">
+                <button data-nav="client-portal" class="nav-item w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg font-medium text-[#0F4C3A] dark:text-emerald-300 bg-[#EEF5F2] dark:bg-[#162620] hover:bg-[#e1ede8] dark:hover:bg-[#1e3129] transition-colors duration-200 border border-[#CFE0D8] dark:border-[#23362F]" title="Halaman pantau progres untuk klien">
                   <i data-lucide="external-link" class="w-4 h-4 shrink-0"></i>
-                  <span class="sidebar-label">Portal Klien B2B</span>
-                  <span class="sidebar-label ml-auto text-[9px] bg-white dark:bg-[#0F4C3A] text-[#0F4C3A] dark:text-emerald-200 border border-[#CFE0D8] dark:border-emerald-800 px-1.5 py-0.2 rounded font-mono">Token</span>
+                  <span class="sidebar-label">Halaman Klien</span>
+                  <span class="sidebar-label ml-auto text-[9px] bg-white dark:bg-[#0F4C3A] text-[#0F4C3A] dark:text-emerald-200 border border-[#CFE0D8] dark:border-emerald-800 px-1.5 py-0.2 rounded font-mono">Link</span>
                 </button>
               </li>
             </ul>
@@ -1042,7 +1040,7 @@
           <!-- Search input -->
           <div class="relative hidden sm:block">
             <i data-lucide="search" class="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-gray-400"></i>
-            <input id="global-search-input" type="text" placeholder="Cari tugas, proyek, dokumen... (Ctrl+K)" aria-label="Cari tugas, proyek, dokumen (Ctrl+K)" class="w-48 lg:w-64 pl-8 pr-9 py-1.5 text-xs bg-[#F8FAF9] dark:bg-[#192722] border border-[#CFE0D8] dark:border-[#23362F] rounded-lg focus:outline-none focus:ring-1 focus:ring-[#0F4C3A] focus:bg-white dark:focus:bg-[#121C18] text-gray-900 dark:text-white transition-colors duration-200">
+            <input id="global-search-input" type="text" placeholder="Cari tugas atau proyek... (Ctrl+K)" aria-label="Cari tugas atau proyek (Ctrl+K)" class="w-48 lg:w-64 pl-8 pr-9 py-1.5 text-xs bg-[#F8FAF9] dark:bg-[#192722] border border-[#CFE0D8] dark:border-[#23362F] rounded-lg focus:outline-none focus:ring-1 focus:ring-[#0F4C3A] focus:bg-white dark:focus:bg-[#121C18] text-gray-900 dark:text-white transition-colors duration-200">
             <kbd class="absolute right-2 top-2 text-[9px] font-mono bg-gray-200 dark:bg-gray-700 text-gray-500 dark:text-gray-300 px-1 py-0.5 rounded border border-gray-300 dark:border-gray-600">⌘K</kbd>
           </div>
 
@@ -1052,10 +1050,10 @@
             <span class="hidden sm:inline">Tambah Tugas</span>
           </button>
 
-          <!-- Current Sprint Badge -->
+          <!-- Current Week Badge -->
           <span class="text-[11px] font-semibold bg-[#EEF5F2] dark:bg-[#162620] text-[#0F4C3A] dark:text-emerald-300 px-2 sm:px-2.5 py-1 rounded-lg border border-[#CFE0D8] dark:border-[#23362F] flex items-center gap-1 whitespace-nowrap">
-            <i data-lucide="zap" class="w-3 h-3 text-[#B45309] dark:text-[#FCD34D]"></i>
-            <span id="topbar-sprint-badge">Sprint 1 (Q1)</span>
+            <i data-lucide="calendar" class="w-3 h-3 text-[#0F4C3A] dark:text-emerald-400"></i>
+            <span id="topbar-sprint-badge">Pekan 1</span>
           </span>
         </div>
 
@@ -1264,6 +1262,6 @@
   <div id="printable-content" class="hidden"></div>
 
   <!-- Application Logic -->
-  <script src="app.js?v=4.1"></script>
+  <script src="app.js?v=4.3"></script>
 </body>
 </html>
