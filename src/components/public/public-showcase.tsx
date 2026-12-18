@@ -128,7 +128,7 @@ export function PublicShowcase({ isAuthenticated = false }: PublicShowcaseProps)
               <span className="font-heading text-[15px] font-bold tracking-[-0.02em] text-[#1D1D1F]">
                 KaryaKita Hub
               </span>
-              <Badge shape="square" className="bg-[#0F4C3A]/[0.11] text-[#0F4C3A] text-[11px]">
+              <Badge shape="square" className="bg-[#EEF5F2] text-[#0F4C3A] ring-1 ring-inset ring-[#0F4C3A]/20 text-[11px]">
                 v2.0
               </Badge>
             </div>
@@ -318,7 +318,7 @@ export function PublicShowcase({ isAuthenticated = false }: PublicShowcaseProps)
                     <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#EEF5F2] text-[#0F4C3A]">
                       <Icon className="h-5 w-5" strokeWidth={1.75} />
                     </span>
-                    <Badge shape="square" className="bg-[#767680]/[0.1] text-[#3A3A3C]">
+                    <Badge shape="square" className="bg-[#F5F5F7] text-[#3A3A3C] ring-1 ring-inset ring-black/[0.08]">
                       {mod.badge}
                     </Badge>
                   </div>
@@ -435,7 +435,7 @@ export function PublicShowcase({ isAuthenticated = false }: PublicShowcaseProps)
           <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-5">
             {BUSINESS_LINES.map((line) => (
               <div key={line.code} className="apple-card p-5 space-y-2">
-                <Badge shape="square" className="bg-[#0F4C3A]/[0.11] text-[#0F4C3A] text-[11px]">
+                <Badge shape="square" className="bg-[#EEF5F2] text-[#0F4C3A] ring-1 ring-inset ring-[#0F4C3A]/20 text-[11px]">
                   {line.code}
                 </Badge>
                 <h3 className="font-heading text-[15px] font-semibold text-[#1D1D1F]">

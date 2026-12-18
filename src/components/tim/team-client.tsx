@@ -105,7 +105,7 @@ export function TeamClient({ initialUsers, currentUserRole }: TeamClientProps) {
               key={line.code}
               className="rounded-2xl border border-black/[0.06] bg-white/90 p-3.5"
             >
-              <Badge shape="square" className="bg-[#0F4C3A]/[0.11] text-[#0F4C3A] text-[11px]">
+              <Badge shape="square" className="bg-[#EEF5F2] text-[#0F4C3A] ring-1 ring-inset ring-[#0F4C3A]/20 text-[11px]">
                 {line.code}
               </Badge>
               <p className="mt-2 font-heading text-[13.5px] font-semibold text-[#1D1D1F]">
@@ -159,19 +159,22 @@ export function TeamClient({ initialUsers, currentUserRole }: TeamClientProps) {
                   </Badge>
                 </div>
 
-                {/* Lini Bisnis Chips */}
+                {/* Lini Bisnis & Divisi Chips */}
                 {profile && (
                   <div className="flex flex-wrap gap-1.5">
                     {profile.businessLines.map((line) => (
                       <Badge
                         key={line}
                         shape="square"
-                        className="bg-[#0F4C3A]/[0.1] text-[#0F4C3A] text-[11.5px]"
+                        className="bg-[#F5F5F7] text-[#3A3A3C] ring-1 ring-inset ring-black/[0.08] text-[11.5px]"
                       >
                         {line}
                       </Badge>
                     ))}
-                    <Badge shape="square" className="bg-[#767680]/[0.1] text-[#3A3A3C] text-[11.5px]">
+                    <Badge
+                      shape="square"
+                      className="bg-[#F5F5F7] text-[#3A3A3C] ring-1 ring-inset ring-black/[0.08] text-[11.5px]"
+                    >
                       Divisi {member.division}
                     </Badge>
                   </div>

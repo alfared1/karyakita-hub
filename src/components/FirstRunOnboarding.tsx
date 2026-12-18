@@ -32,10 +32,10 @@ interface FirstRunOnboardingProps {
 }
 
 const WORKFLOW_STAGES = [
-  { label: "Belum Dikerjakan", pillClass: "bg-slate-100 text-slate-700 border-slate-200" },
-  { label: "Sedang Dikerjakan", pillClass: "bg-sky-50 text-sky-700 border-sky-200" },
-  { label: "Menunggu Cek", pillClass: "bg-amber-50 text-amber-800 border-amber-200" },
-  { label: "Selesai", pillClass: "bg-emerald-50 text-[#0F4C3A] border-emerald-200" },
+  { label: "Belum Dikerjakan", pillClass: "bg-[#F4F4F6] text-[#3A3A3C] ring-1 ring-inset ring-black/[0.08]" },
+  { label: "Sedang Dikerjakan", pillClass: "bg-sky-50 text-sky-700 ring-1 ring-inset ring-sky-600/20" },
+  { label: "Menunggu Cek", pillClass: "bg-[#FEF3C7] text-[#B45309] ring-1 ring-inset ring-[#B45309]/20" },
+  { label: "Selesai", pillClass: "bg-[#EEF5F2] text-[#0F4C3A] ring-1 ring-inset ring-[#0F4C3A]/20" },
 ];
 
 export function FirstRunOnboarding({
@@ -127,7 +127,7 @@ export function FirstRunOnboarding({
             {step === 0 && (
               <div className="space-y-5">
                 <div className="space-y-2">
-                  <Badge shape="square" className="bg-[#0F4C3A]/[0.11] text-[#0F4C3A]">
+                  <Badge shape="square" className="bg-[#EEF5F2] text-[#0F4C3A] ring-1 ring-inset ring-[#0F4C3A]/20">
                     Divisi {user.division}
                   </Badge>
                   <h2 className="font-heading text-[22px] sm:text-[24px] font-bold leading-snug tracking-[-0.02em] text-[#1D1D1F]">
@@ -165,7 +165,7 @@ export function FirstRunOnboarding({
             {step === 1 && (
               <div className="space-y-5">
                 <div className="space-y-2">
-                  <Badge shape="capsule" className="bg-[#F59E0B]/[0.16] text-[#B45309]">
+                  <Badge shape="capsule" className="bg-[#FEF3C7] text-[#B45309] ring-1 ring-inset ring-[#B45309]/20">
                     Alur Kerja Tim
                   </Badge>
                   <h2 className="font-heading text-[22px] font-bold leading-snug tracking-[-0.02em] text-[#1D1D1F]">
@@ -213,7 +213,7 @@ export function FirstRunOnboarding({
             {step === 2 && (
               <div className="space-y-4">
                 <div className="space-y-1.5">
-                  <Badge shape="capsule" className="bg-sky-500/[0.12] text-sky-700">
+                  <Badge shape="capsule" className="bg-sky-50 text-sky-700 ring-1 ring-inset ring-sky-600/20">
                     Produktif &amp; Ringan
                   </Badge>
                   <h2 className="font-heading text-[22px] font-bold leading-snug tracking-[-0.02em] text-[#1D1D1F]">

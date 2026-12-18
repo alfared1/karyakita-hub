@@ -140,7 +140,7 @@ export default async function HomePage() {
           <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
             <div className="max-w-2xl space-y-2">
               <div className="flex flex-wrap items-center gap-2">
-                <Badge shape="square" className="bg-[#0F4C3A]/[0.12] text-[#0F4C3A]">
+                <Badge shape="square" className="bg-[#EEF5F2] text-[#0F4C3A] ring-1 ring-inset ring-[#0F4C3A]/20">
                   {activeUserProfile?.shortTitle ?? user.division}
                 </Badge>
                 <Badge shape="square" className={ROLE_META[user.role]?.badgeClass}>
@@ -150,18 +150,18 @@ export default async function HomePage() {
                   <Badge
                     key={line}
                     shape="square"
-                    className="ios-liquid-glass text-[#1D1D1F]"
+                    className="bg-[#F5F5F7] text-[#3A3A3C] ring-1 ring-inset ring-black/[0.08]"
                   >
                     {line}
                   </Badge>
                 ))}
                 {activeSprint && (
-                  <Badge shape="capsule" className="bg-[#767680]/[0.12] text-[#3A3A3C]">
+                  <Badge shape="capsule" className="bg-[#F5F5F7] text-[#3A3A3C] ring-1 ring-inset ring-black/[0.08]">
                     {activeSprint.title}
                   </Badge>
                 )}
                 {activeSprint?.isAcademicFreeze && (
-                  <Badge shape="capsule" className="bg-[#F59E0B]/[0.16] text-[#B45309]">
+                  <Badge shape="capsule" className="bg-[#FEF3C7] text-[#B45309] ring-1 ring-inset ring-[#B45309]/20">
                     <GraduationCap className="h-3.5 w-3.5" strokeWidth={1.75} />
                     Mode Ujian Aktif
                   </Badge>
@@ -405,7 +405,7 @@ export default async function HomePage() {
                     </div>
 
                     <div className="flex items-center gap-2 shrink-0 text-[12px] tabular-nums">
-                      <Badge shape="square" className="bg-[#0F4C3A]/[0.1] text-[#0F4C3A]">
+                      <Badge shape="square" className="bg-[#EEF5F2] text-[#0F4C3A] ring-1 ring-inset ring-[#0F4C3A]/20">
                         {done}/{total} selesai
                       </Badge>
                       {active > 0 && (
@@ -444,7 +444,7 @@ export default async function HomePage() {
                 key={line.code}
                 className="rounded-2xl bg-[#F5F5F7]/80 p-4"
               >
-                <Badge shape="square" className="bg-[#0F4C3A]/[0.11] text-[#0F4C3A] text-[11px]">
+                <Badge shape="square" className="bg-[#EEF5F2] text-[#0F4C3A] ring-1 ring-inset ring-[#0F4C3A]/20 text-[11px]">
                   {line.code}
                 </Badge>
                 <p className="mt-2 font-heading text-[14px] font-semibold text-[#1D1D1F]">

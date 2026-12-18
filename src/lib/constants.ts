@@ -9,22 +9,22 @@ export const ROLE_META: Record<Role, { label: string; description: string; badge
   OPS_ADMIN: {
     label: "Admin Operasional",
     description: "Kelola sprint, Mode Ujian, tinjau tugas, dan laporan monev",
-    badgeClass: "bg-sky-50 text-sky-700 ring-1 ring-inset ring-sky-600/20",
+    badgeClass: "bg-[#EEF5F2] text-[#0F4C3A] ring-1 ring-inset ring-[#0F4C3A]/20",
   },
   FINANCE_ADMIN: {
     label: "Admin Keuangan",
     description: "Verifikasi Maker-Checker transaksi kas dan zakat/infaq studio",
-    badgeClass: "bg-[#FEF3C7] text-[#B45309] ring-1 ring-inset ring-[#B45309]/20",
+    badgeClass: "bg-[#EEF5F2] text-[#0F4C3A] ring-1 ring-inset ring-[#0F4C3A]/20",
   },
   TECH_CRM: {
     label: "Teknologi & CRM",
     description: "Kelola pipeline prospek klien, demo produk, dan tugas teknis",
-    badgeClass: "bg-indigo-50 text-indigo-700 ring-1 ring-inset ring-indigo-600/20",
+    badgeClass: "bg-[#EEF5F2] text-[#0F4C3A] ring-1 ring-inset ring-[#0F4C3A]/20",
   },
   MEMBER: {
     label: "Co-Founder",
     description: "Eksekusi tugas divisi, catat metrik media, dan ajukan kas",
-    badgeClass: "bg-[#F4F4F6] text-[#3A3A3C] ring-1 ring-inset ring-black/[0.08]",
+    badgeClass: "bg-[#EEF5F2] text-[#0F4C3A] ring-1 ring-inset ring-[#0F4C3A]/20",
   },
 };
 
