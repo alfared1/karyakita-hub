@@ -4,27 +4,27 @@ export const ROLE_META: Record<Role, { label: string; description: string; badge
   SUPER_ADMIN: {
     label: "Super Admin",
     description: "Akses penuh seluruh modul, peran tim, dan persetujuan akhir",
-    badgeClass: "bg-[#0F4C3A]/[0.11] text-[#0F4C3A]",
+    badgeClass: "bg-[#EEF5F2] text-[#0F4C3A] ring-1 ring-inset ring-[#0F4C3A]/20",
   },
   OPS_ADMIN: {
     label: "Admin Operasional",
     description: "Kelola sprint, Mode Ujian, tinjau tugas, dan laporan monev",
-    badgeClass: "bg-sky-500/[0.12] text-sky-700",
+    badgeClass: "bg-sky-50 text-sky-700 ring-1 ring-inset ring-sky-600/20",
   },
   FINANCE_ADMIN: {
     label: "Admin Keuangan",
     description: "Verifikasi Maker-Checker transaksi kas dan zakat/infaq studio",
-    badgeClass: "bg-[#F59E0B]/[0.15] text-[#B45309]",
+    badgeClass: "bg-[#FEF3C7] text-[#B45309] ring-1 ring-inset ring-[#B45309]/20",
   },
   TECH_CRM: {
     label: "Teknologi & CRM",
     description: "Kelola pipeline prospek klien, demo produk, dan tugas teknis",
-    badgeClass: "bg-indigo-500/[0.12] text-indigo-700",
+    badgeClass: "bg-indigo-50 text-indigo-700 ring-1 ring-inset ring-indigo-600/20",
   },
   MEMBER: {
     label: "Co-Founder",
     description: "Eksekusi tugas divisi, catat metrik media, dan ajukan kas",
-    badgeClass: "bg-[#767680]/[0.12] text-[#3A3A3C]",
+    badgeClass: "bg-[#F4F4F6] text-[#3A3A3C] ring-1 ring-inset ring-black/[0.08]",
   },
 };
 
@@ -45,25 +45,25 @@ export const TASK_STATUS_META: Record<
   TODO: {
     label: "Belum Dikerjakan",
     shortLabel: "Belum",
-    badgeClass: "bg-[#767680]/[0.12] text-[#3A3A3C]",
+    badgeClass: "bg-[#F4F4F6] text-[#3A3A3C] ring-1 ring-inset ring-black/[0.08]",
     dotClass: "bg-[#8E8E93]",
   },
   IN_PROGRESS: {
     label: "Sedang Dikerjakan",
     shortLabel: "Dikerjakan",
-    badgeClass: "bg-sky-500/[0.12] text-sky-700",
+    badgeClass: "bg-sky-50 text-sky-700 ring-1 ring-inset ring-sky-600/20",
     dotClass: "bg-sky-500",
   },
   IN_REVIEW: {
     label: "Menunggu Cek",
     shortLabel: "Menunggu Cek",
-    badgeClass: "bg-[#F59E0B]/[0.15] text-[#B45309]",
+    badgeClass: "bg-[#FEF3C7] text-[#B45309] ring-1 ring-inset ring-[#B45309]/20",
     dotClass: "bg-amber-500",
   },
   DONE: {
     label: "Selesai",
     shortLabel: "Selesai",
-    badgeClass: "bg-[#0F4C3A]/[0.11] text-[#0F4C3A]",
+    badgeClass: "bg-[#EEF5F2] text-[#0F4C3A] ring-1 ring-inset ring-[#0F4C3A]/20",
     dotClass: "bg-[#0F4C3A]",
   },
 };
@@ -74,32 +74,32 @@ export const LEAD_STAGE_META: Record<
 > = {
   RISET: {
     label: "Riset",
-    badgeClass: "bg-[#767680]/[0.12] text-[#3A3A3C]",
+    badgeClass: "bg-[#F4F4F6] text-[#3A3A3C] ring-1 ring-inset ring-black/[0.08]",
     order: 1,
   },
   DEMO_SIAP: {
     label: "Demo Siap",
-    badgeClass: "bg-indigo-500/[0.12] text-indigo-700",
+    badgeClass: "bg-indigo-50 text-indigo-700 ring-1 ring-inset ring-indigo-600/20",
     order: 2,
   },
   OUTREACH: {
     label: "Menunggu Feedback",
-    badgeClass: "bg-sky-500/[0.12] text-sky-700",
+    badgeClass: "bg-sky-50 text-sky-700 ring-1 ring-inset ring-sky-600/20",
     order: 3,
   },
   DISKUSI: {
     label: "Diskusi Konsep",
-    badgeClass: "bg-[#F59E0B]/[0.15] text-[#B45309]",
+    badgeClass: "bg-[#FEF3C7] text-[#B45309] ring-1 ring-inset ring-[#B45309]/20",
     order: 4,
   },
   DEAL: {
     label: "Deal",
-    badgeClass: "bg-[#0F4C3A]/[0.11] text-[#0F4C3A]",
+    badgeClass: "bg-[#EEF5F2] text-[#0F4C3A] ring-1 ring-inset ring-[#0F4C3A]/20",
     order: 5,
   },
   BATAL: {
     label: "Batal",
-    badgeClass: "bg-rose-500/[0.12] text-rose-700",
+    badgeClass: "bg-rose-50 text-rose-700 ring-1 ring-inset ring-rose-600/20",
     order: 6,
   },
 };
@@ -110,17 +110,17 @@ export const FINANCE_TYPE_META: Record<
 > = {
   INCOME: {
     label: "Pemasukan",
-    badgeClass: "bg-[#0F4C3A]/[0.11] text-[#0F4C3A]",
+    badgeClass: "bg-[#EEF5F2] text-[#0F4C3A] ring-1 ring-inset ring-[#0F4C3A]/20",
     sign: "+",
   },
   EXPENSE: {
     label: "Pengeluaran",
-    badgeClass: "bg-rose-500/[0.12] text-rose-700",
+    badgeClass: "bg-rose-50 text-rose-700 ring-1 ring-inset ring-rose-600/20",
     sign: "-",
   },
   ZAKAT_INFAQ: {
     label: "Zakat & Infaq",
-    badgeClass: "bg-[#F59E0B]/[0.15] text-[#B45309]",
+    badgeClass: "bg-[#FEF3C7] text-[#B45309] ring-1 ring-inset ring-[#B45309]/20",
     sign: "-",
   },
 };
@@ -131,15 +131,15 @@ export const FINANCE_STATUS_META: Record<
 > = {
   PENDING: {
     label: "Menunggu Cek",
-    badgeClass: "bg-[#F59E0B]/[0.15] text-[#B45309]",
+    badgeClass: "bg-[#FEF3C7] text-[#B45309] ring-1 ring-inset ring-[#B45309]/20",
   },
   APPROVED: {
     label: "Disetujui",
-    badgeClass: "bg-[#0F4C3A]/[0.11] text-[#0F4C3A]",
+    badgeClass: "bg-[#EEF5F2] text-[#0F4C3A] ring-1 ring-inset ring-[#0F4C3A]/20",
   },
   REJECTED: {
     label: "Ditolak",
-    badgeClass: "bg-rose-500/[0.12] text-rose-700",
+    badgeClass: "bg-rose-50 text-rose-700 ring-1 ring-inset ring-rose-600/20",
   },
 };
 
