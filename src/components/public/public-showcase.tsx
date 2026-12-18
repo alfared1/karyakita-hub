@@ -64,13 +64,55 @@ const CORE_MODULES = [
 ];
 
 const TEAM_PUBLIC = [
-  { name: "Alfatih", fullName: "Syauqi Muhammad Al Fatih", division: "PIC · CEO & CTO", color: "#0F4C3A" },
-  { name: "Hilwa", fullName: "Hilwa Mufida", division: "Manajemen · COO", color: "#14532D" },
-  { name: "Ilham", fullName: "Ilham Akbar", division: "Dashboard · CBDO", color: "#0369A1" },
-  { name: "Novita", fullName: "Novita Rani", division: "Keuangan · CFO", color: "#B45309" },
-  { name: "Nazwa", fullName: "Nazwa Azahra", division: "Affiliate · CRO", color: "#4338CA" },
-  { name: "Syarah", fullName: "Syarah Fauziah", division: "Media Sosial · CMO", color: "#BE185D" },
-  { name: "Maul", fullName: "Ahmad Maulana", division: "Editing · Creative", color: "#0F766E" },
+  {
+    name: "Alfatih",
+    fullName: "Alfatih",
+    role: "Chief Executive Officer (CEO) & Chief Technology/AI Officer (CTO)",
+    focus: "Strategi Studio, Arsitektur Web (Lini 2) & AI Academy (Lini 5)",
+    color: "#0F4C3A",
+  },
+  {
+    name: "Ilham",
+    fullName: "Ilham Akbar",
+    role: "Chief Business Development & Data Officer (CBDO / CDO)",
+    focus: "Kemitraan B2B, Validasi Pasar & Assist & Data (Lini 3)",
+    color: "#0369A1",
+  },
+  {
+    name: "Hilwa",
+    fullName: "Hilwa",
+    role: "Chief Operating Officer (COO) & Head of Project Management",
+    focus: "Operasional & SLA (Lini 1–5) & Eksekusi Event (Lini 5)",
+    color: "#14532D",
+  },
+  {
+    name: "Syarah",
+    fullName: "Syarah",
+    role: "Chief Marketing & Brand Officer (CMO)",
+    focus: "Branding, Pemasaran Digital Organik & Spesialis F&B (Lini 1 & 4)",
+    color: "#BE185D",
+  },
+  {
+    name: "Aywa",
+    fullName: "Aywa",
+    role: "Chief Revenue & Affiliate Growth Officer (CRO)",
+    focus: "Monetisasi Affiliate & Omnichannel (Lini 3 & 4)",
+    color: "#4338CA",
+  },
+  {
+    name: "Novita",
+    fullName: "Novita",
+    role: "Chief Financial & Systems Promotion Officer (CFO / VP Growth Systems)",
+    focus: "Keuangan Syariah Ultra-Lean, Data & Sistem Promosi (Lini 3–5)",
+    color: "#B45309",
+  },
+  {
+    name: "Ahmad",
+    fullName: "Ahmad",
+    role: "Creative Director & Lead Multimedia Producer",
+    focus: "Produksi Visual, Desain Grafis, Figma & Video Editing (Lini 1 & 4)",
+    color: "#0F766E",
+  },
 ];
 
 export function PublicShowcase({ isAuthenticated = false }: PublicShowcaseProps) {
@@ -396,15 +438,20 @@ export function PublicShowcase({ isAuthenticated = false }: PublicShowcaseProps)
             </Button>
           </div>
 
-          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
             {TEAM_PUBLIC.map((person) => (
-              <div key={person.name} className="apple-card flex items-center gap-3.5 p-4">
+              <div key={person.name} className="apple-card flex items-start gap-3.5 p-4.5">
                 <UserAvatar name={person.name} avatarColor={person.color} size="md" />
                 <div className="min-w-0">
-                  <p className="truncate font-heading text-[14.5px] font-semibold text-[#1D1D1F]">
+                  <p className="font-heading text-[15px] font-semibold text-[#1D1D1F]">
                     {person.fullName}
                   </p>
-                  <p className="truncate text-[12.5px] text-[#6E6E73]">{person.division}</p>
+                  <p className="mt-0.5 text-[12.5px] font-medium text-[#0F4C3A] leading-snug">
+                    {person.role}
+                  </p>
+                  <p className="mt-1 text-[12px] text-[#6E6E73] leading-relaxed">
+                    {person.focus}
+                  </p>
                 </div>
               </div>
             ))}

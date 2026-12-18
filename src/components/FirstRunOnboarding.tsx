@@ -17,6 +17,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { KaryaLogo } from "@/components/shared/karya-logo";
+import { getCoFounderProfile } from "@/lib/team-profiles";
 import { cn } from "@/lib/utils";
 
 interface FirstRunOnboardingProps {
@@ -29,44 +30,6 @@ interface FirstRunOnboardingProps {
   };
   onShowToast?: (message: string) => void;
 }
-
-const DIVISION_FOCUS_MAP: Record<string, { title: string; summary: string }> = {
-  PIC: {
-    title: "PIC & Penanggung Jawab Studio",
-    summary:
-      "Memantau progres seluruh tim, menyetujui tugas & transaksi kas, serta menyiapkan Laporan Monev dosen.",
-  },
-  Manajemen: {
-    title: "Manajemen Operasional & Ritme Tim",
-    summary:
-      "Menjaga ritme Papan Tugas mingguan dan memvalidasi kelengkapan link bukti Google Drive tim.",
-  },
-  Dashboard: {
-    title: "Pengembangan Sistem & CRM Prospek",
-    summary:
-      "Mengelola pengembangan sistem dashboard dan memantau pipeline Prospek Klien Umpan Cepat.",
-  },
-  Keuangan: {
-    title: "Keuangan & Tata Kelola Kas Syariah",
-    summary:
-      "Mencatat pemasukan DP 50%, kas operasional, dan alokasi Zakat/Infaq 2,5% dengan sistem Maker-Checker.",
-  },
-  Affiliate: {
-    title: "Pertumbuhan Affiliate & AI Academy",
-    summary:
-      "Mengelola tugas mingguan, program affiliate, dan operasional peserta AI Academy.",
-  },
-  "Media Sosial": {
-    title: "Media Sosial & Eksposur Publik",
-    summary:
-      "Memantau performa konten organik, press release media eksternal, dan bukti eksposur untuk Monev.",
-  },
-  Editing: {
-    title: "Produksi Desain & Editing Aset",
-    summary:
-      "Mengelola antrean produksi desain/video dan menyimpan hasil aset ke Google Drive tim.",
-  },
-};
 
 const WORKFLOW_STAGES = [
   { label: "Belum Dikerjakan", pillClass: "bg-slate-100 text-slate-700 border-slate-200" },
@@ -92,11 +55,7 @@ export function FirstRunOnboarding({
     }
   }, [open]);
 
-  const roleFocus = DIVISION_FOCUS_MAP[user.division] ?? {
-    title: `Co-Founder Divisi ${user.division}`,
-    summary:
-      "Menjalankan tugas pekanan divisi, memperbarui bukti Google Drive, dan berkolaborasi bersama 7 Co-Founder KaryaKita.",
-  };
+  const profile = getCoFounderProfile(user.name, user.division);
 
   async function markCompleted(action: "START" | "CREATE_TASK" | "SKIP") {
     setSaving(true);
@@ -174,16 +133,29 @@ export function FirstRunOnboarding({
                   </h2>
                 </div>
 
-                <div className="rounded-2xl border border-[#0F4C3A]/12 bg-white/90 p-4 sm:p-5 shadow-sm">
-                  <p className="text-[12px] font-semibold uppercase tracking-wider text-[#0F4C3A]">
-                    Fokus Peran Anda
-                  </p>
-                  <p className="mt-1 font-heading text-[16px] font-semibold text-[#1D1D1F]">
-                    {roleFocus.title}
-                  </p>
-                  <p className="mt-1.5 text-[14px] leading-relaxed text-[#6E6E73]">
-                    {roleFocus.summary}
-                  </p>
+                <div className="rounded-2xl border border-[#0F4C3A]/12 bg-white/90 p-4 sm:p-5 shadow-sm space-y-2.5">
+                  <div>
+                    <p className="text-[11.5px] font-semibold uppercase tracking-wider text-[#0F4C3A]">
+                      Jabatan &amp; Wewenang Strategis
+                    </p>
+                    <p className="mt-1 font-heading text-[15.5px] font-semibold text-[#1D1D1F]">
+                      {profile?.fullTitle ?? `Co-Founder Divisi ${user.division}`}
+                    </p>
+                  </div>
+                  {profile ? (
+                    <ul className="space-y-1.5 text-[13px] leading-relaxed text-[#6E6E73]">
+                      {profile.duties.map((d) => (
+                        <li key={d.heading}>
+                          <span className="font-semibold text-[#1D1D1F]">• {d.heading}:</span>{" "}
+                          {d.detail}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="text-[13.5px] text-[#6E6E73]">
+                      Menjalankan tugas pekanan divisi dan berkolaborasi bersama 7 Co-Founder KaryaKita.
+                    </p>
+                  )}
                 </div>
               </div>
             )}

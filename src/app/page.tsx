@@ -24,6 +24,7 @@ import {
 } from "@/lib/constants";
 import { prisma } from "@/lib/prisma";
 import { requirePageContext } from "@/lib/server-shell";
+import { getCoFounderProfile } from "@/lib/team-profiles";
 import { formatRupiah, formatTanggalSingkat } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -359,6 +360,7 @@ export default async function HomePage() {
                 const total = member.tasks.length;
                 const done = member.tasks.filter((t) => t.status === TaskStatus.DONE).length;
                 const active = total - done;
+                const profile = getCoFounderProfile(member.name, member.division);
                 return (
                   <Link
                     key={member.id}
@@ -373,10 +375,10 @@ export default async function HomePage() {
                       />
                       <div className="min-w-0">
                         <p className="truncate text-[14px] font-medium text-[#1D1D1F]">
-                          {member.name}
+                          {profile?.displayName ?? member.name}
                         </p>
                         <p className="truncate text-[12px] text-[#6E6E73]">
-                          Divisi {member.division}
+                          {profile?.shortTitle ?? `Divisi ${member.division}`}
                           {!member.email ? " · Belum klaim" : ""}
                         </p>
                       </div>

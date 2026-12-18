@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ROLE_META } from "@/lib/constants";
+import { getCoFounderProfile } from "@/lib/team-profiles";
 import { cn } from "@/lib/utils";
 import { claimOnboardingSchema } from "@/lib/validators";
 
@@ -207,6 +208,7 @@ export function OnboardingCard({ userEmail, initialSlots }: OnboardingCardProps)
               {slots.map((slot) => {
                 const selected = selectedSlotId === slot.id;
                 const roleMeta = ROLE_META[slot.role];
+                const profile = getCoFounderProfile(slot.name, slot.division);
                 return (
                   <button
                     key={slot.id}
@@ -227,10 +229,10 @@ export function OnboardingCard({ userEmail, initialSlots }: OnboardingCardProps)
                       />
                       <div className="min-w-0">
                         <p className="truncate font-heading text-[14px] font-semibold text-[#1D1D1F]">
-                          {slot.name}
+                          {profile?.displayName ?? slot.name}
                         </p>
-                        <p className="truncate text-[12px] text-[#6E6E73]">
-                          {slot.division}
+                        <p className="truncate text-[12px] font-medium text-[#0F4C3A]">
+                          {profile?.shortTitle ?? slot.division}
                         </p>
                         <Badge className={cn("mt-1 text-[10.5px] px-2 py-0", roleMeta.badgeClass)}>
                           {roleMeta.label}

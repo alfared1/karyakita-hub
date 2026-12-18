@@ -3,11 +3,10 @@ import { PrismaClient, Role } from "@prisma/client";
 const prisma = new PrismaClient();
 
 /**
- * 7 Slot Profil Co-Founder KaryaKita (Self-Onboarding).
- * Semua slot dimulai dengan `email: null` dan akan diklaim sendiri oleh
- * masing-masing Co-Founder saat masuk pertama kali menggunakan Google + TEAM_INVITE_CODE.
- * Catatan: Seed ini sengaja TIDAK mengisi data contoh Tugas, Prospek, Keuangan, maupun Media
- * agar ruang kerja mulai dalam keadaan bersih.
+ * 7 Slot Profil Resmi Co-Founder KaryaKita (Self-Onboarding).
+ * Semua slot dimulai dengan `email: null` dan diklaim sendiri oleh masing-masing
+ * Co-Founder saat masuk pertama kali menggunakan Google + TEAM_INVITE_CODE.
+ * Seed ini sengaja tidak mengisi data dummy Tugas, Prospek, Keuangan, maupun Media.
  */
 const CO_FOUNDER_SLOTS = [
   {
@@ -39,8 +38,8 @@ const CO_FOUNDER_SLOTS = [
     avatarColor: "#B45309",
   },
   {
-    name: "Nazwa",
-    fullName: "Nazwa Azahra",
+    name: "Aywa",
+    fullName: "Aywa",
     role: Role.MEMBER,
     division: "Affiliate",
     avatarColor: "#4338CA",
@@ -53,7 +52,7 @@ const CO_FOUNDER_SLOTS = [
     avatarColor: "#BE185D",
   },
   {
-    name: "Maul",
+    name: "Ahmad",
     fullName: "Ahmad Maulana",
     role: Role.MEMBER,
     division: "Editing",
