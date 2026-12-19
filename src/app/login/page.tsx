@@ -34,7 +34,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
           <span>KaryaKita Hub v2.0 · KaryaKita AI &amp; Venture Studio</span>
           <span>·</span>
           <Link href="/tentang" className="font-medium text-[#0F4C3A] hover:underline">
-            Lihat Halaman Publik Portofolio →
+            Lihat Halaman Publik →
           </Link>
         </div>
       </div>

@@ -371,7 +371,7 @@ export function AppShell({
               onSelect: handleReplayGuide,
             },
             {
-              label: "Halaman Publik Portofolio",
+              label: "Halaman Publik",
               icon: <ExternalLink className="h-4 w-4 text-[#6E6E73]" strokeWidth={1.75} />,
               onSelect: () => {
                 setMobileMenuOpen(false);
