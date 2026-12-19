@@ -1,12 +1,45 @@
 import { Role } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
+import { prisma } from "@/lib/prisma";
 
 export async function getActiveSession() {
   const session = await auth();
-  if (!session?.user?.claimed || !session?.user?.id) {
+  if (!session?.user?.email) {
     return null;
   }
+
+  const dbUser = await prisma.user.findFirst({
+    where: {
+      isActive: true,
+      OR: [
+        ...(session.user.id ? [{ id: session.user.id }] : []),
+        { email: { equals: session.user.email.trim(), mode: "insensitive" } },
+      ],
+    },
+    select: {
+      id: true,
+      name: true,
+      fullName: true,
+      role: true,
+      division: true,
+      avatarColor: true,
+      hasCompletedOnboarding: true,
+    },
+  });
+
+  if (!dbUser) {
+    return null;
+  }
+
+  session.user.id = dbUser.id;
+  session.user.claimed = true;
+  session.user.name = dbUser.name;
+  session.user.fullName = dbUser.fullName;
+  session.user.role = dbUser.role;
+  session.user.division = dbUser.division;
+  session.user.avatarColor = dbUser.avatarColor;
+  session.user.hasCompletedOnboarding = dbUser.hasCompletedOnboarding;
   return session;
 }
 
