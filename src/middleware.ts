@@ -8,9 +8,10 @@ export default auth((req) => {
   const { nextUrl } = req;
   const pathname = nextUrl.pathname;
 
-  // Bebaskan endpoint Auth.js dan aset publik statis
+  // Bebaskan endpoint Auth.js, health check, dan aset publik statis
   if (
     pathname.startsWith("/api/auth") ||
+    pathname === "/api/health" ||
     pathname.startsWith("/_next") ||
     pathname.startsWith("/images") ||
     pathname === "/favicon.ico"
