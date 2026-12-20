@@ -37,6 +37,17 @@ enum FinanceType {
   ZAKAT_INFAQ
 }
 
+enum AcademyParticipantStatus {
+  PENDING
+  ACTIVE
+  REVOKED
+}
+
+enum AcademyAccessLevel {
+  FREE
+  LOCKED
+}
+
 enum FinanceStatus {
   PENDING
   APPROVED
@@ -61,6 +72,9 @@ model User {
   mediaMetrics           MediaMetric[]   @relation("MediaRecorder")
   deletedTasks           Task[]          @relation("TaskDeleter")
   deletedLeads           ClientLead[]    @relation("LeadDeleter")
+  verifiedAcademyParticipants AcademyParticipant[] @relation("AcademyVerifier")
+  createdAcademyPrompts       AcademyPrompt[]      @relation("AcademyPromptCreator")
+  createdAcademyVideos        AcademyVideo[]       @relation("AcademyVideoCreator")
   createdAt              DateTime        @default(now())
 }
 
@@ -147,4 +161,62 @@ model MediaMetric {
   recordedById  String
   recordedBy    User         @relation("MediaRecorder", fields: [recordedById], references: [id])
   createdAt     DateTime     @default(now())
+}
+
+// ── AI Academy CMS ─────────────────────────────────────────────────────────
+// Sumber data peserta, kode akses, Prompt Pack & video untuk karyakita-ai.vercel.app/ai-academy
+
+model AcademyParticipant {
+  id           String                   @id @default(cuid())
+  fullName     String
+  email        String
+  whatsapp     String
+  programName  String                   @default("Workshop Publik Batch 1")
+  amountPaid   Int                      @default(25000)
+  accessCode   String                   @unique // Format KK-AI-XXXX
+  status       AcademyParticipantStatus @default(PENDING)
+  source       String                   @default("website") // website | manual
+  verifiedById String?
+  verifiedBy   User?                    @relation("AcademyVerifier", fields: [verifiedById], references: [id], onDelete: SetNull)
+  verifiedAt   DateTime?
+  createdAt    DateTime                 @default(now())
+  updatedAt    DateTime                 @updatedAt
+
+  @@index([email])
+  @@index([status])
+}
+
+model AcademyPrompt {
+  id          String             @id @default(cuid())
+  title       String
+  category    String // Bisnis & UMKM, Konten & Promosi, Data & Dokumen, Kuliah & Riset
+  summary     String
+  promptText  String             @db.Text
+  accessLevel AcademyAccessLevel @default(LOCKED)
+  isPublished Boolean            @default(true)
+  sortOrder   Int                @default(0)
+  createdById String?
+  createdBy   User?              @relation("AcademyPromptCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+
+  @@index([isPublished, sortOrder])
+}
+
+model AcademyVideo {
+  id            String             @id @default(cuid())
+  title         String
+  description   String
+  durationLabel String // Contoh: "35 Menit"
+  videoUrl      String // YouTube Unlisted, Google Drive, atau URL embed
+  pdfModuleUrl  String?
+  accessLevel   AcademyAccessLevel @default(LOCKED)
+  isPublished   Boolean            @default(true)
+  sortOrder     Int                @default(0)
+  createdById   String?
+  createdBy     User?              @relation("AcademyVideoCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+
+  @@index([isPublished, sortOrder])
 }

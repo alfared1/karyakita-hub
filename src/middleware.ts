@@ -12,6 +12,8 @@ export default auth((req) => {
   if (
     pathname.startsWith("/api/auth") ||
     pathname === "/api/health" ||
+    // API server-to-server website publik AI Academy (dilindungi header x-academy-api-key)
+    pathname.startsWith("/api/public/academy/") ||
     pathname.startsWith("/_next") ||
     pathname.startsWith("/images") ||
     pathname === "/favicon.ico"

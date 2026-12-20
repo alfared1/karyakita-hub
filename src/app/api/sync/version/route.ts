@@ -4,11 +4,26 @@ import { getActiveSession, unauthorizedResponse } from "@/lib/rbac";
 
 export const dynamic = "force-dynamic";
 
+/** Sinyal perubahan AI Academy CMS; aman bila tabel academy belum dibuat (sebelum db push). */
+async function academySignature(): Promise<string> {
+  try {
+    const agg = { _count: { _all: true }, _max: { updatedAt: true } } as const;
+    const [p, pr, v] = await Promise.all([
+      prisma.academyParticipant.aggregate(agg),
+      prisma.academyPrompt.aggregate(agg),
+      prisma.academyVideo.aggregate(agg),
+    ]);
+    return [p, pr, v].map((x) => `${x._count._all}:${x._max.updatedAt?.getTime() ?? 0}`).join(",");
+  } catch {
+    return "na";
+  }
+}
+
 export async function GET() {
   const session = await getActiveSession();
   if (!session) return unauthorizedResponse();
 
-  const [taskAgg, leadAgg, financeGroups, mediaAgg, sprints, users] = await Promise.all([
+  const [taskAgg, leadAgg, financeGroups, mediaAgg, sprints, users, academySig] = await Promise.all([
     prisma.task.aggregate({
       _count: { _all: true },
       _max: { updatedAt: true, deletedAt: true },
@@ -45,6 +60,7 @@ export async function GET() {
         isActive: true,
       },
     }),
+    academySignature(),
   ]);
 
   const finSig = financeGroups
@@ -67,6 +83,7 @@ export async function GET() {
     `m:${mediaAgg._count._all}:${mediaAgg._max.createdAt?.getTime() ?? 0}`,
     `s:${sprintSig}`,
     `u:${userSig}`,
+    `a:${academySig}`,
   ].join("|");
 
   return NextResponse.json(

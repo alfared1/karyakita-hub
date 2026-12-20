@@ -78,6 +78,7 @@ const NAV_ITEMS = [
   { href: "/klien", label: "Prospek Klien", mobileLabel: "Prospek", icon: BriefcaseBusiness },
   { href: "/keuangan", label: "Keuangan & Kas", mobileLabel: "Kas", icon: Wallet },
   { href: "/monev", label: "Media & Monev", mobileLabel: "Monev", icon: BarChart3 },
+  { href: "/ai-academy-cms", label: "AI Academy CMS", mobileLabel: "Academy", icon: GraduationCap },
 ];
 
 export function AppShell({

@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
+  GraduationCap,
   BarChart3,
   BriefcaseBusiness,
   CheckSquare,
@@ -39,6 +40,7 @@ const MENU_ITEMS = [
   { label: "Prospek Klien", href: "/klien", subtitle: "Pipeline Umpan Cepat UMKM dan demo produk", icon: BriefcaseBusiness },
   { label: "Keuangan & Kas", href: "/keuangan", subtitle: "Kas masuk, pengeluaran, dan zakat 2,5%", icon: Wallet },
   { label: "Media & Monev", href: "/monev", subtitle: "Evaluasi pekanan, press release, dan metrik media", icon: BarChart3 },
+  { label: "AI Academy CMS", href: "/ai-academy-cms", subtitle: "Peserta, kode akses, Prompt Pack & video webinar", icon: GraduationCap },
   { label: "Sampah & Arsip", href: "/sampah", subtitle: "Pulihkan tugas atau prospek yang dihapus sementara", icon: Trash2 },
 ];
 
