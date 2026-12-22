@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
-import { signOut, useSession } from "next-auth/react";
+import { useSession } from "next-auth/react";
 import {
   AlertCircle,
   Check,
@@ -23,6 +23,7 @@ import { ROLE_META } from "@/lib/constants";
 import { getCoFounderProfile } from "@/lib/team-profiles";
 import { cn } from "@/lib/utils";
 import { claimOnboardingSchema } from "@/lib/validators";
+import { performCleanLogout } from "@/lib/client-auth";
 
 export interface UnclaimedSlot {
   id: string;
@@ -125,7 +126,7 @@ export function OnboardingCard({ userEmail, initialSlots }: OnboardingCardProps)
           <span className="font-semibold text-[#1D1D1F]">{userEmail}</span>
           <button
             type="button"
-            onClick={() => signOut({ callbackUrl: "/login" })}
+            onClick={() => performCleanLogout()}
             className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-rose-500/[0.11] px-2.5 py-1 text-[11.5px] font-semibold text-rose-600 transition-colors hover:bg-rose-600 hover:text-white active:scale-[0.95]"
           >
             <LogOut className="h-3 w-3" strokeWidth={1.75} />
@@ -156,7 +157,7 @@ export function OnboardingCard({ userEmail, initialSlots }: OnboardingCardProps)
           <Button
             type="button"
             variant="outline"
-            onClick={() => signOut({ callbackUrl: "/login" })}
+            onClick={() => performCleanLogout()}
             className="mt-4"
           >
             Kembali ke Halaman Masuk

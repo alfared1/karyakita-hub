@@ -7,6 +7,11 @@ export async function requirePageContext() {
   if (!session?.user?.email) {
     redirect("/login");
   }
+  // Sesi kedaluwarsa (8 jam / 7 hari) -> paksa masuk ulang.
+  const expiresAt = Number(session.user.sessionExpiresAt ?? 0);
+  if (expiresAt > 0 && Date.now() > expiresAt) {
+    redirect("/login?expired=1");
+  }
   if (!session.user.claimed || !session.user.id) {
     redirect("/onboarding");
   }
@@ -51,6 +56,20 @@ export async function requirePageContext() {
 
   if (!matchedUser) {
     redirect("/api/auth/signout?callbackUrl=/login");
+  }
+
+  // Revocation: bila versi sesi di token tertinggal dari DB (Paksa Logout / reset),
+  // arahkan ke logout resmi agar cookie dibersihkan.
+  const dbVersion = await prisma.user
+    .findUnique({ where: { id: matchedUser.id }, select: { sessionVersion: true } })
+    .then((u) => u?.sessionVersion ?? null);
+  if (
+    session.user.sessionVersion !== null &&
+    session.user.sessionVersion !== undefined &&
+    dbVersion !== null &&
+    session.user.sessionVersion !== dbVersion
+  ) {
+    redirect("/login?session_ended=1");
   }
 
   const activeSprint = sprints[0] ?? null;

@@ -4,6 +4,28 @@ import { authConfig } from "@/auth.config";
 
 const { auth } = NextAuth(authConfig);
 
+const NO_STORE = "no-store, no-cache, must-revalidate, private";
+
+function withNoStore(res: NextResponse): NextResponse {
+  res.headers.set("Cache-Control", NO_STORE);
+  res.headers.set("Pragma", "no-cache");
+  res.headers.set("Expires", "0");
+  return res;
+}
+
+function clearSessionCookies(res: NextResponse, isSecure: boolean): NextResponse {
+  const names = isSecure
+    ? ["__Secure-authjs.session-token", "__Host-authjs.csrf-token", "__Secure-authjs.callback-url"]
+    : ["authjs.session-token", "authjs.csrf-token", "authjs.callback-url"];
+  for (const name of names) {
+    res.cookies.set(name, "", { maxAge: 0, expires: new Date(0), path: "/" });
+    for (let i = 0; i < 4; i += 1) {
+      res.cookies.set(`${name}.${i}`, "", { maxAge: 0, expires: new Date(0), path: "/" });
+    }
+  }
+  return res;
+}
+
 export default auth((req) => {
   const { nextUrl } = req;
   const pathname = nextUrl.pathname;
@@ -24,35 +46,66 @@ export default auth((req) => {
     return NextResponse.next();
   }
 
-  const isLoggedIn = Boolean(req.auth?.user?.email);
-  const isClaimed = Boolean(req.auth?.user?.claimed && req.auth?.user?.id);
+  const isSecure = nextUrl.protocol === "https:";
+  const sessionExpiresAt = Number(req.auth?.user?.sessionExpiresAt ?? 0);
+  const sessionExpired =
+    Boolean(req.auth?.user?.email) && sessionExpiresAt > 0 && Date.now() > sessionExpiresAt;
+
+  const isLoggedIn = Boolean(req.auth?.user?.email) && !sessionExpired;
+  const isClaimed = isLoggedIn && Boolean(req.auth?.user?.claimed && req.auth?.user?.id);
+
+  // Sesi kedaluwarsa: bersihkan cookie dan perlakukan sebagai belum login.
+  if (sessionExpired) {
+    if (pathname.startsWith("/api/")) {
+      return withNoStore(
+        clearSessionCookies(
+          NextResponse.json({ error: "Sesi telah berakhir. Silakan masuk kembali." }, { status: 401 }),
+          isSecure
+        )
+      );
+    }
+    if (pathname === "/login" || pathname === "/onboarding" || pathname === "/" || pathname === "/tentang") {
+      // Halaman publik/login tetap bisa diakses; cookies sesi basi dibersihkan.
+      return withNoStore(clearSessionCookies(NextResponse.next(), isSecure));
+    }
+    const loginUrl = new URL("/login", nextUrl.origin);
+    loginUrl.searchParams.set("callbackUrl", pathname);
+    loginUrl.searchParams.set("expired", "1");
+    return withNoStore(clearSessionCookies(NextResponse.redirect(loginUrl), isSecure));
+  }
 
   // Endpoint API Onboarding: wajib login Google, boleh belum klaim slot
   if (pathname.startsWith("/api/onboarding")) {
     if (!isLoggedIn) {
-      return NextResponse.json(
-        { error: "Sesi Google belum aktif. Silakan masuk terlebih dahulu." },
-        { status: 401 }
+      return withNoStore(
+        NextResponse.json(
+          { error: "Sesi Google belum aktif. Silakan masuk terlebih dahulu." },
+          { status: 401 }
+        )
       );
     }
-    return NextResponse.next();
+    return withNoStore(NextResponse.next());
   }
 
   // Endpoint API studio lainnya: wajib login Google DAN sudah klaim profil Co-Founder
   if (pathname.startsWith("/api/")) {
     if (!isLoggedIn) {
-      return NextResponse.json(
-        { error: "Sesi belum aktif. Silakan masuk terlebih dahulu." },
-        { status: 401 }
+      return withNoStore(
+        NextResponse.json(
+          { error: "Sesi belum aktif. Silakan masuk terlebih dahulu." },
+          { status: 401 }
+        )
       );
     }
     if (!isClaimed) {
-      return NextResponse.json(
-        { error: "Pilih dan klaim profil Co-Founder di halaman onboarding terlebih dahulu." },
-        { status: 403 }
+      return withNoStore(
+        NextResponse.json(
+          { error: "Pilih dan klaim profil Co-Founder di halaman onboarding terlebih dahulu." },
+          { status: 403 }
+        )
       );
     }
-    return NextResponse.next();
+    return withNoStore(NextResponse.next());
   }
 
   // Halaman publik showcase portofolio (/) dan (/tentang)
@@ -63,15 +116,11 @@ export default auth((req) => {
     return NextResponse.next();
   }
 
-  // Halaman /login
+  // Halaman /login — biarkan halaman memverifikasi sesi lewat auth() (lengkap
+  // dengan cek sessionVersion di DB). Middleware hanya punya JWT tanpa DB,
+  // sehingga redirect di sini bisa loop saat sesi baru saja dicabut.
   if (pathname === "/login") {
-    if (isLoggedIn && isClaimed) {
-      return NextResponse.redirect(new URL("/", nextUrl.origin));
-    }
-    if (isLoggedIn && !isClaimed) {
-      return NextResponse.redirect(new URL("/onboarding", nextUrl.origin));
-    }
-    return NextResponse.next();
+    return withNoStore(NextResponse.next());
   }
 
   // Halaman /onboarding
@@ -82,7 +131,7 @@ export default auth((req) => {
     if (isClaimed) {
       return NextResponse.redirect(new URL("/", nextUrl.origin));
     }
-    return NextResponse.next();
+    return withNoStore(NextResponse.next());
   }
 
   // Seluruh halaman workspace internal (/tugas, /tim, /klien, /keuangan, /monev)
@@ -96,7 +145,7 @@ export default auth((req) => {
     return NextResponse.redirect(new URL("/onboarding", nextUrl.origin));
   }
 
-  return NextResponse.next();
+  return withNoStore(NextResponse.next());
 });
 
 export const config = {

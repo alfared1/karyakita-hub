@@ -16,6 +16,9 @@ export const authConfig = {
   trustHost: true,
   session: {
     strategy: "jwt",
+    // Batas atas absolut 7 hari (mode "Ingat saya"). Mode 8 jam ditegakkan lewat
+    // `sessionExpiresAt` di token (dicek di middleware + jwt callback).
+    maxAge: 7 * 24 * 60 * 60,
   },
   pages: {
     signIn: "/login",
@@ -25,6 +28,13 @@ export const authConfig = {
     Google({
       clientId: googleClientId || "missing-google-client-id",
       clientSecret: googleClientSecret || "missing-google-client-secret",
+      // Wajib: paksa layar pilih akun Google muncul setiap login agar Chrome
+      // tidak otomatis memakai akun Google terakhir di browser.
+      authorization: {
+        params: {
+          prompt: "select_account",
+        },
+      },
     }),
   ],
   callbacks: {
@@ -40,6 +50,9 @@ export const authConfig = {
         session.user.role = (token.role as Role) ?? "MEMBER";
         session.user.division = (token.division as string) ?? "Belum Diklaim";
         session.user.avatarColor = (token.avatarColor as string) ?? "#0F4C3A";
+        session.user.sessionExpiresAt = Number(token.sessionExpiresAt ?? 0);
+        session.user.sessionVersion =
+          typeof token.sessionVersion === "number" ? token.sessionVersion : null;
       }
       return session;
     },

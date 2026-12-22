@@ -26,6 +26,11 @@ export function AutoLiveSync() {
         const res = await fetch("/api/sync/version", {
           cache: "no-store",
         });
+        if (res.status === 401 && lastVersionRef.current !== null) {
+          // Sesi diputus server (Paksa Logout / kedaluwarsa) -> tendang ke /login.
+          window.dispatchEvent(new CustomEvent("karyakita:session-invalid"));
+          return;
+        }
         if (!res.ok) return;
         const data = (await res.json()) as { version?: string };
         if (!data.version) return;

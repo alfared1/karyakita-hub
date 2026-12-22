@@ -1,5 +1,5 @@
 import React from "react";
-import { TaskStatus } from "@prisma/client";
+import { Role, TaskStatus } from "@prisma/client";
 import { AppShell } from "@/components/shared/app-shell";
 import { TeamClient } from "@/components/tim/team-client";
 import { prisma } from "@/lib/prisma";
@@ -39,6 +39,23 @@ export default async function TimPage() {
     leadCount: u._count.assignedLeads,
   }));
 
+  // Panel keamanan sesi hanya untuk SUPER_ADMIN — 20 aktivitas autentikasi terakhir.
+  const auditLogs =
+    user.role === Role.SUPER_ADMIN
+      ? await prisma.authAuditLog.findMany({
+          orderBy: { createdAt: "desc" },
+          take: 20,
+          select: {
+            id: true,
+            userId: true,
+            email: true,
+            event: true,
+            userAgent: true,
+            createdAt: true,
+          },
+        })
+      : [];
+
   return (
     <AppShell
       user={user}
@@ -57,7 +74,11 @@ export default async function TimPage() {
           </p>
         </div>
 
-        <TeamClient initialUsers={rows} currentUserRole={user.role} />
+        <TeamClient
+          initialUsers={rows}
+          currentUserRole={user.role}
+          initialAuditLogs={auditLogs.map((l) => ({ ...l, createdAt: l.createdAt.toISOString() }))}
+        />
       </div>
     </AppShell>
   );

@@ -64,6 +64,7 @@ model User {
   avatarColor            String          @default("#0F4C3A")
   isActive               Boolean         @default(true)
   hasCompletedOnboarding Boolean         @default(false)
+  sessionVersion         Int             @default(1)
   tasks            Task[]          @relation("TaskAssignee")
   reviewedTasks    Task[]          @relation("TaskReviewer")
   createdFinances  FinanceRecord[] @relation("FinanceMaker")
@@ -258,4 +259,37 @@ model Article {
 
   @@index([status, publishedAt])
   @@index([category, status])
+}
+
+// ── Audit Log Autentikasi ──────────────────────────────────────────────────
+
+enum AuthAuditEvent {
+  LOGIN_SUCCESS
+  LOGIN_FAILED
+  LOGOUT
+  FORCE_LOGOUT
+  PASSWORD_CHANGED
+}
+
+model AuthAuditLog {
+  id        String          @id @default(cuid())
+  userId    String?
+  email     String?
+  event     AuthAuditEvent
+  userAgent String?
+  createdAt DateTime        @default(now())
+
+  @@index([createdAt])
+  @@index([userId, createdAt])
+  @@index([email, createdAt])
+}
+
+// ── Sesi yang sudah di-logout (revocation untuk JWT stateless) ────────────
+
+model RevokedAuthSession {
+  sid       String   @id
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([expiresAt])
 }

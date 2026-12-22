@@ -6,18 +6,25 @@ import { useRouter } from "next/navigation";
 import {
   ArrowRight,
   CheckCircle2,
+  History,
+  KeyRound,
   Layers,
+  Loader2,
+  RefreshCw,
   Mail,
   Shield,
   Sparkles,
+  UserX,
 } from "lucide-react";
 import { Role } from "@prisma/client";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { PopUpSelect } from "@/components/ui/popup-select";
 import { UserAvatar } from "@/components/shared/user-avatar";
 import { notifyWorkspaceMutation } from "@/components/shared/auto-live-sync";
-import { DIVISIONS, ROLE_META } from "@/lib/constants";
+import { AUTH_AUDIT_EVENT_LABELS, DIVISIONS, ROLE_META } from "@/lib/constants";
 import { BUSINESS_LINES, getCoFounderProfile } from "@/lib/team-profiles";
+import { formatTanggalWaktu } from "@/lib/utils";
 
 export interface TeamMemberRow {
   id: string;
@@ -33,22 +40,104 @@ export interface TeamMemberRow {
   leadCount: number;
 }
 
+interface AuthAuditRow {
+  id: string;
+  userId: string | null;
+  email: string | null;
+  event: keyof typeof AUTH_AUDIT_EVENT_LABELS;
+  userAgent: string | null;
+  createdAt: string;
+}
+
 interface TeamClientProps {
   initialUsers: TeamMemberRow[];
   currentUserRole: Role;
+  initialAuditLogs?: AuthAuditRow[];
 }
 
-export function TeamClient({ initialUsers, currentUserRole }: TeamClientProps) {
+export function TeamClient({ initialUsers, currentUserRole, initialAuditLogs = [] }: TeamClientProps) {
   const router = useRouter();
   const [users, setUsers] = useState<TeamMemberRow[]>(initialUsers);
   const [savingId, setSavingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [auditLogs, setAuditLogs] = useState<AuthAuditRow[]>(initialAuditLogs);
+  const [securityBusyId, setSecurityBusyId] = useState<string | null>(null);
 
   useEffect(() => {
     setUsers(initialUsers);
   }, [initialUsers]);
 
+  useEffect(() => {
+    setAuditLogs(initialAuditLogs);
+  }, [initialAuditLogs]);
+
   const isSuperAdmin = currentUserRole === Role.SUPER_ADMIN;
+
+  async function refreshAuditLogs() {
+    if (!isSuperAdmin) return;
+    try {
+      const res = await fetch("/api/auth-audit", {
+        cache: "no-store",
+        credentials: "same-origin",
+      });
+      if (!res.ok) return;
+      const data = (await res.json()) as { logs?: AuthAuditRow[] };
+      if (data.logs) setAuditLogs(data.logs);
+    } catch {
+      // abaikan — log bersifat informatif
+    }
+  }
+
+  async function forceLogout(id: string, name: string) {
+    setSecurityBusyId(id);
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await fetch(`/api/users/${id}/force-logout`, {
+        method: "POST",
+        credentials: "same-origin",
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error ?? "Gagal memaksa logout anggota.");
+        return;
+      }
+      setNotice(data.message ?? `Semua sesi ${name} telah diputus.`);
+      notifyWorkspaceMutation();
+      await refreshAuditLogs();
+      router.refresh();
+    } catch {
+      setError("Gagal terhubung ke server.");
+    } finally {
+      setSecurityBusyId(null);
+    }
+  }
+
+  async function resetCredential(id: string, name: string) {
+    setSecurityBusyId(id);
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await fetch(`/api/users/${id}/reset-session`, {
+        method: "POST",
+        credentials: "same-origin",
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error ?? "Gagal mereset kredensial anggota.");
+        return;
+      }
+      setNotice(data.message ?? `Kredensial ${name} direset.`);
+      notifyWorkspaceMutation();
+      await refreshAuditLogs();
+      router.refresh();
+    } catch {
+      setError("Gagal terhubung ke server.");
+    } finally {
+      setSecurityBusyId(null);
+    }
+  }
 
   async function updateMember(
     id: string,
@@ -93,6 +182,11 @@ export function TeamClient({ initialUsers, currentUserRole }: TeamClientProps) {
       {error && (
         <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-[13.5px] text-rose-700">
           {error}
+        </div>
+      )}
+      {notice && (
+        <div className="rounded-2xl border border-[#0F4C3A]/15 bg-[#EEF5F2] px-4 py-3 text-[13.5px] text-[#0F4C3A]">
+          {notice}
         </div>
       )}
 
@@ -285,6 +379,39 @@ export function TeamClient({ initialUsers, currentUserRole }: TeamClientProps) {
                   </div>
                 )}
 
+                {isSuperAdmin && (
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      type="button"
+                      variant="destructive"
+                      shape="roundedRect"
+                      size="sm"
+                      disabled={securityBusyId === member.id || savingId === member.id}
+                      onClick={() => forceLogout(member.id, member.name)}
+                      className="gap-1.5"
+                    >
+                      {securityBusyId === member.id ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={2} />
+                      ) : (
+                        <UserX className="h-3.5 w-3.5" strokeWidth={1.75} />
+                      )}
+                      Paksa Logout
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="amber"
+                      shape="roundedRect"
+                      size="sm"
+                      disabled={securityBusyId === member.id || savingId === member.id}
+                      onClick={() => resetCredential(member.id, member.name)}
+                      className="gap-1.5"
+                    >
+                      <KeyRound className="h-3.5 w-3.5" strokeWidth={1.75} />
+                      Reset Kredensial
+                    </Button>
+                  </div>
+                )}
+
                 <Link
                   href={`/tugas?assigneeId=${member.id}`}
                   className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#0F4C3A] hover:underline"
@@ -297,6 +424,60 @@ export function TeamClient({ initialUsers, currentUserRole }: TeamClientProps) {
           );
         })}
       </div>
+
+      {/* Panel Keamanan Sesi (khusus SUPER_ADMIN) */}
+      {isSuperAdmin && (
+        <div className="apple-card p-6">
+          <div className="mb-4 flex items-center justify-between gap-2.5">
+            <div className="flex items-center gap-2.5">
+              <History className="h-5 w-5 text-[#0F4C3A]" strokeWidth={1.75} />
+              <div>
+                <h3 className="font-heading text-[16px] font-semibold text-[#1D1D1F]">
+                  20 Aktivitas Autentikasi Terakhir
+                </h3>
+                <p className="text-[13px] text-[#6E6E73]">
+                  Pantau login, logout, paksa keluar, dan reset kredensial seluruh tim.
+                </p>
+              </div>
+            </div>
+            <Button
+              type="button"
+              variant="plain"
+              shape="roundedRect"
+              size="sm"
+              onClick={() => void refreshAuditLogs()}
+              className="gap-1.5"
+            >
+              <RefreshCw className="h-3.5 w-3.5" strokeWidth={1.75} />
+              Muat ulang
+            </Button>
+          </div>
+
+          {auditLogs.length === 0 ? (
+            <p className="rounded-2xl bg-[#F5F5F7] px-4 py-5 text-center text-[13px] text-[#6E6E73]">
+              Belum ada aktivitas autentikasi tercatat.
+            </p>
+          ) : (
+            <ul className="divide-y divide-black/[0.06] rounded-2xl border border-black/[0.06] bg-white">
+              {auditLogs.map((log) => (
+                <li key={log.id} className="flex items-start justify-between gap-3 px-4 py-2.5">
+                  <div className="min-w-0">
+                    <p className="truncate text-[13px] font-medium text-[#1D1D1F]">
+                      {AUTH_AUDIT_EVENT_LABELS[log.event] ?? log.event}
+                    </p>
+                    <p className="truncate text-[12px] text-[#6E6E73]">
+                      {log.email ?? "—"}
+                    </p>
+                  </div>
+                  <span className="shrink-0 whitespace-nowrap text-[11.5px] tabular-nums text-[#6E6E73]">
+                    {formatTanggalWaktu(log.createdAt)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
 
       {/* Ringkasan Hak Akses */}
       <div className="apple-card p-6">

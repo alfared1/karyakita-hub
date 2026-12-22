@@ -3,9 +3,21 @@ import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 
+/**
+ * Ambil sesi aktif + validasi server-side:
+ * - user masih aktif,
+ * - belum kedaluwarsa (8 jam / 7 hari),
+ * - sessionVersion token sama dengan DB (revocation).
+ */
 export async function getActiveSession() {
   const session = await auth();
   if (!session?.user?.email) {
+    return null;
+  }
+
+  // Batas waktu absolut sesi (8 jam atau 7 hari).
+  const expiresAt = Number(session.user.sessionExpiresAt ?? 0);
+  if (expiresAt > 0 && Date.now() > expiresAt) {
     return null;
   }
 
@@ -25,10 +37,21 @@ export async function getActiveSession() {
       division: true,
       avatarColor: true,
       hasCompletedOnboarding: true,
+      sessionVersion: true,
+      isActive: true,
     },
   });
 
   if (!dbUser) {
+    return null;
+  }
+
+  // Revocation: token dari sesi yang sudah diputus (Paksa Logout / reset) ditolak.
+  if (
+    session.user.sessionVersion !== null &&
+    session.user.sessionVersion !== undefined &&
+    session.user.sessionVersion !== dbUser.sessionVersion
+  ) {
     return null;
   }
 
@@ -46,12 +69,15 @@ export async function getActiveSession() {
 export function unauthorizedResponse() {
   return NextResponse.json(
     { error: "Akses ditolak. Silakan masuk dengan akun Google Co-Founder." },
-    { status: 401 }
+    { status: 401, headers: { "Cache-Control": "no-store, no-cache, must-revalidate, private" } }
   );
 }
 
 export function forbiddenResponse(message = "Peran Anda tidak memiliki izin untuk aksi ini.") {
-  return NextResponse.json({ error: message }, { status: 403 });
+  return NextResponse.json(
+    { error: message },
+    { status: 403, headers: { "Cache-Control": "no-store, no-cache, must-revalidate, private" } }
+  );
 }
 
 export function hasRole(role: Role, allowed: Role[]): boolean {

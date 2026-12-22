@@ -5,13 +5,24 @@ import { auth } from "@/auth";
 import { LoginCard } from "@/components/auth/login-card";
 
 interface LoginPageProps {
-  searchParams: Promise<{ error?: string; callbackUrl?: string }>;
+  searchParams: Promise<{
+    error?: string;
+    callbackUrl?: string;
+    logged_out?: string;
+    expired?: string;
+    session_ended?: string;
+  }>;
 }
+
+export const dynamic = "force-dynamic";
 
 export default async function LoginPage({ searchParams }: LoginPageProps) {
   const session = await auth();
   if (session?.user?.id) {
     redirect("/");
+  }
+  if (session?.user?.email && !session.user.claimed) {
+    redirect("/onboarding");
   }
 
   const params = await searchParams;
@@ -29,7 +40,12 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
       />
 
       <div className="relative z-10 flex w-full flex-col items-center">
-        <LoginCard errorCode={params.error} callbackUrl={params.callbackUrl || "/"} />
+        <LoginCard
+          errorCode={params.error}
+          callbackUrl={params.callbackUrl || "/"}
+          loggedOut={params.logged_out === "1"}
+          sessionEnded={params.expired === "1" || params.session_ended === "1"}
+        />
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3 text-center text-[12.5px] text-[#6E6E73]">
           <span>KaryaKita Hub v2.0 · KaryaKita AI &amp; Venture Studio</span>
           <span>·</span>

@@ -2,22 +2,39 @@
 
 import React, { useState } from "react";
 import { signIn } from "next-auth/react";
-import { AlertCircle, ShieldCheck } from "lucide-react";
+import { AlertCircle, CheckCircle2, ShieldCheck } from "lucide-react";
 import { KaryaLogo } from "@/components/shared/karya-logo";
 import { Button } from "@/components/ui/button";
+import { setRememberMeCookie } from "@/lib/client-auth";
 
 interface LoginCardProps {
   errorCode?: string;
   callbackUrl?: string;
+  /** Halaman login dibuka tepat setelah logout bersih -> tampilkan notifikasi tipis. */
+  loggedOut?: boolean;
+  /** Sesi berakhir karena kedaluwarsa (8 jam / 7 hari) atau diputus. */
+  sessionEnded?: boolean;
 }
 
-export function LoginCard({ errorCode, callbackUrl = "/" }: LoginCardProps) {
+export function LoginCard({
+  errorCode,
+  callbackUrl = "/",
+  loggedOut = false,
+  sessionEnded = false,
+}: LoginCardProps) {
   const [loading, setLoading] = useState(false);
+  const [rememberMe, setRememberMe] = useState(false);
 
   let errorMessage: string | null = null;
   if (errorCode === "AccessDenied") {
     errorMessage =
       "Akses ditolak. Akun Anda dinonaktifkan atau gagal diverifikasi oleh sistem.";
+  } else if (errorCode === "NotRegistered") {
+    errorMessage =
+      "Akun email ini tidak terdaftar di KaryaKita Hub. Pastikan Anda memilih akun yang benar.";
+  } else if (errorCode === "TooManyAttempts") {
+    errorMessage =
+      "Terlalu banyak percobaan masuk yang gagal. Tunggu sekitar 15 menit lalu coba lagi, atau hubungi Super Admin.";
   } else if (errorCode === "Configuration") {
     errorMessage =
       "Konfigurasi Google Login belum lengkap. Pastikan GOOGLE_CLIENT_ID dan GOOGLE_CLIENT_SECRET sudah terisi di .env.";
@@ -26,9 +43,18 @@ export function LoginCard({ errorCode, callbackUrl = "/" }: LoginCardProps) {
       "Gagal masuk dengan akun Google. Silakan coba lagi beberapa saat.";
   }
 
+  let infoMessage: string | null = null;
+  if (loggedOut) {
+    infoMessage = "Anda telah keluar dengan aman.";
+  } else if (sessionEnded) {
+    infoMessage = "Sesi Anda telah berakhir demi keamanan. Silakan masuk kembali.";
+  }
+
   async function handleGoogleLogin() {
     setLoading(true);
-    await signIn("google", { callbackUrl });
+    // Pilihan "Ingat saya" (7 hari) vs default aman (8 jam) dibaca server saat callback.
+    setRememberMeCookie(rememberMe);
+    await signIn("google", { callbackUrl }, { prompt: "select_account" });
   }
 
   return (
@@ -43,6 +69,16 @@ export function LoginCard({ errorCode, callbackUrl = "/" }: LoginCardProps) {
           Sistem operasi internal untuk 7 Co-Founder KaryaKita AI &amp; Venture Studio — STMIK Tazkia.
         </p>
       </div>
+
+      {infoMessage && (
+        <div
+          role="status"
+          className="mt-6 flex items-start gap-2.5 rounded-2xl border border-[#0F4C3A]/15 bg-[#EEF5F2] px-4 py-3 text-[13px] text-[#0F4C3A]"
+        >
+          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#0F4C3A]" strokeWidth={1.75} />
+          <p className="leading-snug">{infoMessage}</p>
+        </div>
+      )}
 
       {errorMessage && (
         <div
@@ -86,7 +122,23 @@ export function LoginCard({ errorCode, callbackUrl = "/" }: LoginCardProps) {
         </Button>
       </div>
 
-      <div className="mt-6 flex items-center justify-center gap-2 rounded-xl bg-[#F5F5F7] px-3.5 py-2.5 text-[12px] text-[#6E6E73]">
+      <label className="mt-4 flex cursor-pointer items-start gap-2.5 rounded-xl bg-[#F5F5F7] px-3.5 py-3 text-[12.5px] text-[#3A3A3C]">
+        <input
+          type="checkbox"
+          checked={rememberMe}
+          onChange={(e) => setRememberMe(e.target.checked)}
+          className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer rounded border-black/20 accent-[#0F4C3A]"
+        />
+        <span className="leading-snug">
+          <span className="font-semibold text-[#1D1D1F]">Ingat saya di perangkat ini (7 hari)</span>
+          <br />
+          <span className="text-[#6E6E73]">
+            Centang hanya untuk laptop pribadi. Jika tidak, sesi berakhir dalam 8 jam (aman untuk perangkat bersama).
+          </span>
+        </span>
+      </label>
+
+      <div className="mt-4 flex items-center justify-center gap-2 rounded-xl bg-[#F5F5F7] px-3.5 py-2.5 text-[12px] text-[#6E6E73]">
         <ShieldCheck className="h-4 w-4 shrink-0 text-[#0F4C3A]" strokeWidth={1.75} />
         <span>Akses Terbatas · Verifikasi Kode Undangan 7 Co-Founder</span>
       </div>

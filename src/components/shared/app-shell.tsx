@@ -3,7 +3,6 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { signOut } from "next-auth/react";
 import {
   BarChart3,
   BriefcaseBusiness,
@@ -29,6 +28,7 @@ import {
 import { Role, TaskStatus } from "@prisma/client";
 import { KaryaLogo } from "@/components/shared/karya-logo";
 import { FirstRunOnboarding } from "@/components/FirstRunOnboarding";
+import { LogoutConfirmDialog } from "@/components/auth/logout-dialog";
 import { UserAvatar } from "@/components/shared/user-avatar";
 import { CommandSearch } from "@/components/shared/command-search";
 import { AutoLiveSync, notifyWorkspaceMutation } from "@/components/shared/auto-live-sync";
@@ -48,6 +48,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { getCoFounderProfile } from "@/lib/team-profiles";
+import { ROLE_META } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import { createTaskSchema } from "@/lib/validators";
 
@@ -104,6 +105,7 @@ export function AppShell({
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [examMode, setExamMode] = useState(activeSprint?.isAcademicFreeze ?? false);
   const [togglingExam, setTogglingExam] = useState(false);
+  const [logoutOpen, setLogoutOpen] = useState(false);
 
   // Quick Add Task modal state
   const [quickTaskOpen, setQuickTaskOpen] = useState(false);
@@ -359,11 +361,21 @@ export function AppShell({
                 />
                 <div className="min-w-0">
                   <p className="truncate text-[13.5px] font-semibold text-[#1D1D1F]">
-                    {activeProfile?.displayName ?? user.name}
+                    {user.fullName || activeProfile?.displayName || user.name}
                   </p>
-                  <p className="truncate text-[11.5px] text-[#6E6E73]">
-                    {activeProfile?.shortTitle ?? user.division}
-                  </p>
+                  <div className="mt-0.5 flex items-center gap-1.5">
+                    <span
+                      className={cn(
+                        "inline-flex shrink-0 items-center rounded-full px-1.5 py-0.5 text-[10px] font-semibold leading-none",
+                        ROLE_META[user.role]?.badgeClass ?? "bg-[#EEF5F2] text-[#0F4C3A]"
+                      )}
+                    >
+                      {ROLE_META[user.role]?.label ?? user.role}
+                    </span>
+                    <span className="truncate text-[11px] text-[#6E6E73]">
+                      {user.email}
+                    </span>
+                  </div>
                 </div>
               </div>
               <ChevronUp className="h-4 w-4 shrink-0 text-[#6E6E73]" strokeWidth={1.75} />
@@ -388,7 +400,10 @@ export function AppShell({
               icon: <LogOut className="h-4 w-4" strokeWidth={1.75} />,
               destructive: true,
               separatorBefore: true,
-              onSelect: () => signOut({ callbackUrl: "/login" }),
+              onSelect: () => {
+                setMobileMenuOpen(false);
+                setLogoutOpen(true);
+              },
             },
           ]}
         />
@@ -408,6 +423,15 @@ export function AppShell({
         </div>
       )}
       <CommandSearch open={searchOpen} onOpenChange={setSearchOpen} />
+      <LogoutConfirmDialog
+        open={logoutOpen}
+        onOpenChange={setLogoutOpen}
+        name={user.name}
+        fullName={user.fullName}
+        email={user.email}
+        avatarColor={user.avatarColor}
+        roleLabel={ROLE_META[user.role]?.label}
+      />
       <FirstRunOnboarding
         open={onboardingOpen}
         onOpenChange={setOnboardingOpen}
@@ -493,6 +517,21 @@ export function AppShell({
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            {/* Indikator akun aktif permanen (terlihat di layar kecil saat sidebar tersembunyi) */}
+            <div className="flex items-center gap-1.5 rounded-full bg-white/80 py-1 pl-1 pr-2.5 ring-1 ring-black/[0.06] lg:hidden">
+              <UserAvatar name={user.name} avatarColor={user.avatarColor} size="sm" />
+              <span className="max-w-[110px] truncate text-[12px] font-semibold text-[#1D1D1F] sm:max-w-[160px]">
+                {user.name}
+              </span>
+              <span
+                className={cn(
+                  "hidden shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-semibold leading-none sm:inline-flex",
+                  ROLE_META[user.role]?.badgeClass ?? "bg-[#EEF5F2] text-[#0F4C3A]"
+                )}
+              >
+                {ROLE_META[user.role]?.label ?? user.role}
+              </span>
+            </div>
             <Button
               type="button"
               variant="liquidGlass"

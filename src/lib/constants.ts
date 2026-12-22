@@ -146,3 +146,11 @@ export const FINANCE_STATUS_META: Record<
 export const MEDIA_CHANNELS = ["Instagram", "TikTok", "Media Eksternal"] as const;
 
 export const GRADUATION_CASH_TARGET_IDR = 3_500_000;
+
+export const AUTH_AUDIT_EVENT_LABELS: Record<string, string> = {
+  LOGIN_SUCCESS: "Masuk berhasil",
+  LOGIN_FAILED: "Gagal masuk",
+  LOGOUT: "Keluar",
+  FORCE_LOGOUT: "Dipaksa keluar",
+  PASSWORD_CHANGED: "Kredensial direset",
+};
