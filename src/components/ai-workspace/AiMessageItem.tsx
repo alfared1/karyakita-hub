@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useState } from "react";
+import { memo, useEffect, useState } from "react";
 import { ChevronRight, FileText, Image as ImageIcon, PanelRightOpen, Pencil, RotateCcw } from "lucide-react";
 import { AI_SCOPE_LABEL, parseAnswer } from "@/lib/ai/protocol";
 import { cn } from "@/lib/utils";
@@ -122,9 +122,7 @@ function AssistantMessage({ message, isLast, busy, canvasOpen, onRegenerate, onC
       <div className="min-w-0 flex-1 space-y-3 sm:pt-0.5">
         {message.thoughts && <Thinking text={message.thoughts} active={streaming && !hasContent} />}
         {streaming && !hasContent && !message.thoughts && (
-          <p role="status" className="text-[15px] text-[var(--ai-muted)]">
-            Menyiapkan jawaban…
-          </p>
+          <Waiting />
         )}
 
         {before && <AiMarkdown text={before} />}
@@ -205,6 +203,19 @@ function AssistantMessage({ message, isLast, busy, canvasOpen, onRegenerate, onC
         )}
       </div>
     </article>
+  );
+}
+
+function Waiting() {
+  const [long, setLong] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setLong(true), 7000);
+    return () => clearTimeout(t);
+  }, []);
+  return (
+    <p role="status" className="text-[15px] text-[var(--ai-muted)]">
+      {long ? "Masih dianalisis. Permintaan yang berat bisa memakan waktu sampai satu menit." : "Menyiapkan jawaban…"}
+    </p>
   );
 }
 

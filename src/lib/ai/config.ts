@@ -22,11 +22,12 @@ const uniq = (list: (string | undefined)[]) =>
 export function getModeConfig(mode: AiMode): AiModeConfig {
   if (mode === "mendalam") {
     return {
-      models: uniq([process.env.AI_MODEL_DEEP, "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite"]),
+      models: uniq([process.env.AI_MODEL_DEEP, "gemini-3.8-flash", "gemini-3.5-flash-lite"]),
       thinkingLevel: "HIGH",
       maxOutputTokens: 32_768,
       historyChars: 160_000,
-      firstChunkMs: 30_000,
+      // Saat Google padat, model flash bisa diam 20 detik lebih sebelum data pertama.
+      firstChunkMs: 45_000,
     };
   }
   return {
