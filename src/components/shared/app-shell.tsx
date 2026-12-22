@@ -17,6 +17,7 @@ import {
   Loader2,
   LogOut,
   Menu,
+  MessageSquareText,
   Plus,
   Search,
   Trash2,
@@ -78,6 +79,7 @@ const NAV_ITEMS = [
   { href: "/klien", label: "Prospek Klien", mobileLabel: "Prospek", icon: BriefcaseBusiness },
   { href: "/keuangan", label: "Keuangan & Kas", mobileLabel: "Kas", icon: Wallet },
   { href: "/monev", label: "Media & Monev", mobileLabel: "Monev", icon: BarChart3 },
+  { href: "/asisten", label: "Asisten AI", mobileLabel: "Asisten", icon: MessageSquareText },
   { href: "/ai-academy-cms", label: "AI Academy CMS", mobileLabel: "Academy", icon: GraduationCap },
 ];
 
