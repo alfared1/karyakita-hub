@@ -39,6 +39,8 @@ export default auth((req) => {
     // API publik baca-saja artikel untuk karyakita-ai.vercel.app/artikel (hanya status PUBLISHED)
     pathname === "/api/public/articles" ||
     pathname.startsWith("/api/public/articles/") ||
+    // Gambar artikel (ArticleAsset) yang dimuat website publik
+    pathname.startsWith("/api/public/media/") ||
     pathname.startsWith("/_next") ||
     pathname.startsWith("/images") ||
     pathname === "/favicon.ico"

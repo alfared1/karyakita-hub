@@ -1,5 +1,9 @@
 import { after, NextResponse, type NextRequest } from "next/server";
-import { Prisma, type Article } from "@prisma/client";
+import { Prisma, type Article, type ArticleCategory } from "@prisma/client";
+import { randomBytes } from "node:crypto";
+import { ARTICLE_CATEGORIES, DRAFT_SLUG_PREFIX, SLUG_PATTERN, articleCategoryLabel, publicCategory } from "@/lib/articles";
+import { articleSchema } from "@/lib/article-validators";
+import { prisma } from "@/lib/prisma";
 
 /** Kolom artikel yang aman dibagikan ke website publik (tanpa isi lengkap untuk daftar). */
 export const publicArticleListSelect = {
@@ -9,6 +13,10 @@ export const publicArticleListSelect = {
   category: true,
   excerpt: true,
   coverImageUrl: true,
+  coverAlt: true,
+  coverPosition: true,
+  tags: true,
+  softCta: true,
   authorName: true,
   authorRole: true,
   externalMediaName: true,
@@ -23,6 +31,60 @@ export const publicArticleDetailSelect = {
   ...publicArticleListSelect,
   contentMarkdown: true,
 } satisfies Prisma.ArticleSelect;
+
+/** Bentuk respons publik: kategori baru dikirim sebagai padanan yang dikenal website. */
+export function toPublicArticle<T extends { category: ArticleCategory }>(a: T) {
+  return {
+    ...a,
+    category: publicCategory(a.category),
+    categoryKey: a.category,
+    categoryLabel: articleCategoryLabel(a.category),
+  };
+}
+
+/** Filter ?category= publik ikut mencakup kategori baru yang dipetakan ke sana. */
+export function categoriesForPublicFilter(category: ArticleCategory): ArticleCategory[] {
+  return ARTICLE_CATEGORIES.map((c) => c.value).filter((c) => c === category || publicCategory(c) === category);
+}
+
+/** Syarat lengkap sebelum artikel dijadwalkan/ditayangkan; kembalikan pesan kesalahan pertama. */
+export function publishBlocker(a: Omit<Article, "id" | "createdAt" | "updatedAt" | "publishedAt" | "readTimeMinutes">): string | null {
+  if (a.status !== "PUBLISHED" && a.status !== "SCHEDULED") return null;
+  const parsed = articleSchema.safeParse({ ...a, scheduledAt: a.scheduledAt?.toISOString() ?? null });
+  if (!parsed.success) return parsed.error.issues[0]?.message ?? "Data artikel belum lengkap.";
+  if (a.status === "SCHEDULED" && !a.scheduledAt) return "Tentukan tanggal dan jam tayang terlebih dahulu.";
+  return null;
+}
+
+/**
+ * Tayangkan artikel terjadwal yang waktunya sudah tiba. Dipanggil saat API publik atau daftar artikel dibuka,
+ * sehingga tidak perlu cron: website publik mengambil ulang data tiap ±1 menit saat dikunjungi.
+ */
+export async function publishDueArticles(): Promise<void> {
+  const due = await prisma.article.findMany({
+    where: { status: "SCHEDULED", scheduledAt: { lte: new Date() } },
+    select: { id: true, slug: true, scheduledAt: true, publishedAt: true },
+  });
+  for (const a of due) {
+    const { count } = await prisma.article.updateMany({
+      where: { id: a.id, status: "SCHEDULED" },
+      data: { status: "PUBLISHED", publishedAt: a.publishedAt ?? a.scheduledAt },
+    });
+    if (count > 0) triggerPublicRevalidate(null, { slug: a.slug, status: "PUBLISHED" });
+  }
+}
+
+/** Slug untuk draf: pakai yang diminta bila sah & kosong, selain itu beri akhiran acak agar simpan otomatis tidak gagal. */
+export async function availableDraftSlug(wanted: string, current?: Pick<Article, "id" | "slug">): Promise<string> {
+  const suffix = randomBytes(3).toString("hex");
+  if (wanted.length < 3 || !SLUG_PATTERN.test(wanted)) return current?.slug ?? `${DRAFT_SLUG_PREFIX}${suffix}`;
+  if (wanted === current?.slug) return wanted;
+  const taken = await prisma.article.findFirst({
+    where: { slug: wanted, ...(current ? { id: { not: current.id } } : {}) },
+    select: { id: true },
+  });
+  return taken ? `${wanted.slice(0, 90)}-${suffix}` : wanted;
+}
 
 export function isUniqueViolation(err: unknown): boolean {
   return err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002";

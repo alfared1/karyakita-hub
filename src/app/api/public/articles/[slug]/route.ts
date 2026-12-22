@@ -7,6 +7,8 @@ import {
   publicArticleJson,
   publicArticleListSelect,
   publicArticleOptions,
+  publishDueArticles,
+  toPublicArticle,
 } from "@/lib/article-server";
 
 export const dynamic = "force-dynamic";
@@ -20,6 +22,7 @@ export async function GET(req: NextRequest, context: Ctx) {
   if (!SLUG_PATTERN.test(slug) || slug.length > 100) return notFound();
 
   try {
+    await publishDueArticles();
     const article = await prisma.article.findFirst({
       where: { slug, status: "PUBLISHED" },
       select: publicArticleDetailSelect,
@@ -32,7 +35,10 @@ export async function GET(req: NextRequest, context: Ctx) {
       take: 3,
       select: publicArticleListSelect,
     });
-    return publicArticleJson(req, { article, relatedArticles });
+    return publicArticleJson(req, {
+      article: toPublicArticle(article),
+      relatedArticles: relatedArticles.map(toPublicArticle),
+    });
   } catch (err) {
     if (isMissingTable(err)) return publicArticleJson(req, { error: "Modul artikel belum disiapkan." }, 503);
     throw err;

@@ -24,6 +24,7 @@ import { articleRequest, type ArticleItem, type ArticlePermissions } from "@/com
 const STATUS_STYLE: Record<ArticleStatus, string> = {
   DRAFT: "bg-[#767680]/[0.12] text-[#3A3A3C]",
   READY: "bg-[#F59E0B]/[0.15] text-[#B45309]",
+  SCHEDULED: "bg-[#EEF5F2] text-[#0F4C3A]",
   PUBLISHED: "bg-[#0F4C3A]/[0.11] text-[#0F4C3A]",
 };
 
@@ -180,13 +181,15 @@ export function ArticlesListClient({
                       href={`/articles/${a.id}`}
                       className="mt-2 block font-heading text-[16px] font-bold leading-snug text-[#1D1D1F] hover:text-[#0F4C3A]"
                     >
-                      {a.title}
+                      {a.title || "Tanpa judul"}
                     </Link>
                     <p className="mt-0.5 truncate font-mono text-[12px] text-[#6E6E73]">/artikel/{a.slug}</p>
                     <p className="mt-1.5 text-[12.5px] text-[#6E6E73]">
                       {a.authorName} · {a.authorRole} ·{" "}
                       <span className="tabular-nums">
-                        {a.publishedAt ? `Terbit ${formatArticleDate(a.publishedAt)}` : `Diubah ${formatArticleDate(a.updatedAt)}`}
+                        {a.status === "SCHEDULED" && a.scheduledAt
+                          ? `Tayang ${formatArticleDate(a.scheduledAt)}`
+                          : a.publishedAt ? `Terbit ${formatArticleDate(a.publishedAt)}` : `Diubah ${formatArticleDate(a.updatedAt)}`}
                       </span>
                     </p>
                   </div>

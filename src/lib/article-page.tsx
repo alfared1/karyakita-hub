@@ -1,6 +1,8 @@
 import React from "react";
 import { AppShell } from "@/components/shared/app-shell";
 import { canDeleteArticles, canFeatureArticles, canManageArticles, type ArticleActor } from "@/lib/articles";
+import { getCoFounderProfile } from "@/lib/team-profiles";
+import type { AuthorOption } from "@/components/articles/editor/settings-drawer";
 import type { ArticlePermissions } from "@/components/articles/types";
 
 type ShellProps = Omit<React.ComponentProps<typeof AppShell>, "children">;
@@ -11,6 +13,14 @@ export function articlePermissions(actor: ArticleActor): ArticlePermissions {
     remove: canDeleteArticles(actor),
     feature: canFeatureArticles(actor),
   };
+}
+
+/** Pilihan penulis di editor: Co-Founder aktif beserta jabatan publiknya. */
+export function articleAuthors(team: Array<{ name: string; fullName: string; division: string }>): AuthorOption[] {
+  return team.map((m) => {
+    const profile = getCoFounderProfile(m.name, m.division);
+    return { name: m.fullName || m.name, role: profile ? `${profile.shortTitle} KaryaKita` : "Co-Founder KaryaKita" };
+  });
 }
 
 /** Tampilan bila tabel Article belum dibuat (skema belum di-push ke database). */

@@ -1,451 +1,596 @@
 "use client";
 
-import React, { useMemo, useRef, useState } from "react";
-import Link from "next/link";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
   ArrowLeft,
-  Bold,
   ExternalLink,
-  Heading2,
-  ImageOff,
-  Italic,
-  Link2,
-  List,
-  Quote,
+  Eye,
+  ImagePlus,
+  Loader2,
+  Monitor,
+  PanelLeft,
+  Redo2,
+  SlidersHorizontal,
+  Smartphone,
+  Trash2,
+  Undo2,
 } from "lucide-react";
-import type { ArticleCategory, ArticleStatus } from "@prisma/client";
+import type { Editor } from "@tiptap/core";
+import { EditorContent, useEditor, useEditorState } from "@tiptap/react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { PopUpSelect } from "@/components/ui/popup-select";
-import { SegmentedControl } from "@/components/ui/segmented-control";
-import { Textarea } from "@/components/ui/textarea";
-import { notifyWorkspaceMutation } from "@/components/shared/auto-live-sync";
-import {
-  ARTICLE_CATEGORIES,
-  ARTICLE_STATUSES,
-  checkBrandCopy,
-  countWords,
-  estimateReadTime,
-  publicArticleUrl,
-  slugifyTitle,
-} from "@/lib/articles";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { docToMarkdown, markdownToDoc, type CalloutTone, type DocNode } from "@/lib/article-markdown";
+import { COVER_POSITIONS, checkBrandCopy, countWords, estimateReadTime, publicArticleUrl, slugifyTitle } from "@/lib/articles";
+import { articleSchema } from "@/lib/article-validators";
 import { cn } from "@/lib/utils";
 import { ArticlePreview } from "@/components/articles/article-preview";
-import { articleRequest, type ArticleItem, type ArticlePermissions } from "@/components/articles/types";
+import { calloutNode, type EditorDialogs } from "@/components/articles/editor/blocks";
+import { BlockControls, FloatingToolbar, SlashMenu, TableToolbar } from "@/components/articles/editor/canvas-controls";
+import { SlashStore, createExtensions } from "@/components/articles/editor/extensions";
+import { isLiveStatus, slugFollowsTitle, toForm } from "@/components/articles/editor/form";
+import { LeftPanel, type PanelTab } from "@/components/articles/editor/left-panel";
+import { MediaDialog, type MediaRequest, type PickedImage } from "@/components/articles/editor/media-dialog";
+import { SettingsDrawer, type AuthorOption, type DrawerTab } from "@/components/articles/editor/settings-drawer";
+import type { ArticleTemplate } from "@/components/articles/editor/templates";
+import { altFromFileName, uploadArticleImage } from "@/components/articles/editor/upload";
+import { useArticleSave, type SaveState } from "@/components/articles/editor/use-article-save";
+import type { ArticleItem, ArticlePermissions } from "@/components/articles/types";
 
-interface FormState {
-  title: string;
-  slug: string;
-  category: ArticleCategory;
-  excerpt: string;
-  contentMarkdown: string;
-  coverImageUrl: string;
-  authorName: string;
-  authorRole: string;
-  externalMediaName: string;
-  externalMediaUrl: string;
-  isFeatured: boolean;
-  status: ArticleStatus;
-}
+const SAVE_LABEL: Record<SaveState, string> = {
+  idle: "",
+  pending: "Menyimpan...",
+  saving: "Menyimpan...",
+  saved: "Tersimpan otomatis",
+  local: "Perubahan belum tayang",
+  error: "Belum tersimpan",
+  conflict: "Belum tersimpan",
+};
 
-type Wrap = { before: string; after?: string; placeholder: string; line?: boolean };
-
-const TOOLBAR: { label: string; icon: React.ElementType; wrap: Wrap }[] = [
-  { label: "Subjudul", icon: Heading2, wrap: { before: "## ", placeholder: "Subjudul", line: true } },
-  { label: "Tebal", icon: Bold, wrap: { before: "**", after: "**", placeholder: "teks tebal" } },
-  { label: "Miring", icon: Italic, wrap: { before: "_", after: "_", placeholder: "teks miring" } },
-  { label: "Daftar berpoin", icon: List, wrap: { before: "- ", placeholder: "Poin", line: true } },
-  { label: "Kutipan", icon: Quote, wrap: { before: "> ", placeholder: "Kutipan", line: true } },
-  { label: "Tautan", icon: Link2, wrap: { before: "[", after: "](https://)", placeholder: "teks tautan" } },
-];
+const barButton =
+  "inline-flex h-9 min-w-9 shrink-0 items-center justify-center gap-1.5 rounded-[10px] px-2 text-[13px] font-semibold text-[var(--ke-ink)] transition-colors hover:bg-[var(--ke-tint)] disabled:opacity-35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:color-mix(in_srgb,var(--ke-accent)_40%,transparent)]";
 
 export function ArticleEditor({
   article,
   defaults,
+  authors,
   permissions,
 }: {
   article: ArticleItem | null;
   defaults: { authorName: string; authorRole: string };
+  authors: AuthorOption[];
   permissions: ArticlePermissions;
 }) {
   const router = useRouter();
-  const contentRef = useRef<HTMLTextAreaElement>(null);
-  const [form, setForm] = useState<FormState>(() => ({
-    title: article?.title ?? "",
-    slug: article?.slug ?? "",
-    category: article?.category ?? "PRESS_RELEASE",
-    excerpt: article?.excerpt ?? "",
-    contentMarkdown: article?.contentMarkdown ?? "",
-    coverImageUrl: article?.coverImageUrl ?? "",
-    authorName: article?.authorName ?? defaults.authorName,
-    authorRole: article?.authorRole ?? defaults.authorRole,
-    externalMediaName: article?.externalMediaName ?? "",
-    externalMediaUrl: article?.externalMediaUrl ?? "",
-    isFeatured: article?.isFeatured ?? false,
-    status: article?.status ?? "DRAFT",
-  }));
-  // Slug mengikuti judul sampai diedit manual (artikel lama: slug tidak diubah otomatis).
-  const [slugTouched, setSlugTouched] = useState(Boolean(article));
-  const [pane, setPane] = useState<"tulis" | "pratinjau">("tulis");
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [savedNote, setSavedNote] = useState<string | null>(null);
-  const [coverFailed, setCoverFailed] = useState(false);
+  const [initial] = useState(() => toForm(article, defaults));
+  const save = useArticleSave(article, initial);
+  const { form, update, restore } = save;
+  const autoSlug = useRef(slugFollowsTitle(article));
 
-  const words = useMemo(() => countWords(form.contentMarkdown), [form.contentMarkdown]);
-  const readTime = estimateReadTime(form.contentMarkdown);
+  const [panel, setPanel] = useState<PanelTab | null>(null);
+  const [drawer, setDrawer] = useState<DrawerTab | null>(null);
+  const [media, setMedia] = useState<MediaRequest>(null);
+  const [template, setTemplate] = useState<ArticleTemplate | null>(null);
+  const [preview, setPreview] = useState<"desktop" | "mobile" | null>(null);
+  const [assetVersion, setAssetVersion] = useState(0);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [committing, setCommitting] = useState(false);
+
+  /* ── Editor Tiptap ── */
+
+  const [slash] = useState(() => new SlashStore());
+  const [extensions] = useState(() => {
+    const dialogs: EditorDialogs = {
+      image: () => setMedia({ kind: "image" }),
+      gallery: () => setMedia({ kind: "gallery" }),
+      video: () => setMedia({ kind: "video" }),
+    };
+    return createExtensions(slash, dialogs);
+  });
+  // Markdown terakhir dari kanvas. Membuka artikel lama tidak boleh dianggap sebagai perubahan,
+  // walau penulisannya dirapikan oleh konversi.
+  const canvasMarkdown = useRef<string | null>(null);
+
+  async function insertFiles(editor: Editor, files: File[], pos: number) {
+    for (const file of files) {
+      setNotice("Mengunggah gambar…");
+      const res = await uploadArticleImage(file);
+      setNotice(res.ok ? null : res.error);
+      if (!res.ok) return;
+      setAssetVersion((v) => v + 1);
+      const at = Math.min(pos, editor.state.doc.content.size);
+      editor.chain().focus().insertContentAt(at, figure({ src: res.asset.url, alt: altFromFileName(file.name), caption: "" })).run();
+    }
+  }
+  const insertFilesRef = useRef(insertFiles);
+  insertFilesRef.current = insertFiles;
+  const editorRef = useRef<Editor | null>(null);
+
+  const editor = useEditor({
+    immediatelyRender: false,
+    shouldRerenderOnTransaction: false,
+    extensions,
+    content: markdownToDoc(initial.contentMarkdown),
+    editorProps: {
+      attributes: { class: "kk-article-prose", "aria-label": "Isi artikel", role: "textbox", "aria-multiline": "true" },
+      handlePaste: (view, event) => {
+        const files = imageFiles(event.clipboardData);
+        // Word & Google Docs ikut menyalin gambar pratinjau; utamakan teksnya.
+        if (files.length === 0 || event.clipboardData?.getData("text/plain")) return false;
+        if (editorRef.current) void insertFilesRef.current(editorRef.current, files, view.state.selection.to);
+        return true;
+      },
+      handleDrop: (view, event, _slice, moved) => {
+        const files = moved ? [] : imageFiles(event.dataTransfer);
+        if (files.length === 0) return false;
+        event.preventDefault();
+        const pos = view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos ?? view.state.selection.to;
+        if (editorRef.current) void insertFilesRef.current(editorRef.current, files, pos);
+        return true;
+      },
+    },
+    onCreate: ({ editor: e }) => {
+      editorRef.current = e;
+      canvasMarkdown.current = docToMarkdown(e.getJSON() as DocNode);
+    },
+    onUpdate: ({ editor: e }) => {
+      const md = docToMarkdown(e.getJSON() as DocNode);
+      if (canvasMarkdown.current === null || md === canvasMarkdown.current) return;
+      canvasMarkdown.current = md;
+      update({ contentMarkdown: md });
+    },
+  });
+
+  const history = useEditorState({
+    editor,
+    selector: ({ editor: e }) => ({ undo: e?.can().undo() ?? false, redo: e?.can().redo() ?? false }),
+  });
+
+  /* ── Pulihkan perubahan yang belum terkirim dari perangkat ini ── */
+
+  const restored = useRef(false);
+  useEffect(() => {
+    if (!editor || restored.current) return;
+    restored.current = true;
+    const draft = restore();
+    if (!draft) return;
+    const doc = markdownToDoc(draft.contentMarkdown);
+    canvasMarkdown.current = null;
+    editor.commands.setContent(doc, { emitUpdate: false });
+    canvasMarkdown.current = docToMarkdown(editor.getJSON() as DocNode);
+    setNotice("Perubahan yang belum tayang dipulihkan dari perangkat ini.");
+  }, [editor, restore]);
+
+  /* ── Data turunan ── */
+
   const warnings = useMemo(
     () =>
-      checkBrandCopy(
-        form.title,
-        form.excerpt,
-        form.contentMarkdown,
-        form.authorName,
-        form.authorRole,
-        form.externalMediaName
-      ),
-    [form.title, form.excerpt, form.contentMarkdown, form.authorName, form.authorRole, form.externalMediaName]
+      checkBrandCopy(form.title, form.excerpt, form.contentMarkdown, form.coverAlt, form.tags.join("\n"), form.authorName, form.authorRole, form.externalMediaName),
+    [form]
   );
+  const words = useMemo(() => countWords(form.contentMarkdown), [form.contentMarkdown]);
+  const live = isLiveStatus(save.serverStatus);
 
-  const update = <K extends keyof FormState>(key: K, value: FormState[K]) =>
-    setForm((f) => ({ ...f, [key]: value }));
+  const primary = (() => {
+    if (form.status === "SCHEDULED") return { label: save.serverStatus === "SCHEDULED" ? "Perbarui" : "Jadwalkan", status: "SCHEDULED" as const };
+    if (live && form.status !== "PUBLISHED") {
+      return { label: save.serverStatus === "PUBLISHED" ? "Tarik dari Web" : "Batalkan Jadwal", status: form.status };
+    }
+    return { label: save.serverStatus === "PUBLISHED" ? "Perbarui" : "Publikasikan", status: "PUBLISHED" as const };
+  })();
+
+  /* ── Aksi ── */
 
   function setTitle(title: string) {
-    setForm((f) => ({ ...f, title, slug: slugTouched ? f.slug : slugifyTitle(title) }));
+    const clean = title.replace(/\n/g, " ").slice(0, 160);
+    update(autoSlug.current ? { title: clean, slug: slugifyTitle(clean) } : { title: clean });
   }
 
-  /** Bungkus teks terpilih dengan sintaks Markdown dari toolbar. */
-  function applyWrap(w: Wrap) {
-    const el = contentRef.current;
-    if (!el) return;
-    const { value } = el;
-    let { selectionStart: start, selectionEnd: end } = el;
-    // Spasi di tepi pilihan diletakkan di luar penanda (**teks** bukan **teks **).
-    while (start < end && /\s/.test(value[start])) start++;
-    while (end > start && /\s/.test(value[end - 1])) end--;
-    const selected = value.slice(start, end) || w.placeholder;
-    let before = w.before;
-    if (w.line && start > 0 && value[start - 1] !== "\n") before = `\n${before}`;
-    const insert = `${before}${selected}${w.after ?? ""}`;
-    const next = value.slice(0, start) + insert + value.slice(end);
-    update("contentMarkdown", next);
-    requestAnimationFrame(() => {
-      el.focus();
-      const selStart = start + before.length;
-      el.setSelectionRange(selStart, selStart + selected.length);
-    });
+  async function runPrimary() {
+    const { status } = primary;
+    if (isLiveStatus(status)) {
+      const { form: f } = save;
+      const check = articleSchema.safeParse({ ...f, status });
+      const problem = !check.success
+        ? check.error.issues[0]
+        : status === "SCHEDULED" && (!f.scheduledAt || (save.serverStatus !== "SCHEDULED" && new Date(f.scheduledAt) <= new Date()))
+          ? { path: ["scheduledAt"], message: "Tentukan jadwal tayang yang belum lewat." }
+          : null;
+      if (problem) {
+        save.setError(problem.message);
+        if (!["title", "contentMarkdown"].includes(String(problem.path[0]))) setDrawer("pengaturan");
+        return;
+      }
+      if (warnings.length > 0 && !window.confirm(`Brand Copy Guard menemukan:\n\n- ${warnings.join("\n- ")}\n\nTetap lanjutkan?`)) return;
+    } else if (!window.confirm("Artikel tidak akan tampil di website publik. Lanjutkan?")) return;
+
+    setCommitting(true);
+    const ok = await save.commit(status);
+    setCommitting(false);
+    if (!ok) return;
+    autoSlug.current = false;
+    setNotice(status === "PUBLISHED" ? "Artikel tayang di website publik." : status === "SCHEDULED" ? "Jadwal tayang tersimpan." : "Artikel kembali menjadi draf.");
   }
 
-  async function save(statusOverride?: ArticleStatus) {
-    setSaving(true);
-    setError(null);
-    setSavedNote(null);
-    const payload = { ...form, status: statusOverride ?? form.status };
-    const res = article
-      ? await articleRequest<{ item: ArticleItem }>(`/api/articles/${article.id}`, "PATCH", payload)
-      : await articleRequest<{ item: ArticleItem }>("/api/articles", "POST", payload);
-    setSaving(false);
-    if (!res.ok) {
-      setError(res.error);
+  async function goBack() {
+    if (await save.flush()) router.push("/articles");
+  }
+
+  function applyTemplate(t: ArticleTemplate, mode: "replace" | "append") {
+    if (!editor) return;
+    const doc = markdownToDoc(t.markdown);
+    if (mode === "replace") editor.chain().focus().setContent(doc, { emitUpdate: true }).run();
+    else editor.chain().focus().insertContentAt(editor.state.doc.content.size, doc.content ?? []).run();
+    if (mode === "replace") update({ category: t.category });
+    setTemplate(null);
+  }
+
+  function chooseTemplate(t: ArticleTemplate) {
+    if (form.contentMarkdown.trim()) setTemplate(t);
+    else applyTemplate(t, "replace");
+  }
+
+  function insertImages(kind: "image" | "gallery" | "cover", images: PickedImage[]) {
+    setMedia(null);
+    if (kind === "cover") {
+      update({ coverImageUrl: images[0].src, coverAlt: images[0].alt, coverPosition: "center" });
       return;
     }
-    notifyWorkspaceMutation();
-    const item = res.data.item;
-    setForm((f) => ({ ...f, status: item.status }));
-    if (!article) {
-      router.replace(`/articles/${item.id}?tersimpan=1`);
-      return;
-    }
-    setSavedNote(item.status === "PUBLISHED" ? "Tersimpan & tayang di website publik." : "Perubahan tersimpan.");
-    router.refresh();
+    const node: DocNode =
+      kind === "gallery"
+        ? { type: "imageGallery", attrs: { images: images.map(({ src, alt }) => ({ src, alt })) } }
+        : figure(images[0]);
+    editor?.chain().focus().insertContent(node).run();
   }
 
-  const isLive = article?.status === "PUBLISHED";
-  const previewData = {
-    ...form,
-    coverImageUrl: form.coverImageUrl.trim() && !coverFailed ? form.coverImageUrl.trim() : null,
-    externalMediaName: form.externalMediaName.trim() || null,
-    externalMediaUrl: form.externalMediaUrl.trim() || null,
-    readTimeMinutes: readTime,
-    publishedAt: article?.publishedAt ?? null,
+  const insertCallout = (tone: CalloutTone) => {
+    editor?.chain().focus().insertContent(calloutNode(tone, tone === "amber" ? "Perhatian: " : "Info: ")).run();
   };
 
-  const formPane = (
-    <form
-      className="space-y-4"
-      onSubmit={(e) => {
-        e.preventDefault();
-        void save();
-      }}
-    >
-      <div className="space-y-1.5">
-        <Label htmlFor="arTitle">Judul</Label>
-        <Input
-          id="arTitle"
-          required
-          value={form.title}
-          onChange={(e) => setTitle(e.target.value)}
-          placeholder="Contoh: KaryaKita Luncurkan Studio Konsep Web untuk UMKM"
-        />
-      </div>
-      <div className="grid gap-4 sm:grid-cols-[1fr_200px]">
-        <div className="space-y-1.5">
-          <Label htmlFor="arSlug">Slug (alamat halaman)</Label>
-          <Input
-            id="arSlug"
-            required
-            value={form.slug}
-            onChange={(e) => {
-              setSlugTouched(true);
-              update("slug", e.target.value.toLowerCase().replace(/\s+/g, "-"));
-            }}
-            className="font-mono text-[13px]"
-            placeholder="karyakita-luncurkan-studio-konsep-web"
-          />
-          <p className="truncate text-[11.5px] text-[#6E6E73]">karyakita-ai.vercel.app/artikel/{form.slug || "…"}</p>
-        </div>
-        <div className="space-y-1.5">
-          <Label>Kategori</Label>
-          <PopUpSelect
-            value={form.category}
-            onValueChange={(v) => update("category", v as ArticleCategory)}
-            ariaLabel="Kategori artikel"
-            variant="field"
-            shape="roundedRect"
-            options={ARTICLE_CATEGORIES}
-          />
-        </div>
-      </div>
-      <div className="space-y-1.5">
-        <Label htmlFor="arExcerpt">Ringkasan singkat</Label>
-        <Textarea
-          id="arExcerpt"
-          required
-          value={form.excerpt}
-          onChange={(e) => update("excerpt", e.target.value)}
-          className="min-h-[76px]"
-          maxLength={320}
-          placeholder="Tampil di kartu artikel, paragraf pembuka, dan deskripsi pratinjau tautan (SEO)."
-        />
-        <p className="text-right text-[11.5px] tabular-nums text-[#6E6E73]">{form.excerpt.length}/320</p>
-      </div>
-      <div className="space-y-1.5">
-        <Label htmlFor="arCover">URL gambar sampul (opsional)</Label>
-        <Input
-          id="arCover"
-          value={form.coverImageUrl}
-          onChange={(e) => {
-            setCoverFailed(false);
-            update("coverImageUrl", e.target.value);
-          }}
-          placeholder="https://… (rasio 16:9 disarankan)"
-        />
-        {form.coverImageUrl.trim().startsWith("https://") && (
-          <div className="overflow-hidden rounded-[12px] border border-black/[0.06] bg-[#F5F5F7]">
-            {coverFailed ? (
-              <p className="flex items-center gap-2 px-3 py-3 text-[12.5px] text-[#B45309]">
-                <ImageOff className="h-4 w-4" /> Gambar tidak bisa dimuat. Periksa tautannya.
-              </p>
-            ) : (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={form.coverImageUrl.trim()}
-                alt="Pratinjau gambar sampul"
-                className="aspect-[16/9] w-full object-cover"
-                onError={() => setCoverFailed(true)}
-              />
-            )}
-          </div>
-        )}
-      </div>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="space-y-1.5">
-          <Label htmlFor="arAuthor">Nama penulis</Label>
-          <Input id="arAuthor" required value={form.authorName} onChange={(e) => update("authorName", e.target.value)} />
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="arRole">Jabatan penulis</Label>
-          <Input id="arRole" required value={form.authorRole} onChange={(e) => update("authorRole", e.target.value)} />
-        </div>
-      </div>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="space-y-1.5">
-          <Label htmlFor="arMedia">Nama media eksternal (opsional)</Label>
-          <Input
-            id="arMedia"
-            value={form.externalMediaName}
-            onChange={(e) => update("externalMediaName", e.target.value)}
-            placeholder="Contoh: DetikZone"
-          />
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="arMediaUrl">URL berita asli (opsional)</Label>
-          <Input
-            id="arMediaUrl"
-            value={form.externalMediaUrl}
-            onChange={(e) => update("externalMediaUrl", e.target.value)}
-            placeholder="https://…"
-          />
-        </div>
-      </div>
+  /* ── Tampilan ── */
 
-      <div className="space-y-1.5">
-        <div className="flex flex-wrap items-end justify-between gap-2">
-          <Label htmlFor="arContent">Isi artikel (Markdown)</Label>
-          <p className="text-[11.5px] tabular-nums text-[#6E6E73]" data-article-readtime="">
-            {words} kata · ±{readTime} menit baca
-          </p>
-        </div>
-        <div className="overflow-hidden rounded-[12px] border border-black/[0.08] bg-white focus-within:border-[#0F4C3A]/40">
-          <div className="flex flex-wrap gap-0.5 border-b border-black/[0.06] bg-[#F8FAF9] p-1" role="toolbar" aria-label="Format Markdown">
-            {TOOLBAR.map(({ label, icon: Icon, wrap }) => (
-              <button
-                key={label}
-                type="button"
-                title={label}
-                aria-label={label}
-                onClick={() => applyWrap(wrap)}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-[8px] text-[#3A3A3C] transition-colors hover:bg-[#0F4C3A]/[0.08] hover:text-[#0F4C3A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/30"
-              >
-                <Icon className="h-4 w-4" strokeWidth={1.9} />
+  if (preview) {
+    return (
+      <div className="kk-editor min-h-screen">
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b border-[var(--ke-line)] bg-[color-mix(in_srgb,var(--ke-bg)_85%,transparent)] px-3 backdrop-blur-md">
+          <button type="button" onClick={() => setPreview(null)} className={barButton}>
+            <ArrowLeft className="h-4 w-4" /> Kembali ke Editor
+          </button>
+          <div role="group" aria-label="Ukuran pratinjau" className="flex gap-0.5">
+            {(
+              [
+                ["desktop", "Desktop", Monitor],
+                ["mobile", "Mobile", Smartphone],
+              ] as const
+            ).map(([id, label, Icon]) => (
+              <button key={id} type="button" aria-pressed={preview === id} onClick={() => setPreview(id)} className={cn(barButton, preview === id && "bg-[var(--ke-tint)] text-[var(--ke-accent)]")}>
+                <Icon className="h-4 w-4" /> <span className="hidden sm:inline">{label}</span>
               </button>
             ))}
           </div>
-          <textarea
-            id="arContent"
-            ref={contentRef}
-            required
-            value={form.contentMarkdown}
-            onChange={(e) => update("contentMarkdown", e.target.value)}
-            placeholder={"Paragraf pembuka…\n\n## Subjudul\n\nIsi bagian…\n\n> Kutipan narasumber"}
-            className="block min-h-[340px] w-full resize-y bg-white px-3.5 py-3 font-mono text-[13px] leading-[1.7] text-[#1D1D1F] outline-none"
+        </header>
+        <div data-preview={preview} className={cn("mx-auto bg-white", preview === "mobile" && "my-6 w-[390px] max-w-full overflow-hidden rounded-[28px] border border-[var(--ke-line)] shadow-xl")}>
+          <ArticlePreview
+            mobile={preview === "mobile"}
+            data={{
+              ...form,
+              coverImageUrl: form.coverImageUrl || null,
+              externalMediaName: form.externalMediaName.trim() || null,
+              externalMediaUrl: form.externalMediaUrl.trim() || null,
+              readTimeMinutes: estimateReadTime(form.contentMarkdown),
+              publishedAt: article?.publishedAt ?? form.scheduledAt,
+            }}
           />
         </div>
       </div>
-
-      <div className="apple-card space-y-4 p-4">
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-1.5">
-            <Label>Status</Label>
-            <PopUpSelect
-              value={form.status}
-              onValueChange={(v) => update("status", v as ArticleStatus)}
-              ariaLabel="Status artikel"
-              variant="field"
-              shape="roundedRect"
-              options={ARTICLE_STATUSES}
-            />
-          </div>
-          <div className="space-y-1.5">
-            <Label>Berita Utama</Label>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={form.isFeatured}
-              disabled={!permissions.feature}
-              onClick={() => update("isFeatured", !form.isFeatured)}
-              className="flex min-h-[44px] w-full items-center justify-between gap-3 rounded-[12px] bg-[#767680]/[0.08] px-3.5 text-left text-[13px] font-medium text-[#1D1D1F] disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              <span>Jadikan Berita Utama (Featured)</span>
-              <span className={cn("relative inline-block h-[22px] w-[38px] shrink-0 rounded-full transition-colors", form.isFeatured ? "bg-[#0F4C3A]" : "bg-[#767680]/[0.28]")}>
-                <span className={cn("absolute top-[2px] block h-[18px] w-[18px] rounded-full bg-white shadow transition-transform", form.isFeatured ? "translate-x-[18px]" : "translate-x-[2px]")} />
-              </span>
-            </button>
-            {!permissions.feature && (
-              <p className="text-[11.5px] text-[#6E6E73]">Hanya Super Admin, Admin Operasional, atau CMO.</p>
-            )}
-          </div>
-        </div>
-
-        {warnings.length > 0 && (
-          <div role="status" data-brand-guard="" className="rounded-[12px] border border-[#F59E0B]/30 bg-[#FEF3C7]/70 px-3.5 py-3">
-            <p className="flex items-center gap-2 text-[13px] font-semibold text-[#B45309]">
-              <AlertTriangle className="h-4 w-4" /> Penjaga Kualitas Brand
-            </p>
-            <ul className="mt-1.5 list-disc space-y-1 pl-5 text-[12.5px] text-[#92400E]">
-              {warnings.map((w) => (
-                <li key={w}>{w}</li>
-              ))}
-            </ul>
-          </div>
-        )}
-
-        {error && (
-          <p role="alert" className="rounded-[12px] bg-rose-500/[0.08] px-3.5 py-2.5 text-[13px] font-medium text-rose-700">
-            {error}
-          </p>
-        )}
-        {savedNote && (
-          <p role="status" className="rounded-[12px] bg-[#0F4C3A]/[0.08] px-3.5 py-2.5 text-[13px] font-medium text-[#0F4C3A]">
-            {savedNote}
-          </p>
-        )}
-
-        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <Button type="submit" variant="gray" shape="roundedRect" disabled={saving}>
-            {saving ? "Menyimpan…" : "Simpan"}
-          </Button>
-          {form.status !== "PUBLISHED" && (
-            <Button type="button" shape="roundedRect" disabled={saving} onClick={() => void save("PUBLISHED")}>
-              Simpan & Tayangkan
-            </Button>
-          )}
-        </div>
-      </div>
-    </form>
-  );
+    );
+  }
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Button asChild variant="plain" shape="roundedRect" className="-ml-2 px-2">
-          <Link href="/articles">
-            <ArrowLeft className="h-4 w-4" /> Semua artikel
-          </Link>
-        </Button>
-        <div className="flex items-center gap-2">
-          {isLive && article && (
-            <Button asChild size="sm" variant="tinted" shape="roundedRect">
-              <a href={publicArticleUrl(article.slug)} target="_blank" rel="noopener noreferrer">
-                Lihat di Web Publik <ExternalLink className="h-3.5 w-3.5" />
-              </a>
-            </Button>
+    <div className="kk-editor min-h-screen" data-article-editor="">
+      <header className="sticky top-0 z-30 flex h-14 items-center gap-1 border-b border-[var(--ke-line)] bg-[color-mix(in_srgb,var(--ke-bg)_85%,transparent)] px-2 backdrop-blur-md sm:gap-1.5 sm:px-3">
+        <button type="button" onClick={() => void goBack()} aria-label="Kembali ke daftar artikel" title="Daftar artikel" className={barButton}>
+          <ArrowLeft className="h-[18px] w-[18px]" />
+        </button>
+        <button type="button" onClick={() => setPanel(panel ? null : "template")} aria-label="Buka panel" className={cn(barButton, "lg:hidden")}>
+          <PanelLeft className="h-[18px] w-[18px]" />
+        </button>
+        <input
+          value={form.title}
+          onChange={(e) => setTitle(e.target.value)}
+          placeholder="Artikel tanpa judul"
+          aria-label="Judul draf"
+          className="hidden h-9 min-w-0 max-w-[340px] flex-1 truncate rounded-[9px] bg-transparent px-2 font-heading text-[14px] font-bold tracking-[-0.01em] text-[var(--ke-ink)] outline-none placeholder:text-[var(--ke-muted)] hover:bg-[var(--ke-tint)] focus:bg-[var(--ke-tint)] sm:block"
+        />
+        <span
+          role="status"
+          data-save-state={save.state}
+          className={cn(
+            "min-w-0 truncate whitespace-nowrap px-1 text-[12px] text-[var(--ke-muted)]",
+            ["error", "conflict", "local"].includes(save.state) && "font-semibold text-[var(--ke-amber)]"
           )}
-          <SegmentedControl
-            className="lg:hidden"
-            value={pane}
-            onChange={setPane}
-            options={[
-              { value: "tulis", label: "Tulis" },
-              { value: "pratinjau", label: "Pratinjau" },
-            ]}
-          />
+        >
+          {SAVE_LABEL[save.state]}
+        </span>
+        <div className="ml-auto flex items-center gap-0.5 sm:gap-1">
+          <button type="button" aria-label="Urungkan" title="Urungkan" disabled={!history?.undo} onClick={() => editor?.chain().focus().undo().run()} className={barButton}>
+            <Undo2 className="h-4 w-4" />
+          </button>
+          <button type="button" aria-label="Ulangi" title="Ulangi" disabled={!history?.redo} onClick={() => editor?.chain().focus().redo().run()} className={barButton}>
+            <Redo2 className="h-4 w-4" />
+          </button>
+          <button type="button" aria-label="Pratinjau" onClick={() => setPreview("desktop")} className={barButton}>
+            <Eye className="h-4 w-4" /> <span className="hidden md:inline">Pratinjau</span>
+          </button>
+          <button
+            type="button"
+            aria-label="Pengaturan"
+            aria-expanded={drawer !== null}
+            onClick={() => setDrawer(drawer ? null : "pengaturan")}
+            className={cn(barButton, drawer && "bg-[var(--ke-tint)] text-[var(--ke-accent)]")}
+          >
+            <SlidersHorizontal className="h-4 w-4" /> <span className="hidden md:inline">Pengaturan</span>
+          </button>
+          <button
+            type="button"
+            data-primary-action=""
+            disabled={committing}
+            onClick={() => void runPrimary()}
+            className={cn(
+              "ml-1 inline-flex h-9 shrink-0 items-center gap-1.5 rounded-[10px] px-3 text-[13px] font-semibold text-white transition-colors disabled:opacity-60 sm:px-4",
+              isLiveStatus(primary.status) ? "bg-[#0F4C3A] hover:bg-[#0B3B2D]" : "bg-[#B45309] hover:bg-[#92400E]"
+            )}
+          >
+            {committing && <Loader2 className="h-4 w-4 animate-spin" />}
+            {primary.label}
+          </button>
         </div>
+      </header>
+
+      <div className="flex items-start">
+        <LeftPanel
+          tab={panel}
+          onTab={setPanel}
+          warnings={warnings}
+          usedMarkdown={`${form.contentMarkdown}\n${form.coverImageUrl}`}
+          assetVersion={assetVersion}
+          onTemplate={chooseTemplate}
+          onInsertAsset={(a) => insertImages("image", [{ src: a.url, alt: altFromFileName(a.name), caption: "" }])}
+          onInsertCallout={insertCallout}
+        />
+
+        <main className="min-w-0 flex-1 px-3 pb-24 pt-5 sm:px-6 sm:pt-8">
+          <div className="mx-auto max-w-[760px]">
+            {(save.error || notice || save.state === "local") && (
+              <div
+                role={save.error ? "alert" : "status"}
+                className={cn(
+                  "mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[14px] px-4 py-3 text-[13px] font-medium",
+                  save.error ? "bg-[#FEF6E7] text-[#92400E]" : "bg-[#EEF5F2] text-[#0F4C3A]"
+                )}
+              >
+                <span className="min-w-0 flex-1">
+                  {save.error ?? notice ?? "Perubahan tersimpan di perangkat ini dan belum tampil di website."}
+                </span>
+                {save.state === "conflict" && (
+                  <>
+                    <button type="button" className="font-semibold underline" onClick={save.discardLocal}>Muat versi terbaru</button>
+                    <button type="button" className="font-semibold underline" onClick={() => void save.overwrite()}>Timpa dengan versi saya</button>
+                  </>
+                )}
+                {save.state === "error" && (
+                  <button type="button" className="font-semibold underline" onClick={() => void save.flush()}>Coba simpan lagi</button>
+                )}
+                {save.state === "local" && !save.error && (
+                  <button type="button" className="font-semibold underline" onClick={() => window.confirm("Buang perubahan yang belum tayang?") && save.discardLocal()}>
+                    Buang perubahan
+                  </button>
+                )}
+                {save.serverStatus === "PUBLISHED" && save.state === "saved" && !save.error && (
+                  <a href={publicArticleUrl(save.liveSlug)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-semibold underline">
+                    Lihat di web <ExternalLink className="h-3.5 w-3.5" />
+                  </a>
+                )}
+              </div>
+            )}
+
+            {warnings.length > 0 && panel !== "brand" && (
+              <button type="button" onClick={() => setPanel("brand")} data-brand-notice="" className="mb-4 flex w-full items-center gap-2 px-1 text-left text-[13px] font-semibold text-[var(--ke-amber)]">
+                <AlertTriangle className="h-4 w-4 shrink-0" /> {warnings.length} hal perlu dicek di Brand Copy Guard
+              </button>
+            )}
+
+            <div className="kk-sheet px-5 py-6 sm:px-8 sm:py-10">
+              <CoverBanner
+                url={form.coverImageUrl}
+                alt={form.coverAlt}
+                position={form.coverPosition}
+                onPick={() => setMedia({ kind: "cover" })}
+                onAlt={(coverAlt) => update({ coverAlt })}
+                onPosition={(coverPosition) => update({ coverPosition })}
+                onRemove={() => update({ coverImageUrl: "", coverAlt: "", coverPosition: "center" })}
+              />
+              <TitleField value={form.title} onChange={setTitle} onEnter={() => editor?.commands.focus("start")} />
+              <EditorContent editor={editor} className="mt-5" />
+            </div>
+            <p className="mt-3 px-1 text-[12px] tabular-nums text-[var(--ke-muted)]" data-article-readtime="">
+              {words} kata, sekitar {estimateReadTime(form.contentMarkdown)} menit baca
+            </p>
+          </div>
+        </main>
+
+        {drawer && (
+          <SettingsDrawer
+            tab={drawer}
+            onTab={setDrawer}
+            onClose={() => setDrawer(null)}
+            form={form}
+            update={update}
+            onSlug={(slug) => {
+              autoSlug.current = slug === "";
+              update({ slug });
+            }}
+            authors={authors}
+            canFeature={permissions.feature}
+            articleId={save.id}
+          />
+        )}
       </div>
 
-      {/* Desktop: dua kolom setinggi layar yang digulir terpisah (form kiri, pratinjau kanan). */}
-      <div className="grid gap-5 lg:h-[calc(100dvh-190px)] lg:min-h-[560px] lg:grid-cols-2">
-        <div
-          data-editor-pane="form"
-          className={cn("lg:-mr-2 lg:overflow-y-auto lg:overscroll-contain lg:pb-2 lg:pr-2", pane === "pratinjau" && "hidden lg:block")}
-        >
-          {formPane}
-        </div>
-        <div data-editor-pane="preview" className={cn("lg:h-full lg:min-h-0", pane === "tulis" && "hidden lg:block")}>
-          <div className="apple-card flex flex-col overflow-hidden lg:h-full">
-            <div className="flex shrink-0 items-center justify-between border-b border-black/[0.06] bg-[#F8FAF9] px-4 py-2.5">
-              <p className="text-[12px] font-semibold text-[#3A3A3C]">Pratinjau Langsung · Gaya Newsroom</p>
-              <span className="text-[11px] text-[#6E6E73]">karyakita-ai.vercel.app</span>
-            </div>
-            <div className="bg-white lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain">
-              <ArticlePreview data={previewData} />
-            </div>
+      {editor && (
+        <>
+          <BlockControls editor={editor} />
+          <FloatingToolbar editor={editor} />
+          <TableToolbar editor={editor} />
+          <SlashMenu store={slash} />
+        </>
+      )}
+
+      <MediaDialog
+        request={media}
+        onClose={() => {
+          setMedia(null);
+          editor?.commands.focus();
+        }}
+        onImages={insertImages}
+        onVideo={(videoId) => {
+          setMedia(null);
+          editor?.chain().focus().insertContent({ type: "videoEmbed", attrs: { videoId } }).run();
+        }}
+        onUploaded={() => setAssetVersion((v) => v + 1)}
+      />
+
+      <Dialog open={template !== null} onOpenChange={(open) => !open && setTemplate(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Kanvas sudah terisi</DialogTitle>
+            <DialogDescription>
+              Pakai template &ldquo;{template?.name}&rdquo; dengan mengganti isi sekarang, atau tambahkan di akhir artikel?
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <Button type="button" variant="plain" shape="roundedRect" onClick={() => setTemplate(null)}>Batal</Button>
+            <Button type="button" variant="gray" shape="roundedRect" onClick={() => template && applyTemplate(template, "append")}>Tambahkan di akhir</Button>
+            <Button type="button" shape="roundedRect" onClick={() => template && applyTemplate(template, "replace")}>Ganti isi</Button>
           </div>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
+
+const figure = (img: PickedImage): DocNode => ({ type: "figureImage", attrs: { ...img } });
+
+const imageFiles = (data: DataTransfer | null) => Array.from(data?.files ?? []).filter((f) => f.type.startsWith("image/"));
+
+function TitleField({ value, onChange, onEnter }: { value: string; onChange: (v: string) => void; onEnter: () => void }) {
+  const ref = useRef<HTMLTextAreaElement>(null);
+  // Tinggi mengikuti isi; dihitung ulang saat lebar lembar berubah (panel dibuka/ditutup).
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const fit = () => {
+      el.style.height = "auto";
+      el.style.height = `${el.scrollHeight}px`;
+    };
+    fit();
+    let width = el.clientWidth;
+    const observer = new ResizeObserver(() => {
+      if (el.clientWidth === width) return;
+      width = el.clientWidth;
+      fit();
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [value]);
+  return (
+    <textarea
+      ref={ref}
+      rows={1}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          onEnter();
+        }
+      }}
+      placeholder="Judul artikel"
+      aria-label="Judul artikel"
+      className="mt-6 block w-full resize-none overflow-hidden bg-transparent font-heading text-[30px] font-bold leading-[1.18] tracking-[-0.02em] text-[var(--ke-ink)] outline-none placeholder:text-[color:color-mix(in_srgb,var(--ke-muted)_60%,transparent)] sm:text-[38px]"
+    />
+  );
+}
+
+const coverButton = "rounded-[9px] bg-white/95 px-2.5 py-1.5 text-[12.5px] font-semibold text-[#18221F] shadow-sm hover:bg-white";
+
+function CoverBanner({
+  url,
+  alt,
+  position,
+  onPick,
+  onAlt,
+  onPosition,
+  onRemove,
+}: {
+  url: string;
+  alt: string;
+  position: string;
+  onPick: () => void;
+  onAlt: (v: string) => void;
+  onPosition: (v: string) => void;
+  onRemove: () => void;
+}) {
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  if (!url) {
+    return (
+      <button
+        type="button"
+        onClick={onPick}
+        data-cover-empty=""
+        className="flex aspect-[16/9] w-full flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-[color:color-mix(in_srgb,var(--ke-accent)_30%,transparent)] bg-[color-mix(in_srgb,var(--ke-tint)_60%,transparent)] text-[var(--ke-accent)] hover:bg-[var(--ke-tint)]"
+      >
+        <ImagePlus className="h-6 w-6" strokeWidth={1.7} />
+        <span className="text-[14px] font-semibold">Tambah gambar sampul</span>
+        <span className="text-[12.5px] text-[var(--ke-muted)]">Rasio 16:9</span>
+      </button>
+    );
+  }
+  return (
+    <div data-cover="">
+      <div className="group relative overflow-hidden rounded-2xl bg-[var(--ke-tint)]">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={url} alt={alt} onError={() => setFailedUrl(url)} style={{ objectPosition: `center ${position}` }} className="aspect-[16/9] w-full object-cover" />
+        {failedUrl === url && <p className="absolute inset-0 flex items-center justify-center text-[13px] font-semibold text-[var(--ke-amber)]">Gambar tidak bisa dimuat. Ganti gambarnya.</p>}
+        <div className="absolute inset-x-3 bottom-3 flex flex-wrap items-center gap-1.5 transition-opacity [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-focus-within:opacity-100 [@media(hover:hover)]:group-hover:opacity-100">
+          <button type="button" onClick={onPick} className={coverButton}>Ganti Gambar</button>
+          <div role="group" aria-label="Posisi vertikal" className="flex rounded-[9px] bg-white/95 p-0.5 shadow-sm">
+            {COVER_POSITIONS.map((p) => (
+              <button
+                key={p.value}
+                type="button"
+                aria-pressed={position === p.value}
+                onClick={() => onPosition(p.value)}
+                className={cn("rounded-[7px] px-2 py-1 text-[12px] font-semibold text-[#4A5D57]", position === p.value && "bg-[#0F4C3A] text-white")}
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
+          <button type="button" onClick={onRemove} aria-label="Hapus gambar sampul" className={cn(coverButton, "ml-auto text-rose-700")}>
+            <Trash2 className="h-4 w-4" />
+          </button>
         </div>
       </div>
+      <input
+        value={alt}
+        onChange={(e) => onAlt(e.target.value)}
+        placeholder="Alt Text (SEO): jelaskan isi gambar sampul"
+        aria-label="Alt text gambar sampul"
+        maxLength={200}
+        className="mt-2 w-full rounded-[8px] bg-transparent px-1 py-1 text-[13px] text-[var(--ke-muted)] outline-none placeholder:text-[color:color-mix(in_srgb,var(--ke-muted)_70%,transparent)] focus:text-[var(--ke-ink)]"
+      />
     </div>
   );
 }

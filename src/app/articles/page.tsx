@@ -2,7 +2,7 @@ import React from "react";
 import { AppShell } from "@/components/shared/app-shell";
 import { prisma } from "@/lib/prisma";
 import { requirePageContext } from "@/lib/server-shell";
-import { isMissingTable } from "@/lib/article-server";
+import { isMissingTable, publishDueArticles } from "@/lib/article-server";
 import { ArticlesNotReady, articlePermissions } from "@/lib/article-page";
 import { ArticlesListClient } from "@/components/articles/articles-list-client";
 import { serializeArticle } from "@/components/articles/types";
@@ -15,6 +15,7 @@ export default async function ArticlesPage() {
 
   let rows;
   try {
+    await publishDueArticles();
     rows = await prisma.article.findMany({ orderBy: [{ updatedAt: "desc" }] });
   } catch (err) {
     if (!isMissingTable(err)) throw err;

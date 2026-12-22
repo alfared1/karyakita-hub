@@ -34,14 +34,54 @@ export function canFeatureArticles(actor: ArticleActor): boolean {
 
 export const ARTICLE_CATEGORIES: { value: ArticleCategory; label: string }[] = [
   { value: "PRESS_RELEASE", label: "Press Release" },
+  { value: "INSIGHT_AI", label: "Insight AI" },
+  { value: "PANDUAN_BISNIS", label: "Bisnis & Digital" },
+  { value: "KARYAKITA_UPDATE", label: "KaryaKita Update" },
   { value: "LIPUTAN_MEDIA", label: "Liputan Media" },
-  { value: "PANDUAN_BISNIS", label: "Panduan & Wawasan" },
   { value: "STUDI_KASUS", label: "Studi Kasus" },
 ];
+
+/**
+ * Website publik hanya mengenal empat kategori dan membuang artikel berkategori lain.
+ * Kategori baru dikirim sebagai padanannya; nilai asli tetap ada di `categoryKey`.
+ */
+export type PublicArticleCategory = "PRESS_RELEASE" | "LIPUTAN_MEDIA" | "PANDUAN_BISNIS" | "STUDI_KASUS";
+
+const PUBLIC_CATEGORY_LABEL: Record<PublicArticleCategory, string> = {
+  PRESS_RELEASE: "Press Release",
+  LIPUTAN_MEDIA: "Liputan Media",
+  PANDUAN_BISNIS: "Panduan & Wawasan",
+  STUDI_KASUS: "Studi Kasus",
+};
+
+export function publicCategory(c: ArticleCategory): PublicArticleCategory {
+  if (c === "INSIGHT_AI") return "PANDUAN_BISNIS";
+  if (c === "KARYAKITA_UPDATE") return "PRESS_RELEASE";
+  return c;
+}
+export const publicCategoryLabel = (c: ArticleCategory) => PUBLIC_CATEGORY_LABEL[publicCategory(c)];
+
+export const COVER_POSITIONS = [
+  { value: "top", label: "Atas" },
+  { value: "center", label: "Tengah" },
+  { value: "bottom", label: "Bawah" },
+] as const;
+export type CoverPosition = (typeof COVER_POSITIONS)[number]["value"];
+
+export const SOFT_CTAS = [
+  { value: "STUDIO", label: "Studio Konsep Web", button: "Coba Simulasi Konsep Web", href: "/konsep-web" },
+  { value: "WHATSAPP", label: "WhatsApp Bisnis", button: "Konsultasi via WhatsApp", href: "https://wa.me/6285659506628" },
+  { value: "ACADEMY", label: "KaryaKita AI Academy", button: "Lihat KaryaKita AI Academy", href: "/ai-academy" },
+] as const;
+export type SoftCta = (typeof SOFT_CTAS)[number]["value"];
+
+/** Slug sementara untuk draf yang belum berjudul. */
+export const DRAFT_SLUG_PREFIX = "draf-";
 
 export const ARTICLE_STATUSES: { value: ArticleStatus; label: string }[] = [
   { value: "DRAFT", label: "Draf" },
   { value: "READY", label: "Siap Terbit" },
+  { value: "SCHEDULED", label: "Terjadwal" },
   { value: "PUBLISHED", label: "Tayang" },
 ];
 
@@ -70,6 +110,8 @@ export function slugifyTitle(title: string): string {
 /** Hitung kata dari Markdown (tanpa sintaks tautan/gambar/penanda). */
 export function countWords(markdown: string): number {
   const plain = markdown
+    .replace(/<!--[\s\S]*?-->|<\/?(?:u|mark)\b[^>]*>/g, "")
+    .replace(/\\(?=[\p{P}\p{S}])/gu, "")
     .replace(/```[\s\S]*?```/g, " ")
     .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
     .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
@@ -87,7 +129,7 @@ export function estimateReadTime(markdown: string): number {
  */
 const BRAND_RULES: { pattern: RegExp; message: string }[] = [
   { pattern: /\blini\b/i, message: "Mengandung kata \u201cLini\u201d \u2014 ganti dengan nama layanan (mis. KaryaKita WebTech)." },
-  { pattern: /semeja\s*web\s*concept/i, message: "Menyebut \u201cSemeja Web Concept\u201d \u2014 nama ini tidak boleh tampil di publik." },
+  { pattern: /\bsemeja\b/i, message: "Menyebut \u201cSemeja\u201d \u2014 prospek internal tidak boleh tampil di publik." },
   {
     pattern: /(?:\+?62|0)?\s*8?52[\s.-]?1564[\s.-]?5719/,
     message: "Memuat nomor WhatsApp lama (852-1564-5719) \u2014 pakai WhatsApp Bisnis resmi +62 856-5950-6628.",
@@ -99,5 +141,11 @@ export function checkBrandCopy(...texts: Array<string | null | undefined>): stri
   return BRAND_RULES.filter((r) => r.pattern.test(joined)).map((r) => r.message);
 }
 
-const dateFormatter = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "long", year: "numeric" });
+// Zona waktu dikunci agar hasil render server (UTC) sama dengan browser dan website publik.
+const dateFormatter = new Intl.DateTimeFormat("id-ID", {
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+  timeZone: "Asia/Jakarta",
+});
 export const formatArticleDate = (iso: string | Date) => dateFormatter.format(new Date(iso));
