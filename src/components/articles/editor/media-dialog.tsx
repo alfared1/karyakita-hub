@@ -23,7 +23,7 @@ const TITLES = {
   image: ["Sisipkan Gambar", "Unggah gambar baru, pilih dari pustaka, atau tempel tautan https."],
   gallery: ["Galeri 2 Kolom", "Pilih dua gambar yang akan tampil berdampingan."],
   cover: ["Gambar Sampul", "Rasio 16:9 disarankan agar tidak terpotong."],
-  video: ["Sisipkan Video", "Tempel tautan YouTube. Di website publik video tampil sebagai tautan."],
+  video: ["Sisipkan Video", "Tempel tautan YouTube."],
 } as const;
 
 export function MediaDialog({

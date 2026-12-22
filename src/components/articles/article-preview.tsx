@@ -3,9 +3,10 @@
 import React, { memo } from "react";
 import Markdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { remarkArticleBlocks } from "@/lib/article-remark";
 import { Clock, ExternalLink } from "lucide-react";
 import type { ArticleCategory } from "@prisma/client";
-import { SOFT_CTAS, formatArticleDate, publicCategoryLabel } from "@/lib/articles";
+import { DEFAULT_CTA_COPY, SOFT_CTAS, articleCategoryLabel, formatArticleDate } from "@/lib/articles";
 import { cn } from "@/lib/utils";
 
 /** Markdown artikel: tanpa HTML mentah (react-markdown mengabaikannya), tautan dibuka di tab baru. */
@@ -33,6 +34,21 @@ const components: Components = {
       // eslint-disable-next-line @next/next/no-img-element
       <img src={src} alt={alt ?? ""} loading="lazy" />
     ) : null,
+  div: ({ node, children, ...props }) => {
+    const video = node?.properties?.["data-video"];
+    if (typeof video !== "string") return <div {...props}>{children}</div>;
+    return (
+      <div data-video={video}>
+        <iframe
+          src={`https://www.youtube-nocookie.com/embed/${video}`}
+          title="Video YouTube"
+          loading="lazy"
+          allowFullScreen
+          referrerPolicy="strict-origin-when-cross-origin"
+        />
+      </div>
+    );
+  },
   // Judul utama ada di header artikel; website publik menurunkan H1 di isi menjadi H2.
   h1: ({ children }) => <h2>{children}</h2>,
 };
@@ -46,7 +62,7 @@ export const ArticleMarkdown = memo(function ArticleMarkdown({
 }) {
   return (
     <div className={cn("kk-article-prose", !mobile && "kk-article-prose-desktop")}>
-      <Markdown remarkPlugins={[remarkGfm]} components={components} skipHtml>
+      <Markdown remarkPlugins={[remarkGfm, remarkArticleBlocks]} components={components} skipHtml>
         {markdown}
       </Markdown>
     </div>
@@ -62,6 +78,7 @@ export interface ArticlePreviewData {
   coverAlt: string;
   coverPosition: string;
   softCta: string | null;
+  tags: string[];
   authorName: string;
   authorRole: string;
   externalMediaName: string | null;
@@ -76,9 +93,10 @@ export interface ArticlePreviewData {
  */
 export function ArticlePreview({ data, mobile = false }: { data: ArticlePreviewData; mobile?: boolean }) {
   const date = formatArticleDate(data.publishedAt ?? new Date());
-  const label = publicCategoryLabel(data.category);
+  const label = articleCategoryLabel(data.category);
   const cta = SOFT_CTAS.find((c) => c.value === data.softCta);
   const buttons = cta ? [cta] : SOFT_CTAS.filter((c) => c.value !== "ACADEMY");
+  const copy = cta ?? DEFAULT_CTA_COPY;
   return (
     <article className={cn("pb-16", mobile ? "px-4 pt-5" : "px-4 pt-9 sm:px-6")} data-article-preview="">
       <div className="mx-auto max-w-[740px]">
@@ -133,6 +151,13 @@ export function ArticlePreview({ data, mobile = false }: { data: ArticlePreviewD
         ) : (
           <p className="text-[14px] text-[#6E6E73]">Isi artikel tampil di sini saat Anda mulai menulis.</p>
         )}
+        {data.tags.length > 0 && (
+          <ul className="mt-9 flex flex-wrap gap-2">
+            {data.tags.map((t) => (
+              <li key={t} className="rounded-full bg-[#EEF5F2] px-3 py-1 text-[12.5px] font-medium text-[#0F4C3A]">{t}</li>
+            ))}
+          </ul>
+        )}
         {data.externalMediaUrl && (
           <div className="mt-9 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#E2EAE6] bg-white px-5 py-4 text-[14px]">
             <span className="text-[#4A5D57]">
@@ -145,8 +170,9 @@ export function ArticlePreview({ data, mobile = false }: { data: ArticlePreviewD
         )}
         <section className="mt-10 rounded-3xl border border-[#D8E6E0] bg-[#EEF5F2] p-6" data-preview-cta="">
           <h2 className="font-heading text-[20px] font-bold leading-snug tracking-tight text-[#18221F]">
-            Ingin merapikan website atau sistem digital bisnis Anda?
+            {copy.title}
           </h2>
+          <p className="mt-2 text-[14.5px] leading-relaxed text-[#4A5D57]">{copy.body}</p>
           <div className={cn("mt-5 flex gap-2.5", mobile ? "flex-col" : "flex-wrap")}>
             {buttons.map((b, i) => (
               <span

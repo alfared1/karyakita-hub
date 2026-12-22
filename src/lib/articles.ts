@@ -42,24 +42,16 @@ export const ARTICLE_CATEGORIES: { value: ArticleCategory; label: string }[] = [
 ];
 
 /**
- * Website publik hanya mengenal empat kategori dan membuang artikel berkategori lain.
- * Kategori baru dikirim sebagai padanannya; nilai asli tetap ada di `categoryKey`.
+ * `category` di API publik dibatasi empat nilai awal karena konsumen lama membuang kategori yang tidak dikenal.
+ * Kategori baru dikirim sebagai padanannya; website membaca nilai asli dari `categoryKey`.
  */
 export type PublicArticleCategory = "PRESS_RELEASE" | "LIPUTAN_MEDIA" | "PANDUAN_BISNIS" | "STUDI_KASUS";
-
-const PUBLIC_CATEGORY_LABEL: Record<PublicArticleCategory, string> = {
-  PRESS_RELEASE: "Press Release",
-  LIPUTAN_MEDIA: "Liputan Media",
-  PANDUAN_BISNIS: "Panduan & Wawasan",
-  STUDI_KASUS: "Studi Kasus",
-};
 
 export function publicCategory(c: ArticleCategory): PublicArticleCategory {
   if (c === "INSIGHT_AI") return "PANDUAN_BISNIS";
   if (c === "KARYAKITA_UPDATE") return "PRESS_RELEASE";
   return c;
 }
-export const publicCategoryLabel = (c: ArticleCategory) => PUBLIC_CATEGORY_LABEL[publicCategory(c)];
 
 export const COVER_POSITIONS = [
   { value: "top", label: "Atas" },
@@ -69,10 +61,35 @@ export const COVER_POSITIONS = [
 export type CoverPosition = (typeof COVER_POSITIONS)[number]["value"];
 
 export const SOFT_CTAS = [
-  { value: "STUDIO", label: "Studio Konsep Web", button: "Coba Simulasi Konsep Web", href: "/konsep-web" },
-  { value: "WHATSAPP", label: "WhatsApp Bisnis", button: "Konsultasi via WhatsApp", href: "https://wa.me/6285659506628" },
-  { value: "ACADEMY", label: "KaryaKita AI Academy", button: "Lihat KaryaKita AI Academy", href: "/ai-academy" },
+  {
+    value: "STUDIO",
+    label: "Studio Konsep Web",
+    button: "Coba Simulasi Konsep Web",
+    href: "/konsep-web",
+    title: "Ingin melihat gambaran website bisnis Anda?",
+    body: "Susun konsepnya sendiri di Studio Konsep Web, lalu lanjutkan bersama tim KaryaKita bila sudah cocok.",
+  },
+  {
+    value: "WHATSAPP",
+    label: "WhatsApp Bisnis",
+    button: "Konsultasi via WhatsApp",
+    href: "https://wa.me/6285659506628",
+    title: "Ada kebutuhan digital yang ingin dibahas?",
+    body: "Ceritakan kebutuhan Anda langsung ke tim KaryaKita lewat WhatsApp Bisnis.",
+  },
+  {
+    value: "ACADEMY",
+    label: "KaryaKita AI Academy",
+    button: "Lihat KaryaKita AI Academy",
+    href: "/ai-academy",
+    title: "Ingin belajar memakai AI untuk kerja dan usaha?",
+    body: "Lihat materi dan cara bergabung di KaryaKita AI Academy.",
+  },
 ] as const;
+export const DEFAULT_CTA_COPY = {
+  title: "Ingin merapikan website atau sistem digital bisnis Anda?",
+  body: "Lihat gambaran website Anda lebih dulu di Studio Konsep Web, atau ceritakan kebutuhan Anda langsung ke tim KaryaKita.",
+};
 export type SoftCta = (typeof SOFT_CTAS)[number]["value"];
 
 /** Slug sementara untuk draf yang belum berjudul. */

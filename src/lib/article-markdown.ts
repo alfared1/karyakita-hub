@@ -4,12 +4,13 @@ import { marked, type Token, type Tokens } from "marked";
  * Jembatan Tiptap ↔ Markdown untuk editor artikel.
  *
  * Kontrak penyimpanan tetap Markdown (Article.contentMarkdown) karena website publik merendernya dengan
- * react-markdown + remark-gfm + skipHtml. Blok khusus disimpan dalam bentuk yang tetap terbaca di publik:
- * - Callout      → komentar <!--callout:mint--> lalu blockquote (publik: kutipan).
+ * react-markdown + remark-gfm + skipHtml. Blok khusus disimpan dalam bentuk yang tetap terbaca sebagai Markdown
+ * biasa, lalu diberi tampilan sendiri oleh remarkArticleBlocks (article-remark.ts):
+ * - Callout      → komentar <!--callout:mint--> lalu blockquote.
  * - Gambar       → ![alt](src) dan keterangan miring di baris berikutnya.
  * - Galeri       → tabel satu baris berisi dua gambar.
  * - Video        → tautan "Tonton video di YouTube" pada paragraf sendiri.
- * - Garis bawah & highlight → <u>/<mark>; di publik tag dibuang, teksnya tetap tampil.
+ * - Garis bawah & highlight → <u>/<mark>.
  */
 
 export interface DocMark {
