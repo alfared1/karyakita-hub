@@ -13,6 +13,7 @@ import {
   Compass,
   ExternalLink,
   GraduationCap,
+  Newspaper,
   Home,
   Loader2,
   LogOut,
@@ -81,6 +82,7 @@ const NAV_ITEMS = [
   { href: "/monev", label: "Media & Monev", mobileLabel: "Monev", icon: BarChart3 },
   { href: "/asisten", label: "Asisten AI", mobileLabel: "Asisten", icon: MessageSquareText },
   { href: "/ai-academy-cms", label: "AI Academy CMS", mobileLabel: "Academy", icon: GraduationCap },
+  { href: "/articles", label: "Artikel & Rilis", mobileLabel: "Artikel", icon: Newspaper },
 ];
 
 export function AppShell({

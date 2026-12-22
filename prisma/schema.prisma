@@ -220,3 +220,42 @@ model AcademyVideo {
 
   @@index([isPublished, sortOrder])
 }
+
+// ── CMS Artikel & Press Release ────────────────────────────────────────────
+// Sumber artikel untuk karyakita-ai.vercel.app/artikel (dibaca lewat /api/public/articles)
+
+enum ArticleCategory {
+  PRESS_RELEASE
+  LIPUTAN_MEDIA
+  PANDUAN_BISNIS
+  STUDI_KASUS
+}
+
+enum ArticleStatus {
+  DRAFT
+  READY
+  PUBLISHED
+}
+
+model Article {
+  id                String          @id @default(cuid())
+  title             String
+  slug              String          @unique
+  category          ArticleCategory @default(PRESS_RELEASE)
+  excerpt           String          @db.Text
+  contentMarkdown   String          @db.Text
+  coverImageUrl     String?
+  authorName        String
+  authorRole        String
+  externalMediaName String? // Contoh: "DetikZone" (opsional untuk Liputan Media)
+  externalMediaUrl  String? // URL berita asli jika ada
+  readTimeMinutes   Int             @default(3)
+  isFeatured        Boolean         @default(false)
+  status            ArticleStatus   @default(DRAFT)
+  publishedAt       DateTime?
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  @@index([status, publishedAt])
+  @@index([category, status])
+}

@@ -14,6 +14,9 @@ export default auth((req) => {
     pathname === "/api/health" ||
     // API server-to-server website publik AI Academy (dilindungi header x-academy-api-key)
     pathname.startsWith("/api/public/academy/") ||
+    // API publik baca-saja artikel untuk karyakita-ai.vercel.app/artikel (hanya status PUBLISHED)
+    pathname === "/api/public/articles" ||
+    pathname.startsWith("/api/public/articles/") ||
     pathname.startsWith("/_next") ||
     pathname.startsWith("/images") ||
     pathname === "/favicon.ico"

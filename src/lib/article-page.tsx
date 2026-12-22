@@ -1,0 +1,29 @@
+import React from "react";
+import { AppShell } from "@/components/shared/app-shell";
+import { canDeleteArticles, canFeatureArticles, canManageArticles, type ArticleActor } from "@/lib/articles";
+import type { ArticlePermissions } from "@/components/articles/types";
+
+type ShellProps = Omit<React.ComponentProps<typeof AppShell>, "children">;
+
+export function articlePermissions(actor: ArticleActor): ArticlePermissions {
+  return {
+    manage: canManageArticles(actor),
+    remove: canDeleteArticles(actor),
+    feature: canFeatureArticles(actor),
+  };
+}
+
+/** Tampilan bila tabel Article belum dibuat (skema belum di-push ke database). */
+export function ArticlesNotReady(props: ShellProps) {
+  return (
+    <AppShell {...props}>
+      <div className="apple-card mx-auto max-w-xl p-6 text-center">
+        <h2 className="font-heading text-[20px] font-bold text-[#1D1D1F]">Modul Artikel belum siap</h2>
+        <p className="mt-2 text-[14px] text-[#6E6E73]">
+          Tabel database artikel belum dibuat. Minta Super Admin menjalankan{" "}
+          <code className="rounded bg-[#F5F5F7] px-1.5 py-0.5 text-[13px]">npm run db:push</code>.
+        </p>
+      </div>
+    </AppShell>
+  );
+}

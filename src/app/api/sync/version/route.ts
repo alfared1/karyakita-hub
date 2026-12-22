@@ -19,11 +19,21 @@ async function academySignature(): Promise<string> {
   }
 }
 
+/** Sinyal perubahan CMS Artikel; aman bila tabel belum dibuat. */
+async function articleSignature(): Promise<string> {
+  try {
+    const agg = await prisma.article.aggregate({ _count: { _all: true }, _max: { updatedAt: true } });
+    return `${agg._count._all}:${agg._max.updatedAt?.getTime() ?? 0}`;
+  } catch {
+    return "na";
+  }
+}
+
 export async function GET() {
   const session = await getActiveSession();
   if (!session) return unauthorizedResponse();
 
-  const [taskAgg, leadAgg, financeGroups, mediaAgg, sprints, users, academySig] = await Promise.all([
+  const [taskAgg, leadAgg, financeGroups, mediaAgg, sprints, users, academySig, articleSig] = await Promise.all([
     prisma.task.aggregate({
       _count: { _all: true },
       _max: { updatedAt: true, deletedAt: true },
@@ -61,6 +71,7 @@ export async function GET() {
       },
     }),
     academySignature(),
+    articleSignature(),
   ]);
 
   const finSig = financeGroups
@@ -84,6 +95,7 @@ export async function GET() {
     `s:${sprintSig}`,
     `u:${userSig}`,
     `a:${academySig}`,
+    `ar:${articleSig}`,
   ].join("|");
 
   return NextResponse.json(
