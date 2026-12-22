@@ -216,7 +216,7 @@ export function useAiChat(userId: string) {
               else if (event.type === "thought") thoughts += event.text;
               else if (event.type === "reset") thoughts = "";
               else if (event.type === "meta") patchMessage(conv.id, answer.id, { sources: event.sources });
-              else if (event.type === "done") final = { status: "done", truncated: event.truncated };
+              else if (event.type === "done") final = { status: "done", truncated: event.truncated, fallback: event.fallback };
               else failWith({ code: event.code, message: event.message, retryable: event.retryable });
               schedule();
             }

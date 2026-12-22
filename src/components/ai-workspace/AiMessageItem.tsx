@@ -179,6 +179,10 @@ function AssistantMessage({ message, isLast, busy, canvasOpen, onRegenerate, onC
           </p>
         )}
 
+        {message.fallback && (
+          <p className="text-[12.5px] text-[var(--ai-muted)]">Model utama sedang padat, jadi dijawab model cadangan.</p>
+        )}
+
         {!streaming && (
           <div className="-ml-3 flex flex-wrap items-center">
             {hasContent && <CopyButton label="Salin" getText={() => plain} className={actionClass} />}

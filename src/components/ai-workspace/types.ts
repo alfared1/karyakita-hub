@@ -29,6 +29,7 @@ export interface AiMessage {
   scopes?: AiScope[];
   sources?: AiScope[];
   truncated?: boolean;
+  fallback?: boolean;
   error?: { code: AiErrorCode; message: string; retryable: boolean };
   /** Versi dokumen yang sudah disunting pengguna di Canvas. */
   draft?: { title: string; body: string };

@@ -85,9 +85,80 @@ async function* readSse(body: ReadableStream<Uint8Array>): AsyncGenerator<Gemini
   }
 }
 
+type ErrorKey = keyof typeof ERRORS;
+type Opened = { chunk: GeminiChunk; rest: AsyncGenerator<GeminiChunk> } | { error: ErrorKey; skipModel: boolean };
+
+interface Attempt {
+  model: string;
+  /** Selesai saat potongan berguna pertama tiba, atau saat percobaan gagal. Tidak pernah reject. */
+  opened: Promise<Opened>;
+  close: () => void;
+}
+
+const partsOf = (chunk: GeminiChunk) => (chunk.candidates?.[0]?.content?.parts ?? []).filter((p) => p.text);
+
+function openAttempt(model: string, payload: string, apiKey: string, config: AiModeConfig, signal: AbortSignal, remaining: number): Attempt {
+  const controller = new AbortController();
+  const abort = () => controller.abort();
+  signal.addEventListener("abort", abort);
+  const total = setTimeout(abort, remaining);
+  let idle = setTimeout(abort, Math.min(config.firstChunkMs, remaining));
+  const close = () => {
+    clearTimeout(idle);
+    clearTimeout(total);
+    signal.removeEventListener("abort", abort);
+    controller.abort();
+  };
+
+  async function* chunks(body: ReadableStream<Uint8Array>) {
+    for await (const chunk of readSse(body)) {
+      clearTimeout(idle);
+      idle = setTimeout(abort, AI_IDLE_MS);
+      if (chunk.error) throw new Error(chunk.error.message ?? "stream error");
+      yield chunk;
+    }
+  }
+
+  const opened = (async (): Promise<Opened> => {
+    try {
+      const res = await fetch(`${getGeminiBaseUrl()}/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+        body: payload,
+        signal: controller.signal,
+        cache: "no-store",
+      });
+      if (!res.ok || !res.body) {
+        const detail = await res.text().catch(() => "");
+        console.warn(`[Asisten AI] ${model} HTTP ${res.status}: ${detail.replace(/\s+/g, " ").slice(0, 200)}`);
+        // 5xx biasanya sementara; 4xx (kuota, model tidak ada) tidak berubah dalam hitungan detik.
+        return { error: classify(res.status, detail), skipModel: res.status < 500 };
+      }
+      const rest = chunks(res.body);
+      for (;;) {
+        const next = await rest.next();
+        if (next.done) throw new Error("stream selesai tanpa isi");
+        if (partsOf(next.value).length || next.value.promptFeedback?.blockReason || next.value.candidates?.[0]?.finishReason) {
+          return { chunk: next.value, rest };
+        }
+      }
+    } catch (err) {
+      if (!signal.aborted) console.warn(`[Asisten AI] ${model} gagal: ${err instanceof Error ? err.message : String(err)}`);
+      return { error: "unavailable", skipModel: false };
+    }
+  })();
+
+  return { model, opened, close };
+}
+
+const RETRY_PAUSE_MS = 1_500;
+const sleep = (ms: number) => new Promise<null>((resolve) => setTimeout(() => resolve(null), ms));
+
 /**
- * Alirkan jawaban Gemini dengan rantai model cadangan. Pindah model hanya terjadi sebelum
- * teks jawaban tampil; setelah itu kegagalan dilaporkan sebagai jawaban terputus.
+ * Alirkan jawaban Gemini dengan rantai model cadangan (dua putaran). Bila satu model diam lebih
+ * lama dari `hedgeMs`, model berikutnya dijalankan paralel dan yang lebih dulu menjawab dipakai.
+ * Pindah model hanya terjadi sebelum teks jawaban tampil; setelah itu kegagalan dilaporkan
+ * sebagai jawaban terputus.
  */
 export async function* streamGemini(opts: {
   apiKey: string;
@@ -107,89 +178,97 @@ export async function* streamGemini(opts: {
     },
   });
 
-  let lastError: keyof typeof ERRORS = "unavailable";
+  let queue = [...config.models];
+  let secondRound = false;
+  const skipped = new Set<string>();
+  let lastError: ErrorKey = "unavailable";
+  let pending: Attempt[] = [];
 
-  for (const model of config.models) {
-    const remaining = deadline - Date.now();
-    if (signal.aborted || remaining < 3_000) break;
+  const hasTime = () => !signal.aborted && deadline - Date.now() > 3_000;
+  const launch = () => {
+    const model = queue.shift()!;
+    pending.push(openAttempt(model, payload, apiKey, config, signal, deadline - Date.now()));
+  };
 
-    const attempt = new AbortController();
-    const abort = () => attempt.abort();
-    signal.addEventListener("abort", abort);
-    const total = setTimeout(abort, remaining);
-    let idle = setTimeout(abort, Math.min(config.firstChunkMs, remaining));
-    let answered = false;
-    let thought = false;
+  try {
+    while (hasTime()) {
+      if (!pending.length) {
+        if (!queue.length) {
+          if (secondRound) break;
+          secondRound = true;
+          queue = config.models.filter((m) => !skipped.has(m));
+          if (!queue.length) break;
+          await sleep(RETRY_PAUSE_MS);
+          if (!hasTime()) break;
+        }
+        launch();
+      }
 
-    try {
-      const res = await fetch(`${getGeminiBaseUrl()}/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
-        body: payload,
-        signal: attempt.signal,
-        cache: "no-store",
-      });
-
-      if (!res.ok || !res.body) {
-        const detail = await res.text().catch(() => "");
-        lastError = classify(res.status, detail);
-        console.warn(`[Asisten AI] ${model} HTTP ${res.status}: ${detail.slice(0, 200)}`);
-        if (lastError === "config" || lastError === "too_large") break;
+      const canHedge = queue.length > 0 && pending.length < 2;
+      const settled = await Promise.race([
+        ...pending.map((attempt) => attempt.opened.then((result) => ({ attempt, result }))),
+        ...(canHedge ? [sleep(config.hedgeMs)] : []),
+      ]);
+      if (!settled) {
+        if (hasTime()) launch();
         continue;
       }
 
+      const { attempt, result } = settled;
+      pending = pending.filter((a) => a !== attempt);
+      if ("error" in result) {
+        attempt.close();
+        lastError = result.error;
+        if (result.error === "config" || result.error === "too_large") break;
+        if (result.skipModel) skipped.add(attempt.model);
+        continue;
+      }
+
+      // Ada pemenang: batalkan percobaan lain, lalu alirkan jawabannya.
+      pending.forEach((a) => a.close());
+      pending = [];
+      let answered = false;
+      let thought = false;
       let finish: string | undefined;
-      for await (const chunk of readSse(res.body)) {
-        clearTimeout(idle);
-        idle = setTimeout(abort, AI_IDLE_MS);
-        if (chunk.error) throw new Error(chunk.error.message ?? "stream error");
-        if (chunk.promptFeedback?.blockReason) {
-          yield errorEvent("blocked");
-          return;
-        }
-        const candidate = chunk.candidates?.[0];
-        for (const part of candidate?.content?.parts ?? []) {
-          if (!part.text) continue;
-          if (part.thought) {
-            thought = true;
-            yield { type: "thought", text: part.text };
-          } else {
-            answered = true;
-            yield { type: "delta", text: part.text };
+      try {
+        let chunk: GeminiChunk | undefined = result.chunk;
+        while (chunk) {
+          if (chunk.promptFeedback?.blockReason) {
+            yield errorEvent("blocked");
+            return;
           }
+          for (const part of partsOf(chunk)) {
+            if (part.thought) thought = true;
+            else answered = true;
+            yield { type: part.thought ? "thought" : "delta", text: part.text! };
+          }
+          finish = chunk.candidates?.[0]?.finishReason ?? finish;
+          const next: IteratorResult<GeminiChunk> = await result.rest.next();
+          chunk = next.done ? undefined : next.value;
         }
-        if (candidate?.finishReason) finish = candidate.finishReason;
+      } catch (err) {
+        if (signal.aborted) return;
+        finish = undefined;
+        console.warn(`[Asisten AI] ${attempt.model} terputus: ${err instanceof Error ? err.message : String(err)}`);
+      } finally {
+        attempt.close();
       }
 
       if (finish && BLOCKED.has(finish)) {
         yield errorEvent("blocked");
         return;
       }
-      if (answered && finish) {
-        yield { type: "done", model, truncated: finish === "MAX_TOKENS" };
-        return;
-      }
       if (answered) {
-        yield errorEvent("interrupted");
-        return;
-      }
-      console.warn(`[Asisten AI] ${model} selesai tanpa jawaban (${finish ?? "tanpa finishReason"})`);
-      lastError = "unavailable";
-    } catch (err) {
-      if (signal.aborted) return;
-      console.warn(`[Asisten AI] ${model} gagal: ${err instanceof Error ? err.message : String(err)}`);
-      if (answered) {
-        yield errorEvent("interrupted");
+        yield finish
+          ? { type: "done", model: attempt.model, truncated: finish === "MAX_TOKENS", fallback: attempt.model !== config.models[0] }
+          : errorEvent("interrupted");
         return;
       }
       lastError = "unavailable";
-    } finally {
-      clearTimeout(idle);
-      clearTimeout(total);
-      signal.removeEventListener("abort", abort);
+      if (thought) yield { type: "reset" };
     }
-    if (thought) yield { type: "reset" };
+    if (!signal.aborted) yield errorEvent(lastError);
+  } finally {
+    pending.forEach((a) => a.close());
   }
-
-  if (!signal.aborted) yield errorEvent(lastError);
 }

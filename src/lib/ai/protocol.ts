@@ -30,7 +30,7 @@ export type AiStreamEvent =
   | { type: "delta"; text: string }
   /** Model pertama gagal sebelum menjawab; buang penalaran yang sudah tampil. */
   | { type: "reset" }
-  | { type: "done"; model: string; truncated: boolean }
+  | { type: "done"; model: string; truncated: boolean; /** Dijawab model cadangan. */ fallback: boolean }
   | { type: "error"; code: AiErrorCode; message: string; retryable: boolean };
 
 /**
