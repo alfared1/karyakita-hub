@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import {
   ArrowDownUp,
   Check,
+  ChevronRight,
   ExternalLink,
   HeartHandshake,
   Plus,
@@ -27,6 +28,7 @@ import { Label } from "@/components/ui/label";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Textarea } from "@/components/ui/textarea";
 import { UserAvatar } from "@/components/shared/user-avatar";
+import { M_ROW, MBadge, MobilePrimaryButton, MobileSheet, RoundAction } from "@/components/shared/mobile-sheet";
 import {
   ContextualEmptyGuide,
   ContextualTipBanner,
@@ -79,6 +81,7 @@ export function FinanceClient({ initialRecords, currentUser }: FinanceClientProp
   const [records, setRecords] = useState<FinanceItem[]>(initialRecords);
   const [filter, setFilter] = useState<FilterKey>("ALL");
   const [processingId, setProcessingId] = useState<string | null>(null);
+  const [detailId, setDetailId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -207,17 +210,17 @@ export function FinanceClient({ initialRecords, currentUser }: FinanceClientProp
   return (
     <div className="space-y-6">
       {/* 3 Kartu KPI Keuangan */}
-      <section className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        <div className="apple-card p-5">
-          <div className="flex items-center justify-between">
-            <span className="text-[13px] font-medium text-[#6E6E73]">
+      <section className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4">
+        <div className="apple-card p-5 max-md:rounded-2xl max-md:p-3.5 max-md:shadow-[0_2px_10px_-4px_rgba(15,76,58,0.08)]">
+          <div className="flex items-center justify-between max-md:flex-row-reverse max-md:justify-end max-md:gap-2.5">
+            <span className="text-[13px] font-medium text-[#6E6E73] max-md:text-xs max-md:font-normal max-md:leading-snug max-md:text-[#64748B]">
               Saldo Kas Disetujui
             </span>
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#EEF5F2] text-[#0F4C3A]">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#EEF5F2] text-[#0F4C3A] max-md:h-9 max-md:w-9 max-md:rounded-full">
               <Wallet className="h-4 w-4" strokeWidth={1.75} />
             </span>
           </div>
-          <p className="mt-3 font-heading text-[26px] font-bold text-[#1D1D1F] tabular-nums">
+          <p className="mt-3 font-heading text-[26px] font-bold text-[#1D1D1F] tabular-nums max-md:mt-2 max-md:text-base max-md:text-[#0F172A]">
             {formatRupiah(summary.net)}
           </p>
           <div className="mt-3 space-y-1.5">
@@ -227,25 +230,25 @@ export function FinanceClient({ initialRecords, currentUser }: FinanceClientProp
                 style={{ width: `${summary.targetPct}%` }}
               />
             </div>
-            <p className="text-[12px] text-[#6E6E73] tabular-nums">
+            <p className="text-[12px] text-[#6E6E73] tabular-nums max-md:text-[11.5px] max-md:leading-snug max-md:text-[#64748B]">
               {summary.targetPct}% dari target kemandirian Rp3.500.000
             </p>
           </div>
         </div>
 
-        <div className="apple-card p-5">
-          <div className="flex items-center justify-between">
-            <span className="text-[13px] font-medium text-[#6E6E73]">
+        <div className="apple-card p-5 max-md:rounded-2xl max-md:p-3.5 max-md:shadow-[0_2px_10px_-4px_rgba(15,76,58,0.08)]">
+          <div className="flex items-center justify-between max-md:flex-row-reverse max-md:justify-end max-md:gap-2.5">
+            <span className="text-[13px] font-medium text-[#6E6E73] max-md:text-xs max-md:font-normal max-md:leading-snug max-md:text-[#64748B]">
               Arus Kas (Masuk &amp; Keluar)
             </span>
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-sky-50 text-sky-700">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-sky-700 max-md:h-9 max-md:w-9 max-md:rounded-full max-md:bg-[#EEF5F2] max-md:text-[#0F4C3A]">
               <ArrowDownUp className="h-4 w-4" strokeWidth={1.75} />
             </span>
           </div>
-          <p className="mt-3 font-heading text-[24px] font-bold text-[#0F4C3A] tabular-nums">
+          <p className="mt-3 font-heading text-[24px] font-bold text-[#0F4C3A] tabular-nums max-md:mt-2 max-md:text-base">
             + {formatRupiah(summary.income)}
           </p>
-          <p className="mt-3 text-[13px] text-[#6E6E73] tabular-nums">
+          <p className="mt-3 text-[13px] text-[#6E6E73] tabular-nums max-md:mt-1.5 max-md:text-[11.5px] max-md:leading-snug max-md:text-[#64748B]">
             Pengeluaran disetujui:{" "}
             <span className="font-semibold text-[#1D1D1F]">
               - {formatRupiah(summary.expense)}
@@ -253,19 +256,19 @@ export function FinanceClient({ initialRecords, currentUser }: FinanceClientProp
           </p>
         </div>
 
-        <div className="apple-card p-5">
-          <div className="flex items-center justify-between">
-            <span className="text-[13px] font-medium text-[#6E6E73]">
+        <div className="apple-card p-5 max-md:col-span-2 max-md:rounded-2xl max-md:p-3.5 max-md:shadow-[0_2px_10px_-4px_rgba(15,76,58,0.08)]">
+          <div className="flex items-center justify-between max-md:flex-row-reverse max-md:justify-end max-md:gap-2.5">
+            <span className="text-[13px] font-medium text-[#6E6E73] max-md:text-xs max-md:font-normal max-md:leading-snug max-md:text-[#64748B]">
               Sisihan Zakat &amp; Infaq (2,5%)
             </span>
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#FEF3C7] text-[#B45309]">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#FEF3C7] text-[#B45309] max-md:h-9 max-md:w-9 max-md:rounded-full">
               <HeartHandshake className="h-4 w-4" strokeWidth={1.75} />
             </span>
           </div>
-          <p className="mt-3 font-heading text-[24px] font-bold text-[#B45309] tabular-nums">
+          <p className="mt-3 font-heading text-[24px] font-bold text-[#B45309] tabular-nums max-md:mt-2 max-md:text-base">
             {formatRupiah(summary.zakatAllowance)}
           </p>
-          <p className="mt-3 text-[12.5px] text-[#6E6E73] tabular-nums">
+          <p className="mt-3 text-[12.5px] text-[#6E6E73] tabular-nums max-md:mt-1.5 max-md:text-[11.5px] max-md:leading-snug max-md:text-[#64748B]">
             Sudah disalurkan: {formatRupiah(summary.zakat)} · {summary.pending} menunggu cek
           </p>
         </div>
@@ -290,7 +293,7 @@ export function FinanceClient({ initialRecords, currentUser }: FinanceClientProp
           ]}
         />
 
-        <Button type="button" variant="filled" shape="capsule" onClick={() => setCreateOpen(true)}>
+        <Button data-fab-action="" data-fab-label="Catat Transaksi" type="button" variant="filled" shape="capsule" onClick={() => setCreateOpen(true)}>
           <Plus className="h-4 w-4" strokeWidth={1.75} />
           Catat Transaksi
         </Button>
@@ -322,7 +325,88 @@ export function FinanceClient({ initialRecords, currentUser }: FinanceClientProp
           onAction={() => setCreateOpen(true)}
         />
       ) : (
-      <div className="apple-card overflow-hidden">
+      <>
+      {/* Mobile: daftar kartu sentuh + sheet detail dengan aksi Maker-Checker */}
+      <ul className="divide-y divide-[#0F4C3A]/[0.06] overflow-hidden rounded-2xl border border-[#0F4C3A]/10 bg-white md:hidden" data-finance-mobile="">
+        {filteredRecords.length === 0 ? (
+          <li className="px-4 py-10 text-center text-[13px] text-[#64748B]">Belum ada catatan keuangan pada kategori ini.</li>
+        ) : (
+          filteredRecords.map((item) => {
+            const statusTone = item.status === FinanceStatus.APPROVED ? "emerald" : item.status === FinanceStatus.PENDING ? "amber" : "slate";
+            return (
+              <li key={item.id}>
+                <button type="button" className={M_ROW} onClick={() => setDetailId(item.id)} data-finance-card={item.id}>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[14px] font-semibold text-[#0F172A]">{item.description}</span>
+                    <span className="mt-0.5 block truncate text-xs tabular-nums text-[#64748B]">
+                      {formatTanggalSingkat(item.createdAt)} · {FINANCE_TYPE_META[item.type].label} · {item.createdBy.name}
+                    </span>
+                  </span>
+                  <span className="flex shrink-0 flex-col items-end gap-1">
+                    <span className={cn("text-[14px] font-bold tabular-nums", item.type === FinanceType.INCOME ? "text-[#0F4C3A]" : "text-[#B45309]")}>
+                      {FINANCE_TYPE_META[item.type].sign}
+                      {formatRupiah(item.amount)}
+                    </span>
+                    <MBadge tone={statusTone}>{FINANCE_STATUS_META[item.status].label}</MBadge>
+                  </span>
+                  <ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-slate-400" />
+                </button>
+              </li>
+            );
+          })
+        )}
+      </ul>
+      {(() => {
+        const item = records.find((r) => r.id === detailId);
+        const reviewable = item && item.status === FinanceStatus.PENDING && canApprove && item.createdById !== currentUser.id;
+        return (
+          <MobileSheet
+            open={Boolean(item)}
+            onOpenChange={(o) => !o && setDetailId(null)}
+            title={item?.description ?? ""}
+            description={item ? `${FINANCE_TYPE_META[item.type].label} · ${formatTanggalSingkat(item.createdAt)}` : undefined}
+            dataSheet="finance-detail"
+            floating={
+              reviewable && item ? (
+                <RoundAction label="Tolak transaksi" tone="amber" disabled={processingId === item.id} onClick={() => void handleReview(item.id, FinanceStatus.REJECTED)}>
+                  <X className="h-[18px] w-[18px]" />
+                </RoundAction>
+              ) : undefined
+            }
+            footer={
+              item ? (
+                reviewable ? (
+                  <MobilePrimaryButton disabled={processingId === item.id} onClick={() => void handleReview(item.id, FinanceStatus.APPROVED)}>
+                    <Check className="h-4 w-4" /> Setujui Transaksi
+                  </MobilePrimaryButton>
+                ) : (
+                  <MobilePrimaryButton onClick={() => window.open(item.proofUrl, "_blank", "noopener,noreferrer")}>
+                    <ExternalLink className="h-4 w-4" /> Lihat Bukti Transfer
+                  </MobilePrimaryButton>
+                )
+              ) : undefined
+            }
+          >
+            {actionError && <p role="alert" className="mb-3 rounded-xl bg-[#FEF6E7] px-3 py-2 text-[13px] font-medium text-[#92400E]">{actionError}</p>}
+            {item && (
+              <dl className="divide-y divide-[#0F4C3A]/[0.06] rounded-2xl border border-[#0F4C3A]/10 text-[13.5px]">
+                {[
+                  ["Nominal", `${FINANCE_TYPE_META[item.type].sign} ${formatRupiah(item.amount)}`],
+                  ["Status", FINANCE_STATUS_META[item.status].label],
+                  ["Pencatat", item.createdBy.name],
+                  ["Pemeriksa", item.approvedBy?.name ?? (item.status === FinanceStatus.PENDING ? (item.createdById === currentUser.id ? "Menunggu pemeriksa lain" : "Belum diperiksa") : "—")],
+                ].map(([k, v]) => (
+                  <div key={k} className="flex justify-between gap-3 px-3.5 py-2.5">
+                    <dt className="text-[#64748B]">{k}</dt>
+                    <dd className="text-right font-semibold tabular-nums text-[#0F172A]">{v}</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+          </MobileSheet>
+        );
+      })()}
+      <div className="apple-card hidden overflow-hidden md:block">
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-left">
             <thead>
@@ -446,6 +530,7 @@ export function FinanceClient({ initialRecords, currentUser }: FinanceClientProp
           </table>
         </div>
       </div>
+      </>
       )}
 
       {/* Modal Catat Transaksi */}

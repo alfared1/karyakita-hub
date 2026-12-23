@@ -9,7 +9,7 @@ import {
   MessageSquare,
   Plus,
   Search,
-  Sparkles,
+  Lightbulb,
   Trash2,
 } from "lucide-react";
 import { LeadStage, Role } from "@prisma/client";
@@ -355,7 +355,7 @@ export function LeadsClient({
             <ContextualTipBanner
               tipId="klien-demo-followup"
               tone="sky"
-              icon={<Sparkles className="h-4 w-4" strokeWidth={1.75} />}
+              icon={<Lightbulb className="h-4 w-4" strokeWidth={1.75} />}
               title="Lengkapi Tautan Demo & Jadwal Follow-Up"
               description="Prospek berada di tahap siap kirim demo. Cantumkan tautan demo dan tanggal follow-up agar tim tidak melewatkan tindak lanjut."
             />
@@ -497,7 +497,7 @@ export function LeadsClient({
             />
           </div>
 
-          <Button type="button" onClick={() => setCreateOpen(true)}>
+          <Button data-fab-action="" data-fab-label="Prospek Baru" type="button" onClick={() => setCreateOpen(true)}>
             <Plus className="h-4 w-4" strokeWidth={1.75} />
             Prospek Baru
           </Button>

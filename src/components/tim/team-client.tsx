@@ -13,7 +13,7 @@ import {
   RefreshCw,
   Mail,
   Shield,
-  Sparkles,
+  Lightbulb,
   UserX,
 } from "lucide-react";
 import { Role } from "@prisma/client";
@@ -298,7 +298,7 @@ export function TeamClient({ initialUsers, currentUserRole, initialAuditLogs = [
                 {profile && (
                   <div className="rounded-2xl bg-[#F5F5F7]/85 p-3.5 space-y-1.5">
                     <div className="flex items-center gap-1.5 text-[11.5px] font-semibold uppercase tracking-wider text-[#0F4C3A]">
-                      <Sparkles className="h-3.5 w-3.5" strokeWidth={1.75} />
+                      <Lightbulb className="h-3.5 w-3.5" strokeWidth={1.75} />
                       <span>Spesialisasi, Minat &amp; Passion</span>
                     </div>
                     {profile.interests && (

@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useEffect, useId, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, Percent, TrendingDown, TrendingUp, Wallet } from "lucide-react";
+import { useIsMobile } from "@/components/shared/mobile-sheet";
 import { cn } from "@/lib/utils";
 import { fadeStyle, useScrollEdges } from "@/components/shared/scroll-fade";
 import {
@@ -26,8 +27,8 @@ export const NUM = "text-right tabular-nums";
 
 export function SectionTitle({ title, desc, right }: { title: string; desc?: string; right?: React.ReactNode }) {
   return (
-    <div className="flex flex-wrap items-end justify-between gap-2">
-      <div className="min-w-0">
+    <div className="flex flex-wrap items-end justify-between gap-2 max-md:flex-nowrap max-md:items-start">
+      <div className="min-w-0 max-md:flex-1">
         <h3 className="font-heading text-[15.5px] font-bold tracking-[-0.01em] text-[#18221F]">{title}</h3>
         {desc && <p className="mt-0.5 text-[12.5px] text-[#5F6B66]">{desc}</p>}
       </div>
@@ -36,20 +37,54 @@ export function SectionTitle({ title, desc, right }: { title: string; desc?: str
   );
 }
 
-export function KpiCard({ label, value, tone = "ink", hint, children }: { label: string; value: string; tone?: "emerald" | "amber" | "ink"; hint?: React.ReactNode; children?: React.ReactNode }) {
+/**
+ * Kartu KPI. Di HP (< 768px) memakai anatomi ringkas: ikon bulat lembut di kiri, label kecil,
+ * dan angka tebal di bawahnya; mulai `md` tampilan desktop tidak berubah.
+ */
+export function KpiCard({
+  label,
+  value,
+  tone = "ink",
+  hint,
+  icon: Icon,
+  children,
+}: {
+  label: string;
+  value: string;
+  tone?: "emerald" | "amber" | "ink";
+  hint?: React.ReactNode;
+  icon?: React.ElementType;
+  children?: React.ReactNode;
+}) {
   return (
-    <div className={cn(CARD, "p-4 sm:p-5")} data-kpi={label}>
-      <p className="text-[12.5px] font-medium text-[#5F6B66]">{label}</p>
+    <div
+      className={cn(
+        CARD,
+        "min-w-0 rounded-2xl p-3.5 shadow-[0_2px_10px_-4px_rgba(15,76,58,0.08)] md:rounded-[20px] md:p-5 md:shadow-none"
+      )}
+      data-kpi={label}
+    >
+      <div className="flex items-center gap-2.5 md:block">
+        {Icon && (
+          <span
+            aria-hidden
+            className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-full md:hidden", tone === "amber" ? "bg-[#FEF6E7] text-[#B45309]" : "bg-[#EEF5F2] text-[#0F4C3A]")}
+          >
+            <Icon className="h-[18px] w-[18px]" strokeWidth={1.9} />
+          </span>
+        )}
+        <p className="min-w-0 text-xs leading-snug text-[#64748B] md:text-[12.5px] md:font-medium md:leading-normal md:text-[#5F6B66]">{label}</p>
+      </div>
       <p
         className={cn(
-          "mt-1.5 font-heading text-[22px] font-bold leading-tight tracking-[-0.02em] tabular-nums sm:text-[24px]",
-          tone === "emerald" ? "text-[#0F4C3A]" : tone === "amber" ? "text-[#B45309]" : "text-[#18221F]"
+          "mt-2 truncate font-heading text-base font-bold leading-tight tracking-[-0.01em] tabular-nums text-[#0F172A] md:mt-1.5 md:overflow-visible md:whitespace-normal md:text-[24px] md:tracking-[-0.02em]",
+          tone === "emerald" ? "md:text-[#0F4C3A]" : tone === "amber" ? "md:text-[#B45309]" : "md:text-[#18221F]"
         )}
         data-kpi-value=""
       >
         {value}
       </p>
-      {hint && <div className="mt-1.5 text-[12px] leading-snug text-[#5F6B66]">{hint}</div>}
+      {hint && <div className="mt-1 text-[11.5px] leading-snug text-[#64748B] md:mt-1.5 md:text-[12px] md:text-[#5F6B66]">{hint}</div>}
       {children}
     </div>
   );
@@ -57,12 +92,13 @@ export function KpiCard({ label, value, tone = "ink", hint, children }: { label:
 
 export function KpiGrid({ kpi, bep }: { kpi: Totals; bep: BepStatus }) {
   return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-      <KpiCard label="Total Pemasukan" value={rp(kpi.income)} tone="emerald" hint={`${kpi.incomeCount} transaksi pemasukan`} />
-      <KpiCard label="Total Pengeluaran" value={rp(kpi.expense)} tone="amber" hint="Operasional & biaya proyek" />
-      <KpiCard label="Laba Operasional / Surplus Kas" value={rp(kpi.profit)} tone={kpi.profit < 0 ? "amber" : "ink"} hint="Pemasukan − Pengeluaran" />
+    <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+      <KpiCard label="Total Pemasukan" icon={TrendingUp} value={rp(kpi.income)} tone="emerald" hint={`${kpi.incomeCount} transaksi pemasukan`} />
+      <KpiCard label="Total Pengeluaran" icon={TrendingDown} value={rp(kpi.expense)} tone="amber" hint="Operasional & biaya proyek" />
+      <KpiCard label="Laba Operasional / Surplus Kas" icon={Wallet} value={rp(kpi.profit)} tone={kpi.profit < 0 ? "amber" : "ink"} hint="Pemasukan − Pengeluaran" />
       <KpiCard
         label="Margin Bersih (%)"
+        icon={Percent}
         value={pct(kpi.margin)}
         hint={
           <span className="flex flex-col gap-1">
@@ -198,8 +234,41 @@ function niceMax(v: number) {
   return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * p;
 }
 
+export type ChartRange = "year" | "6m" | "3m" | "month";
+const RANGE_LABEL: Record<ChartRange, string> = { year: "Tahun Ini", "6m": "6 Bulan Terakhir", "3m": "3 Bulan Terakhir", month: "Bulan Ini" };
+
+/** Potong data bulanan 2026 sampai bulan berjalan (WIB) sesuai rentang kapsul. */
+export function sliceMonths(monthly: MonthRow[], range: ChartRange) {
+  if (range === "year") return monthly;
+  const now = new Date(Date.now() + 7 * 3_600_000);
+  const end = now.getUTCFullYear() > 2026 ? monthly.length : now.getUTCFullYear() < 2026 ? 1 : now.getUTCMonth() + 1;
+  const n = range === "6m" ? 6 : range === "3m" ? 3 : 1;
+  return monthly.slice(Math.max(0, end - n), end);
+}
+
+/** Dropdown kapsul kecil di pojok kanan atas kartu grafik (khusus HP). */
+export function ChartRangeCapsule({ value, onChange }: { value: ChartRange; onChange: (r: ChartRange) => void }) {
+  return (
+    <span className="relative inline-flex md:hidden print:hidden">
+      <select
+        aria-label="Rentang waktu grafik"
+        data-chart-range=""
+        value={value}
+        onChange={(e) => onChange(e.target.value as ChartRange)}
+        className="h-7 appearance-none rounded-full border border-[#0F4C3A]/15 bg-[#F8FAF9] py-1 pl-3 pr-7 text-xs font-medium text-[#0F4C3A] outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/25"
+      >
+        {(Object.keys(RANGE_LABEL) as ChartRange[]).map((r) => <option key={r} value={r}>{RANGE_LABEL[r]}</option>)}
+      </select>
+      <ChevronDown aria-hidden className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#0F4C3A]" />
+    </span>
+  );
+}
+
 export function MonthlyCashChart({ monthly }: { monthly: MonthRow[] }) {
   const [hover, setHover] = useState<number | null>(null);
+  const mobile = useIsMobile();
+  const n = Math.max(1, monthly.length);
+  const cols = { gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` };
   const max = niceMax(Math.max(...monthly.map((m) => Math.max(m.income, m.expense))));
   const ticks = [0, 0.25, 0.5, 0.75, 1].map((f) => f * max);
   const id = useId();
@@ -220,7 +289,7 @@ export function MonthlyCashChart({ monthly }: { monthly: MonthRow[] }) {
               <span className="absolute -left-12 -translate-y-1/2 text-[10.5px] tabular-nums text-[#8A9792]">{axisLabel(t)}</span>
             </div>
           ))}
-          <div className="absolute inset-0 grid grid-cols-12">
+          <div className="absolute inset-0 grid" style={cols}>
             {monthly.map((m, i) => (
               <button
                 key={m.month}
@@ -242,8 +311,14 @@ export function MonthlyCashChart({ monthly }: { monthly: MonthRow[] }) {
             <div
               role="status"
               data-chart-tooltip=""
-              className="pointer-events-none absolute top-2 z-10 w-[220px] rounded-[14px] border border-[rgba(15,76,58,0.10)] bg-white p-3 text-[12.5px] shadow-[0_12px_32px_-12px_rgba(15,31,26,0.3)]"
-              style={hover < 6 ? { left: `calc(${((hover + 1) / 12) * 100}% + 4px)` } : { right: `calc(${((11 - hover + 1) / 12) * 100}% + 4px)` }}
+              className="pointer-events-none absolute top-2 z-10 w-[220px] rounded-[14px] max-md:w-[190px] border border-[rgba(15,76,58,0.10)] bg-white p-3 text-[12.5px] shadow-[0_12px_32px_-12px_rgba(15,31,26,0.3)]"
+              style={
+                mobile
+                  ? { left: "50%", transform: "translateX(-50%)" }
+                  : hover < n / 2
+                  ? { left: `calc(${((hover + 1) / n) * 100}% + 4px)` }
+                  : { right: `calc(${((n - hover) / n) * 100}% + 4px)` }
+              }
             >
               <p className="font-heading font-bold text-[#18221F]">{monthShort(active.month)}</p>
               <dl className="mt-1.5 space-y-1 tabular-nums">
@@ -254,7 +329,7 @@ export function MonthlyCashChart({ monthly }: { monthly: MonthRow[] }) {
             </div>
           )}
         </div>
-        <div className="absolute inset-x-0 bottom-0 left-12 grid h-5 grid-cols-12">
+        <div className="absolute inset-x-0 bottom-0 left-12 grid h-5" style={cols}>
           {monthly.map((m) => (
             <span key={m.month} className="text-center text-[10.5px] text-[#8A9792]">{monthShort(m.month).slice(0, 3)}</span>
           ))}

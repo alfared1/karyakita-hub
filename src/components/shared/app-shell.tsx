@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -29,6 +29,7 @@ import {
 } from "lucide-react";
 import { Role, TaskStatus } from "@prisma/client";
 import { ScrollFadeArea } from "@/components/shared/scroll-fade";
+import { MobileAccountSheet, MobileBottomNav, MobileFab, MobileTopBar } from "@/components/shared/mobile-chrome";
 import { KaryaLogo } from "@/components/shared/karya-logo";
 import { FirstRunOnboarding } from "@/components/FirstRunOnboarding";
 import { LogoutConfirmDialog } from "@/components/auth/logout-dialog";
@@ -112,6 +113,8 @@ export function AppShell({
   const [examMode, setExamMode] = useState(activeSprint?.isAcademicFreeze ?? false);
   const [togglingExam, setTogglingExam] = useState(false);
   const [logoutOpen, setLogoutOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
+  const mainRef = useRef<HTMLElement>(null);
 
   // Quick Add Task modal state
   const [quickTaskOpen, setQuickTaskOpen] = useState(false);
@@ -138,6 +141,14 @@ export function AppShell({
   useEffect(() => {
     setExamMode(activeSprint?.isAcademicFreeze ?? false);
   }, [activeSprint?.isAcademicFreeze]);
+
+  const openQuickTask = useCallback(() => {
+    if (sprints.length === 0 && !activeSprint) {
+      router.push("/tugas");
+    } else {
+      setQuickTaskOpen(true);
+    }
+  }, [sprints.length, activeSprint, router]);
 
   function startRouteFeedback(href: string) {
     const targetPath = href.split("?")[0];
@@ -453,7 +464,7 @@ export function AppShell({
       {toastMessage && (
         <div
           role="status"
-          className="fixed bottom-20 right-4 z-50 flex items-center gap-2 rounded-full border border-[#0F4C3A]/15 bg-white px-4 py-2.5 text-[13.5px] font-medium text-[#1D1D1F] shadow-xl lg:bottom-6 lg:right-6 animate-in fade-in-0 slide-in-from-bottom-3"
+          className="fixed bottom-20 right-4 z-50 flex items-center gap-2 rounded-full border border-[#0F4C3A]/15 bg-white px-4 py-2.5 max-md:bottom-[calc(9.5rem+env(safe-area-inset-bottom))] max-md:left-4 text-[13.5px] font-medium text-[#1D1D1F] shadow-xl lg:bottom-6 lg:right-6 animate-in fade-in-0 slide-in-from-bottom-3"
         >
           <CheckCircle2 className="h-4 w-4 shrink-0 text-[#0F4C3A]" strokeWidth={1.75} />
           <span>{toastMessage}</span>
@@ -490,8 +501,16 @@ export function AppShell({
 
       {/* Main Content Area */}
       <div className="flex min-h-screen flex-col lg:pl-60 print:pl-0">
-        {/* Sticky Header h-14, frosted glass */}
-        <header className="apple-glass sticky top-0 z-20 flex h-14 items-center justify-between gap-2.5 border-b border-black/[0.06] px-4 sm:px-6 lg:px-8 print:hidden">
+        <MobileTopBar
+          title={currentNav.label}
+          user={user}
+          loading={Boolean(navigatingHref)}
+          onSearch={() => setSearchOpen(true)}
+          onAccount={() => setAccountOpen(true)}
+        />
+
+        {/* Sticky Header h-14, frosted glass (tablet & desktop) */}
+        <header className="apple-glass sticky top-0 z-20 hidden h-14 items-center justify-between gap-2.5 border-b border-black/[0.06] px-4 sm:px-6 md:flex lg:px-8 print:hidden">
           <div className="flex items-center gap-2.5 min-w-0">
             <Button
               type="button"
@@ -560,13 +579,7 @@ export function AppShell({
               variant="filled"
               shape="capsule"
               size="sm"
-              onClick={() => {
-                if (sprints.length === 0 && !activeSprint) {
-                  router.push("/tugas");
-                } else {
-                  setQuickTaskOpen(true);
-                }
-              }}
+              onClick={openQuickTask}
               className="px-3.5"
             >
               <Plus className="h-4 w-4" strokeWidth={1.75} />
@@ -587,15 +600,37 @@ export function AppShell({
           </div>
         )}
 
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 pb-24 sm:px-6 lg:px-8 lg:pb-10 print:max-w-none print:p-0">
+        <main ref={mainRef} className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 pb-[calc(7rem+env(safe-area-inset-bottom))] sm:px-6 md:pb-24 lg:px-8 lg:pb-10 print:max-w-none print:p-0">
           {children}
         </main>
       </div>
 
-      {/* Bottom Navigation Bar 5 tab untuk Mobile */}
+      {/* Navigasi mobile < 768px: bottom bar 5 tab, FAB kontekstual, sheet Akun */}
+      <MobileBottomNav
+        role={user.role}
+        accountOpen={accountOpen}
+        onAccount={() => setAccountOpen(true)}
+        navigatingHref={navigatingHref}
+        onNavigate={startRouteFeedback}
+      />
+      <MobileFab mainRef={mainRef} onDefault={pathname === "/" ? openQuickTask : null} />
+      <MobileAccountSheet
+        open={accountOpen}
+        onOpenChange={setAccountOpen}
+        user={user}
+        displayName={user.fullName || activeProfile?.displayName || user.name}
+        navItems={visibleNav}
+        trashCount={trashCount}
+        exam={activeSprint ? { checked: examMode, disabled: !canToggleExam, loading: togglingExam, onToggle: handleToggleExam } : null}
+        onNavigate={startRouteFeedback}
+        onGuide={handleReplayGuide}
+        onLogout={() => setLogoutOpen(true)}
+      />
+
+      {/* Bottom Navigation Bar 5 tab untuk Tablet (768–1023px) */}
       <nav
-        aria-label="Navigasi Bawah Seluler"
-        className="apple-glass fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-black/[0.08] px-1 py-1.5 lg:hidden print:hidden"
+        aria-label="Navigasi Bawah Tablet"
+        className="apple-glass fixed inset-x-0 bottom-0 z-20 hidden grid-cols-5 border-t border-black/[0.08] px-1 py-1.5 md:grid lg:hidden print:hidden"
       >
         {NAV_ITEMS.slice(0, 5).map((item) => {
           const Icon = item.icon;

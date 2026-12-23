@@ -12,7 +12,7 @@ import {
   Image as ImageIcon,
   Plus,
   Save,
-  Sparkles,
+  Lightbulb,
 } from "lucide-react";
 import { Role, TaskStatus } from "@prisma/client";
 import { Badge } from "@/components/ui/badge";
@@ -565,7 +565,7 @@ export function MonevClient({
               Dokumentasi publikasi Instagram, TikTok, dan liputan media eksternal untuk bukti Monev.
             </p>
           </div>
-          <Button type="button" onClick={() => setMediaModalOpen(true)}>
+          <Button data-fab-action="" data-fab-label="Catat Publikasi" type="button" onClick={() => setMediaModalOpen(true)}>
             <Plus className="h-4 w-4" strokeWidth={1.75} />
             Catat Publikasi
           </Button>
@@ -573,7 +573,7 @@ export function MonevClient({
 
         {selectedSprint.mediaMetrics.length === 0 ? (
           <ContextualEmptyGuide
-            icon={<Sparkles className="h-5 w-5" strokeWidth={1.75} />}
+            icon={<Lightbulb className="h-5 w-5" strokeWidth={1.75} />}
             badgeLabel="Panduan Kontekstual · Eksposur Media"
             title="Belum Ada Publikasi Media Dicatat di Sprint Ini"
             description="Dokumentasikan konten Instagram, TikTok, dan liputan media eksternal sebagai bukti capaian eksposur dalam laporan Monev dosen."

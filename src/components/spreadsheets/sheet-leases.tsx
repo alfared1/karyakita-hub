@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
-import { Loader2, Plus, ReceiptText } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { CalendarClock, CalendarRange, Loader2, Plus, ReceiptText, Repeat, Users } from "lucide-react";
 import type { FinancePaymentMethod, IjarahBillingCycle, IjarahPackage, IjarahStatus } from "@prisma/client";
 import { cn } from "@/lib/utils";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -22,6 +22,7 @@ import {
 import { KpiCard } from "@/components/finance-report/report-ui";
 import { apiJson, type LeaseItem, type TxnItem } from "@/components/spreadsheets/types";
 import { FIELD } from "@/components/spreadsheets/sheet-transactions";
+import { LeaseCreateSheet, LeaseDetailSheet, LeaseMobileList } from "@/components/spreadsheets/sheet-mobile";
 
 const COLS = ["ID_Kontrak", "Nama_Klien", "Paket_Ijarah", "Siklus", "Setup_Awal_IDR", "Tagihan_Berkala_IDR", "Tgl_Mulai", "Jatuh_Tempo_Berikutnya", "Status"];
 const CELL = "whitespace-nowrap border-b border-r border-[rgba(15,76,58,0.06)] px-2.5 py-2";
@@ -35,12 +36,24 @@ export function SheetLeases({
   onLease,
   onTransaction,
   notify,
+  createRequest,
+  onCreateRequestUsed,
 }: {
   leases: LeaseItem[];
   onLease: (l: LeaseItem) => void;
   onTransaction: (t: TxnItem) => void;
   notify: (msg: string, tone?: "ok" | "error") => void;
+  /** Permintaan dari FAB mobile: buka form Tambah Klien Sewa. */
+  createRequest: boolean;
+  onCreateRequestUsed: () => void;
 }) {
+  const [detailId, setDetailId] = useState<string | null>(null);
+  const [createOpen, setCreateOpen] = useState(false);
+  useEffect(() => {
+    if (!createRequest) return;
+    setCreateOpen(true);
+    onCreateRequestUsed();
+  }, [createRequest, onCreateRequestUsed]);
   const agg = aggregateLeases(leases);
   const [saving, setSaving] = useState<string | null>(null);
   const [draft, setDraft] = useState<null | { clientName: string; packageType: IjarahPackage; billingCycle: IjarahBillingCycle; startDate: string }>(null);
@@ -94,14 +107,29 @@ export function SheetLeases({
 
   return (
     <div className="space-y-4" data-sheet-leases="">
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <KpiCard label="Klien Sewa Aktif" value={String(agg.activeClients)} hint="Status Aktif & Jatuh Tempo" />
-        <KpiCard label="Estimasi MRR (Bulanan)" value={rp(agg.mrr)} tone="emerald" hint="Kontrak tahunan dihitung ÷ 12" />
-        <KpiCard label="Estimasi ARR (Tahunan)" value={rp(agg.arr)} tone="emerald" hint="MRR × 12" />
-        <KpiCard label="Tagihan Jatuh Tempo ≤ 7 Hari" value={String(agg.dueSoon)} tone={agg.dueSoon ? "amber" : "ink"} hint="Termasuk yang sudah lewat" />
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+        <KpiCard label="Klien Sewa Aktif" icon={Users} value={String(agg.activeClients)} hint="Status Aktif & Jatuh Tempo" />
+        <KpiCard label="Estimasi MRR (Bulanan)" icon={Repeat} value={rp(agg.mrr)} tone="emerald" hint="Kontrak tahunan dihitung ÷ 12" />
+        <KpiCard label="Estimasi ARR (Tahunan)" icon={CalendarRange} value={rp(agg.arr)} tone="emerald" hint="MRR × 12" />
+        <KpiCard label="Tagihan Jatuh Tempo ≤ 7 Hari" icon={CalendarClock} value={String(agg.dueSoon)} tone={agg.dueSoon ? "amber" : "ink"} hint="Termasuk yang sudah lewat" />
       </div>
 
-      <div className="overflow-x-auto rounded-[14px] border border-[rgba(15,76,58,0.10)] bg-white print:overflow-visible">
+      <LeaseMobileList leases={leases} onOpen={(l) => setDetailId(l.id)} />
+      <LeaseDetailSheet
+        lease={leases.find((l) => l.id === detailId) ?? null}
+        busy={saving === detailId}
+        onClose={() => setDetailId(null)}
+        onPatch={(l, data) => void patch(l, data)}
+        onPay={(l) => {
+          setDetailId(null);
+          setPay(l);
+          setPayError(null);
+          setPayForm({ date: toYmd(new Date()), paymentMethod: "BSI_7350300672", includeSetup: false });
+        }}
+      />
+      <LeaseCreateSheet open={createOpen} onClose={() => setCreateOpen(false)} onCreated={onLease} notify={notify} />
+
+      <div className="hidden overflow-x-auto rounded-[14px] border border-[rgba(15,76,58,0.10)] bg-white md:block print:block print:overflow-visible">
         <table className="w-full min-w-[1560px] border-collapse text-[13px] print:min-w-0 print:text-[9.5px]" data-lease-grid="">
           <thead className="bg-[#EEF5F2]">
             <tr>
@@ -224,7 +252,7 @@ export function SheetLeases({
           </tfoot>
         </table>
       </div>
-      <p className="text-[12px] text-[#8A9792] print:hidden">Tarif setup & tagihan berkala terisi otomatis sesuai tarif resmi S1–S3 saat paket atau siklus diganti.</p>
+      <p className="hidden text-[12px] text-[#8A9792] md:block print:hidden">Tarif setup & tagihan berkala terisi otomatis sesuai tarif resmi S1–S3 saat paket atau siklus diganti.</p>
 
       <Dialog open={pay !== null} onOpenChange={(open) => !open && !paying && setPay(null)}>
         <DialogContent data-payment-dialog="">

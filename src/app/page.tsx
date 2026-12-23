@@ -8,7 +8,7 @@ import {
   Clock,
   GraduationCap,
   Layers,
-  Sparkles,
+  Lightbulb,
   Users,
   Wallet,
 } from "lucide-react";
@@ -223,7 +223,7 @@ export default async function HomePage() {
 
         {isWorkspaceEmpty && (
           <ContextualEmptyGuide
-            icon={<Sparkles className="h-5 w-5" strokeWidth={1.75} />}
+            icon={<Lightbulb className="h-5 w-5" strokeWidth={1.75} />}
             badgeLabel="Panduan Kontekstual · Workspace Baru"
             title="Mulai Isi Ruang Kerja KaryaKita Hub v2.0"
             description="Data tugas, prospek klien, dan kas studio masih bersih. Mulai dari satu tugas pekanan agar progres 7 Co-Founder langsung terpantau."
@@ -238,24 +238,24 @@ export default async function HomePage() {
         )}
 
         {/* Bento Grid 3 Kartu KPI */}
-        <section className="grid grid-cols-1 gap-4 md:grid-cols-3">
+        <section className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4">
           <Link
             href="/tugas"
-            className="apple-card group p-5 transition-all hover:border-black/[0.12] active:scale-[0.99]"
+            className="apple-card group p-5 max-md:rounded-2xl max-md:p-3.5 max-md:shadow-[0_2px_10px_-4px_rgba(15,76,58,0.08)] transition-all hover:border-black/[0.12] active:scale-[0.99]"
           >
-            <div className="flex items-center justify-between">
-              <span className="text-[13px] font-medium text-[#6E6E73]">
+            <div className="flex items-center justify-between max-md:flex-row-reverse max-md:justify-end max-md:gap-2.5">
+              <span className="text-[13px] font-medium text-[#6E6E73] max-md:text-xs max-md:font-normal max-md:leading-snug max-md:text-[#64748B]">
                 Progres Tugas Tim
               </span>
-              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#EEF5F2] text-[#0F4C3A]">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#EEF5F2] text-[#0F4C3A] max-md:h-9 max-md:w-9 max-md:rounded-full">
                 <CheckCircle2 className="h-4 w-4" strokeWidth={1.75} />
               </span>
             </div>
-            <div className="mt-3 flex items-baseline gap-2">
-              <p className="font-heading text-[30px] font-bold tracking-[-0.02em] text-[#1D1D1F] tabular-nums">
+            <div className="mt-3 flex items-baseline gap-2 max-md:mt-0 max-md:flex-wrap max-md:gap-x-1.5 max-md:gap-y-0">
+              <p className="font-heading text-[30px] font-bold tracking-[-0.02em] text-[#1D1D1F] tabular-nums max-md:mt-2 max-md:text-base max-md:text-[#0F172A]">
                 {taskProgressPct}%
               </p>
-              <span className="text-[13px] text-[#6E6E73] tabular-nums">
+              <span className="text-[13px] text-[#6E6E73] tabular-nums max-md:text-[11.5px] max-md:leading-snug max-md:text-[#64748B]">
                 ({doneTasks}/{totalTasks} selesai)
               </span>
             </div>
@@ -266,7 +266,7 @@ export default async function HomePage() {
                   style={{ width: `${taskProgressPct}%` }}
                 />
               </div>
-              <p className="text-[12.5px] text-[#6E6E73] tabular-nums">
+              <p className="text-[12.5px] text-[#6E6E73] tabular-nums max-md:text-[11.5px] max-md:leading-snug max-md:text-[#64748B]">
                 {reviewTasks} tugas menunggu pengecekan bukti Drive
               </p>
             </div>
@@ -274,40 +274,40 @@ export default async function HomePage() {
 
           <Link
             href="/klien"
-            className="apple-card group p-5 transition-all hover:border-black/[0.12] active:scale-[0.99]"
+            className="apple-card group p-5 max-md:rounded-2xl max-md:p-3.5 max-md:shadow-[0_2px_10px_-4px_rgba(15,76,58,0.08)] transition-all hover:border-black/[0.12] active:scale-[0.99]"
           >
-            <div className="flex items-center justify-between">
-              <span className="text-[13px] font-medium text-[#6E6E73]">
+            <div className="flex items-center justify-between max-md:flex-row-reverse max-md:justify-end max-md:gap-2.5">
+              <span className="text-[13px] font-medium text-[#6E6E73] max-md:text-xs max-md:font-normal max-md:leading-snug max-md:text-[#64748B]">
                 Prospek Klien Aktif
               </span>
-              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-sky-50 text-sky-700">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-sky-700 max-md:h-9 max-md:w-9 max-md:rounded-full max-md:bg-[#EEF5F2] max-md:text-[#0F4C3A]">
                 <BriefcaseBusiness className="h-4 w-4" strokeWidth={1.75} />
               </span>
             </div>
-            <div className="mt-3 flex items-baseline gap-2">
-              <p className="font-heading text-[30px] font-bold tracking-[-0.02em] text-[#1D1D1F] tabular-nums">
+            <div className="mt-3 flex items-baseline gap-2 max-md:mt-0 max-md:flex-wrap max-md:gap-x-1.5 max-md:gap-y-0">
+              <p className="font-heading text-[30px] font-bold tracking-[-0.02em] text-[#1D1D1F] tabular-nums max-md:mt-2 max-md:text-base max-md:text-[#0F172A]">
                 {activeLeads}
               </p>
-              <span className="text-[13px] text-[#6E6E73]">prospek berjalan</span>
+              <span className="text-[13px] text-[#6E6E73] max-md:text-[11.5px] max-md:leading-snug max-md:text-[#64748B]">prospek berjalan</span>
             </div>
-            <p className="mt-4 text-[12.5px] text-[#6E6E73] tabular-nums">
+            <p className="mt-4 text-[12.5px] text-[#6E6E73] tabular-nums max-md:text-[11.5px] max-md:leading-snug max-md:text-[#64748B]">
               <span className="font-semibold text-[#0F4C3A]">{dealLeads} Deal</span> tercapai dari total {leads.length} prospek UMKM
             </p>
           </Link>
 
           <Link
             href="/keuangan"
-            className="apple-card group p-5 transition-all hover:border-black/[0.12] active:scale-[0.99]"
+            className="apple-card group p-5 max-md:col-span-2 max-md:rounded-2xl max-md:p-3.5 max-md:shadow-[0_2px_10px_-4px_rgba(15,76,58,0.08)] transition-all hover:border-black/[0.12] active:scale-[0.99]"
           >
-            <div className="flex items-center justify-between">
-              <span className="text-[13px] font-medium text-[#6E6E73]">
+            <div className="flex items-center justify-between max-md:flex-row-reverse max-md:justify-end max-md:gap-2.5">
+              <span className="text-[13px] font-medium text-[#6E6E73] max-md:text-xs max-md:font-normal max-md:leading-snug max-md:text-[#64748B]">
                 Saldo Kas Disetujui
               </span>
-              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#FEF3C7] text-[#B45309]">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#FEF3C7] text-[#B45309] max-md:h-9 max-md:w-9 max-md:rounded-full">
                 <Wallet className="h-4 w-4" strokeWidth={1.75} />
               </span>
             </div>
-            <p className="mt-3 font-heading text-[26px] font-bold tracking-[-0.02em] text-[#1D1D1F] tabular-nums">
+            <p className="mt-3 font-heading text-[26px] font-bold tracking-[-0.02em] text-[#1D1D1F] tabular-nums max-md:mt-2 max-md:text-base max-md:text-[#0F172A]">
               {formatRupiah(netCash)}
             </p>
             <div className="mt-3 space-y-1.5">
@@ -317,7 +317,7 @@ export default async function HomePage() {
                   style={{ width: `${cashProgressPct}%` }}
                 />
               </div>
-              <p className="text-[12.5px] text-[#6E6E73] tabular-nums">
+              <p className="text-[12.5px] text-[#6E6E73] tabular-nums max-md:text-[11.5px] max-md:leading-snug max-md:text-[#64748B]">
                 Sisihan Zakat/Infaq 2,5%:{" "}
                 <span className="font-semibold text-[#B45309]">
                   {formatRupiah(zakatAllowance)}

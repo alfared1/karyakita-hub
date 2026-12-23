@@ -6,12 +6,16 @@ import { ArrowRight, Eye, Loader2, Printer } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { PROJECTION_TARGETS, REPORT_MONTHS, monthShort, pct, rp, wibStamp } from "@/lib/finance-ledger";
 import type { ExecutiveSummary } from "@/lib/finance-server";
+import { useIsMobile } from "@/components/shared/mobile-sheet";
 import {
   CARD,
   CategoryTable,
   FounderTable,
   KpiGrid,
   MonthlyCashChart,
+  ChartRangeCapsule,
+  sliceMonths,
+  type ChartRange,
   PhaseBadge,
   PrintLetterhead,
   ProgressBar,
@@ -25,6 +29,8 @@ export function LaporanClient({ initial, canOpenWorkspace }: { initial: Executiv
   const [month, setMonth] = useState<string>("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [range, setRange] = useState<ChartRange>("year");
+  const mobile = useIsMobile();
 
   async function changePeriod(next: string) {
     setMonth(next);
@@ -105,8 +111,8 @@ export function LaporanClient({ initial, canOpenWorkspace }: { initial: Executiv
 
       <section className="grid grid-cols-1 gap-4 2xl:grid-cols-5">
         <div className={cn(CARD, "p-5 2xl:col-span-3 print:break-inside-avoid")}>
-          <SectionTitle title="Arus Kas Bulanan 2026" desc="Pemasukan vs pengeluaran per bulan · arahkan kursor untuk nominal" />
-          <div className="mt-4"><MonthlyCashChart monthly={s.monthly} /></div>
+          <SectionTitle title="Arus Kas Bulanan 2026" desc="Pemasukan vs pengeluaran per bulan · arahkan kursor untuk nominal" right={<ChartRangeCapsule value={range} onChange={setRange} />} />
+          <div className="mt-4"><MonthlyCashChart monthly={mobile ? sliceMonths(s.monthly, range) : s.monthly} /></div>
         </div>
         <div className={cn(CARD, "p-5 2xl:col-span-2 print:break-inside-avoid")}>
           <SectionTitle title="Kontribusi 6 Kategori Layanan" desc={`Periode ${period}`} />

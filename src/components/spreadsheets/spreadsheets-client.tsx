@@ -2,8 +2,9 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { CheckCircle2, ClipboardCopy, Database, FileSpreadsheet, Printer, TriangleAlert } from "lucide-react";
-import type { FinanceCategory } from "@prisma/client";
+import { ArrowDownLeft, ArrowUpRight, CalendarClock, CheckCircle2, ChevronRight, ClipboardCopy, Database, FileSpreadsheet, HandCoins, KeyRound, Printer, ReceiptText, Tags, TriangleAlert } from "lucide-react";
+import type { FinanceCategory, FinanceTxnType } from "@prisma/client";
+import { MobileSheet } from "@/components/shared/mobile-sheet";
 import { cn } from "@/lib/utils";
 import { aggregateLeases, computeSyirkah, defaultFounderWeights, rp, summarize, wibStamp, type SyirkahMode } from "@/lib/finance-ledger";
 import { buildXlsx, toTsv } from "@/lib/xlsx-writer";
@@ -16,6 +17,12 @@ import { SheetCatalog } from "@/components/spreadsheets/sheet-catalog";
 import { SHEET_TITLE, cashflowSheet, catalogSheet, leasesSheet, syirkahSheet, transactionsSheet } from "@/components/spreadsheets/sheet-data";
 
 const WEIGHTS_KEY = "kk_syirkah_weights_v1";
+const QUICK: { id: SheetId; label: string; icon: React.ElementType }[] = [
+  { id: "transaksi", label: "Transaksi", icon: ReceiptText },
+  { id: "syirkah", label: "Bagi Hasil", icon: HandCoins },
+  { id: "sewa", label: "Sewa", icon: CalendarClock },
+  { id: "harga", label: "Harga", icon: Tags },
+];
 const ACTION = "inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-[11px] px-3 text-[13px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/40";
 
 function upsert<T extends { id: string }>(list: T[], item: T, sort: (a: T, b: T) => number) {
@@ -70,6 +77,22 @@ export function SpreadsheetsClient({ initialTransactions, initialLeases }: { ini
 
   const notify = useCallback((msg: string, tone: "ok" | "error" = "ok") => setToast({ msg, tone }), []);
   const clearSeed = useCallback(() => setDraftSeed(null), []);
+  const [quickOpen, setQuickOpen] = useState(false);
+  const [txnRequest, setTxnRequest] = useState<null | { type: FinanceTxnType }>(null);
+  const [leaseRequest, setLeaseRequest] = useState(false);
+  const clearTxnRequest = useCallback(() => setTxnRequest(null), []);
+  const clearLeaseRequest = useCallback(() => setLeaseRequest(false), []);
+
+  function quick(action: "in" | "out" | "lease") {
+    setQuickOpen(false);
+    if (action === "lease") {
+      setSheet("sewa");
+      setLeaseRequest(true);
+    } else {
+      setSheet("transaksi");
+      setTxnRequest({ type: action === "in" ? "PEMASUKAN" : "PENGELUARAN" });
+    }
+  }
 
   const onTxn = useCallback((t: TxnItem) => {
     setTxns((list) => upsert(list, t, byTxn));
@@ -143,6 +166,50 @@ export function SpreadsheetsClient({ initialTransactions, initialLeases }: { ini
       <style>{`@media print { @page { size: A4 landscape; margin: 10mm; } body { background: #fff !important; } }`}</style>
       <PrintLetterhead title={`Spreadsheets Keuangan & Operasional 2026 · ${SHEET_TITLE[sheet]}`} subtitle={`Dicetak ${wibStamp(new Date())} · Dokumen internal CEO & CFO`} />
 
+      {/* Mobile: pita emerald menyambung Top App Bar + Quick Action Grid 4 kolom */}
+      <div className="-mx-4 !-mt-6 md:hidden print:hidden" data-quick-grid="">
+        <div aria-hidden className="h-10 bg-gradient-to-r from-[#0F4C3A] to-[#15634D]" />
+        <nav aria-label="Pintasan pembukuan" className="mx-4 -mt-7 grid grid-cols-4 gap-2 rounded-2xl border border-[#0F4C3A]/10 bg-white p-3 shadow-sm">
+          {QUICK.map((q) => {
+            const Icon = q.icon;
+            const on = sheet === q.id;
+            return (
+              <button key={q.id} type="button" onClick={() => setSheet(q.id)} aria-current={on ? "true" : undefined} data-quick={q.id} className="flex flex-col items-center gap-1.5 rounded-xl py-1 transition active:scale-95">
+                <span className={cn("flex h-11 w-11 items-center justify-center rounded-2xl transition-colors", on ? "bg-[#0F4C3A] text-white" : "bg-[#EEF5F2] text-[#0F4C3A]")}>
+                  <Icon className="h-5 w-5" strokeWidth={1.9} />
+                </span>
+                <span className={cn("text-[11.5px] leading-none", on ? "font-semibold text-[#0F4C3A]" : "font-medium text-[#0F172A]")}>{q.label}</span>
+              </button>
+            );
+          })}
+        </nav>
+      </div>
+      {/* Proxy FAB: tombol + di bottom bar mobile membuka pilihan catat cepat */}
+      <button type="button" className="hidden" data-fab-action="" data-fab-label="Catat cepat" onClick={() => setQuickOpen(true)} tabIndex={-1} aria-hidden />
+      <MobileSheet open={quickOpen} onOpenChange={setQuickOpen} title="Catat Cepat" description="Pilih jenis catatan pembukuan" dataSheet="quick">
+        <ul className="divide-y divide-[#0F4C3A]/[0.06] overflow-hidden rounded-2xl border border-[#0F4C3A]/10">
+          {([
+            { id: "in", label: "Catat Uang Masuk", sub: "Pemasukan klien, DP, atau pelunasan", icon: ArrowDownLeft, tone: "bg-[#EEF5F2] text-[#0F4C3A]" },
+            { id: "out", label: "Catat Uang Keluar", sub: "Biaya operasional & proyek", icon: ArrowUpRight, tone: "bg-[#FEF6E7] text-[#B45309]" },
+            { id: "lease", label: "Tambah Klien Sewa", sub: "Kontrak Sewa Terkelola S1–S3", icon: KeyRound, tone: "bg-[#EEF5F2] text-[#0F4C3A]" },
+          ] as const).map((a) => {
+            const Icon = a.icon;
+            return (
+              <li key={a.id}>
+                <button type="button" onClick={() => quick(a.id)} data-quick-action={a.id} className="flex min-h-[64px] w-full items-center gap-3 px-3.5 py-3 text-left active:bg-[#F8FAF9]">
+                  <span className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-full", a.tone)}><Icon className="h-5 w-5" strokeWidth={1.9} /></span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[14.5px] font-semibold text-[#0F172A]">{a.label}</span>
+                    <span className="block text-xs text-[#64748B]">{a.sub}</span>
+                  </span>
+                  <ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-slate-400" />
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </MobileSheet>
+
       <header className="z-10 space-y-3 rounded-[18px] border border-[rgba(15,76,58,0.08)] bg-white/90 px-4 pb-0 pt-4 shadow-[0_8px_24px_-18px_rgba(15,31,26,0.25)] backdrop-blur-md sm:px-5 lg:sticky lg:top-[68px] print:hidden">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
@@ -172,13 +239,13 @@ export function SpreadsheetsClient({ initialTransactions, initialLeases }: { ini
 
       <div role="tabpanel" aria-label={SHEET_TITLE[sheet]} data-active-sheet={sheet}>
         {sheet === "transaksi" && (
-          <SheetTransactions rows={txns} filters={filters} onFilters={setFilters} onSaved={onTxn} notify={notify} draftSeed={draftSeed} onDraftSeedUsed={clearSeed} />
+          <SheetTransactions rows={txns} filters={filters} onFilters={setFilters} onSaved={onTxn} notify={notify} draftSeed={draftSeed} onDraftSeedUsed={clearSeed} createRequest={txnRequest} onCreateRequestUsed={clearTxnRequest} />
         )}
         {sheet === "aruskas" && <SheetCashflow rows={txns} />}
         {sheet === "syirkah" && (
           <SheetSyirkah result={displayed} mode={mode} onMode={setMode} onWeight={setWeight} onResetWeights={resetWeights} weightTotal={weightTotal} />
         )}
-        {sheet === "sewa" && <SheetLeases leases={leases} onLease={onLease} onTransaction={onTxn} notify={notify} />}
+        {sheet === "sewa" && <SheetLeases leases={leases} onLease={onLease} onTransaction={onTxn} notify={notify} createRequest={leaseRequest} onCreateRequestUsed={clearLeaseRequest} />}
         {sheet === "harga" && (
           <SheetCatalog
             onRecordBundle={(d) => {
@@ -191,7 +258,7 @@ export function SpreadsheetsClient({ initialTransactions, initialLeases }: { ini
 
       <footer
         data-status-bar=""
-        className="fixed inset-x-0 bottom-[60px] z-10 flex flex-wrap items-center gap-x-4 gap-y-0.5 border-t border-[rgba(15,76,58,0.10)] bg-white/95 px-4 py-1.5 text-[12px] tabular-nums text-[#5F6B66] backdrop-blur lg:bottom-0 lg:left-60 lg:px-8 print:hidden"
+        className="flex flex-wrap items-center gap-x-4 gap-y-0.5 rounded-2xl border border-[rgba(15,76,58,0.10)] bg-white px-3.5 py-2 text-[12px] tabular-nums text-[#5F6B66] md:fixed md:inset-x-0 md:bottom-[60px] md:z-10 md:rounded-none md:border-x-0 md:border-b-0 md:border-t md:bg-white/95 md:px-4 md:py-1.5 md:backdrop-blur lg:bottom-0 lg:left-60 lg:px-8 print:hidden"
       >
         <span data-status-rows="">{status.rows}</span>
         <span data-status-sum="" className="font-semibold text-[#18221F]">{status.sum}</span>
@@ -205,7 +272,7 @@ export function SpreadsheetsClient({ initialTransactions, initialLeases }: { ini
           role={toast.tone === "error" ? "alert" : "status"}
           data-sheet-toast=""
           className={cn(
-            "fixed bottom-28 left-1/2 z-50 flex max-w-[calc(100vw-24px)] -translate-x-1/2 items-center gap-2 rounded-[14px] border bg-white px-4 py-3 text-[13px] font-semibold shadow-[0_12px_32px_-12px_rgba(15,31,26,0.3)] lg:bottom-14 print:hidden",
+            "fixed bottom-28 left-1/2 z-50 flex max-md:bottom-[calc(9.5rem+env(safe-area-inset-bottom))] max-w-[calc(100vw-24px)] -translate-x-1/2 items-center gap-2 rounded-[14px] border bg-white px-4 py-3 text-[13px] font-semibold shadow-[0_12px_32px_-12px_rgba(15,31,26,0.3)] lg:bottom-14 print:hidden",
             toast.tone === "error" ? "border-[#B45309]/25 text-[#92400E]" : "border-[rgba(15,76,58,0.10)] text-[#0F4C3A]"
           )}
         >

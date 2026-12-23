@@ -12,7 +12,7 @@ import {
   GraduationCap,
   Plus,
   Search,
-  Sparkles,
+  Lightbulb,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -270,7 +270,7 @@ export function FirstRunOnboarding({
             {step === 3 && (
               <div className="flex flex-col justify-center space-y-5 py-2">
                 <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#EEF5F2] text-[#0F4C3A]">
-                  <Sparkles className="h-6 w-6" strokeWidth={1.75} />
+                  <Lightbulb className="h-6 w-6" strokeWidth={1.75} />
                 </div>
 
                 <div className="space-y-2">

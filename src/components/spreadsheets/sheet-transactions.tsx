@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Ban, ExternalLink, Loader2, Plus, X } from "lucide-react";
-import type { FinanceCategory, FinancePaymentMethod, FinanceTxnStatus, FinanceTxnType } from "@prisma/client";
+import type { FinanceCategory, FinanceTxnStatus, FinanceTxnType } from "@prisma/client";
 import { cn } from "@/lib/utils";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
@@ -17,9 +17,12 @@ import {
   toYmd,
   wibStamp,
 } from "@/lib/finance-ledger";
-import { CATALOG_PACKAGES, SERVICE_UNITS } from "@/lib/finance-catalog";
 import { apiJson, type TxnItem } from "@/components/spreadsheets/types";
 import { TXN_COLUMNS } from "@/components/spreadsheets/sheet-data";
+import { MasterPicker, emptyDraft, type Draft } from "@/components/spreadsheets/txn-shared";
+import { TxnFormSheet, TxnMobileList, type TxnSheetMode } from "@/components/spreadsheets/sheet-mobile";
+
+export { MasterPicker, emptyDraft, type Draft };
 
 export interface TxnFilters {
   q: string;
@@ -50,60 +53,7 @@ const COL_WIDTH = ["w-[118px]", "w-[124px]", "w-[84px]", "w-[118px]", "w-[150px]
 export const FIELD = "h-8 w-full rounded-[8px] border border-[#0F4C3A]/35 bg-white px-2 text-[13px] text-[#18221F] outline-none ring-2 ring-[#0F4C3A]/15";
 const FILTER = "h-9 rounded-[10px] border border-[rgba(15,76,58,0.14)] bg-white px-2.5 text-[13px] text-[#18221F] outline-none focus:ring-2 focus:ring-[#0F4C3A]/20";
 
-const todayWib = () => toYmd(new Date());
 const rawValue = (t: TxnItem, key: EditKey): string => (key === "date" ? toYmd(t.date) : key === "amountIdr" ? String(t.amountIdr) : key === "proofUrl" ? t.proofUrl ?? "" : String(t[key]));
-
-/** Pilihan "Master Harga 2026" untuk mengisi keterangan, kategori, dan nominal resmi. */
-export function MasterPicker({ onPick, className }: { onPick: (p: { description: string; category: FinanceCategory; amountIdr: number }) => void; className?: string }) {
-  return (
-    <select
-      aria-label="Pilih dari Master Harga 2026"
-      data-master-picker=""
-      value=""
-      onChange={(e) => {
-        const p = CATALOG_PACKAGES.find((x) => x.id === e.target.value);
-        if (!p || p.priceIdr === null) return;
-        const unit = SERVICE_UNITS.find((u) => u.id === p.unit)!;
-        onPick({ description: `${unit.name} · ${p.name}`, category: unit.category, amountIdr: p.priceIdr });
-      }}
-      className={cn("h-8 rounded-[8px] border border-[rgba(15,76,58,0.14)] bg-[#F8FAF9] px-1.5 text-[12px] font-medium text-[#0F4C3A] outline-none focus:ring-2 focus:ring-[#0F4C3A]/20", className)}
-    >
-      <option value="">Pilih dari Master Harga 2026</option>
-      {SERVICE_UNITS.map((u) => (
-        <optgroup key={u.id} label={u.name}>
-          {CATALOG_PACKAGES.filter((p) => p.unit === u.id && p.priceIdr !== null).map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name} · {p.priceLabel}
-            </option>
-          ))}
-        </optgroup>
-      ))}
-    </select>
-  );
-}
-
-interface Draft {
-  date: string;
-  type: FinanceTxnType;
-  category: FinanceCategory;
-  description: string;
-  counterparty: string;
-  paymentMethod: FinancePaymentMethod;
-  amountIdr: string;
-  status: "SELESAI" | "DP_50";
-  proofUrl: string;
-}
-export const emptyDraft = (): Draft => ({
-  date: todayWib(),
-  type: "PEMASUKAN",
-  category: "WEBTECH",
-  description: "",
-  counterparty: "",
-  paymentMethod: "BSI_7350300672",
-  amountIdr: "",
-  status: "SELESAI",
-  proofUrl: "",
-});
 
 export function SheetTransactions({
   rows,
@@ -113,6 +63,8 @@ export function SheetTransactions({
   notify,
   draftSeed,
   onDraftSeedUsed,
+  createRequest,
+  onCreateRequestUsed,
 }: {
   rows: TxnItem[];
   filters: TxnFilters;
@@ -122,6 +74,9 @@ export function SheetTransactions({
   /** Draf dari Kalkulator Bundling / Tracker Sewa yang dibuka di baris tambah. */
   draftSeed: Partial<Draft> | null;
   onDraftSeedUsed: () => void;
+  /** Permintaan dari FAB mobile: buka form Catat Uang Masuk / Keluar. */
+  createRequest: null | { type: FinanceTxnType };
+  onCreateRequestUsed: () => void;
 }) {
   const visible = useMemo(() => filterTxns(rows, filters), [rows, filters]);
   const [edit, setEdit] = useState<{ id: string; key: EditKey; value: string } | null>(null);
@@ -134,9 +89,22 @@ export function SheetTransactions({
   const [cancelError, setCancelError] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState(false);
   const committing = useRef(false);
+  const [sheetMode, setSheetMode] = useState<TxnSheetMode>(null);
+
+  useEffect(() => {
+    if (!createRequest) return;
+    setSheetMode({ kind: "create", seed: { type: createRequest.type } });
+    onCreateRequestUsed();
+  }, [createRequest, onCreateRequestUsed]);
 
   useEffect(() => {
     if (!draftSeed) return;
+    if (window.matchMedia("(max-width: 767px)").matches) {
+      // Di HP baris tambah tabel tersembunyi: draf bundling dibuka di form sheet.
+      setSheetMode({ kind: "create", seed: draftSeed });
+      onDraftSeedUsed();
+      return;
+    }
     setDraft({ ...emptyDraft(), ...draftSeed });
     setDraftError(null);
     onDraftSeedUsed();
@@ -316,7 +284,20 @@ export function SheetTransactions({
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-2 print:hidden" data-txn-filters="">
+      <TxnMobileList rows={rows} visible={visible} filters={filters} onFilters={onFilters} onOpen={(t) => setSheetMode({ kind: "edit", id: t.id })} />
+      <TxnFormSheet
+        mode={sheetMode}
+        rows={rows}
+        onClose={() => setSheetMode(null)}
+        onSaved={onSaved}
+        notify={notify}
+        onCancelRequest={(t) => {
+          setSheetMode(null);
+          openCancel(t);
+        }}
+      />
+
+      <div className="hidden flex-wrap items-center gap-2 md:flex print:hidden" data-txn-filters="">
         <input value={filters.q} onChange={(e) => onFilters({ ...filters, q: e.target.value })} placeholder="Cari ID, keterangan, klien…" aria-label="Cari transaksi" className={cn(FILTER, "w-full sm:w-60")} />
         <select aria-label="Filter bulan" value={filters.month} onChange={(e) => onFilters({ ...filters, month: e.target.value })} className={FILTER}>
           <option value="">Semua bulan</option>
@@ -342,7 +323,7 @@ export function SheetTransactions({
         )}
       </div>
 
-      <div className="overflow-x-auto rounded-[14px] border border-[rgba(15,76,58,0.10)] bg-white print:overflow-visible print:border-0">
+      <div className="hidden overflow-x-auto rounded-[14px] border border-[rgba(15,76,58,0.10)] bg-white md:block print:block print:overflow-visible print:border-0">
         <table className="w-full min-w-[1880px] border-collapse text-[13px] print:min-w-0 print:text-[9px]" data-txn-grid="">
           <thead className="sticky top-0 z-[1] bg-[#EEF5F2]">
             <tr>
@@ -482,7 +463,7 @@ export function SheetTransactions({
           </tfoot>
         </table>
       </div>
-      <p className="text-[12px] text-[#8A9792] print:hidden">Klik sel untuk mengubah · Enter simpan · Esc batal · Baris Dibatalkan terkunci dan tidak dihitung dalam rumus.</p>
+      <p className="hidden text-[12px] text-[#8A9792] md:block print:hidden">Klik sel untuk mengubah · Enter simpan · Esc batal · Baris Dibatalkan terkunci dan tidak dihitung dalam rumus.</p>
 
       <Dialog open={cancelTarget !== null} onOpenChange={(open) => !open && !cancelling && setCancelTarget(null)}>
         <DialogContent data-cancel-dialog="">

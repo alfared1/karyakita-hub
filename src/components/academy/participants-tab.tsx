@@ -256,6 +256,8 @@ export function ParticipantsTab({
           </div>
           {canManage && (
             <Button
+              data-fab-action=""
+              data-fab-label="Tambah Peserta Manual"
               type="button"
               variant="filled"
               shape="capsule"

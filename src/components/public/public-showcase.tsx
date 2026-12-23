@@ -11,7 +11,7 @@ import {
   Lock,
   Search,
   ShieldCheck,
-  Sparkles,
+  Lightbulb,
   Users,
   Wallet,
 } from "lucide-react";
@@ -29,7 +29,7 @@ const CORE_MODULES = [
   {
     title: "Beranda Ringkas (< 90 Detik)",
     desc: "Pantau progres tugas tim, jumlah prospek aktif, dan saldo kas studio beserta sisihan Zakat/Infaq 2,5% dalam satu layar tenang.",
-    icon: Sparkles,
+    icon: Lightbulb,
     badge: "Ringkasan",
   },
   {

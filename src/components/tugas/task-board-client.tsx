@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
+  ChevronRight,
   AlertCircle,
   Calendar,
   CheckCircle2,
@@ -31,6 +32,7 @@ import { SegmentedControl } from "@/components/ui/segmented-control";
 import { SlideOverSheet } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
 import { UserAvatar } from "@/components/shared/user-avatar";
+import { M_ROW } from "@/components/shared/mobile-sheet";
 import {
   ContextualEmptyGuide,
   ContextualTipBanner,
@@ -682,7 +684,7 @@ export function TaskBoardClient({
               ]}
             />
 
-            <Button type="button" variant="filled" shape="capsule" onClick={() => setCreateOpen(true)}>
+            <Button data-fab-action="" data-fab-label="Tugas Baru" type="button" variant="filled" shape="capsule" onClick={() => setCreateOpen(true)}>
               <Plus className="h-4 w-4" strokeWidth={1.75} />
               Tugas Baru
             </Button>
@@ -882,7 +884,32 @@ export function TaskBoardClient({
 
       {/* Mode 3: Daftar (Borderless Table) */}
       {viewMode === "LIST" && (
-        <div className="apple-card overflow-hidden">
+        <>
+        <ul className="divide-y divide-[#0F4C3A]/[0.06] overflow-hidden rounded-2xl border border-[#0F4C3A]/10 bg-white md:hidden" data-task-mobile="">
+          {filteredTasks.length === 0 ? (
+            <li className="px-4 py-10 text-center text-[13px] text-[#64748B]">Tidak ada tugas yang sesuai filter.</li>
+          ) : (
+            filteredTasks.map((task) => {
+              const meta = TASK_STATUS_META[task.status];
+              return (
+                <li key={task.id}>
+                  <button type="button" className={M_ROW} onClick={() => openTask(task, true)} data-task-card={task.id}>
+                    <span className="min-w-0 flex-1">
+                      <span className="line-clamp-2 text-[14px] font-semibold leading-snug text-[#0F172A]">{task.title}</span>
+                      <span className="mt-0.5 block truncate text-xs tabular-nums text-[#64748B]">
+                        {task.assignee.name} · tenggat {formatTanggalSingkat(task.dueDate)}
+                        {isValidHttpUrl(task.driveLink) ? " · Drive ✓" : ""}
+                      </span>
+                    </span>
+                    <Badge pop={poppedTaskId === task.id} className={cn("shrink-0 whitespace-nowrap", meta.badgeClass)}>{meta.label}</Badge>
+                    <ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-slate-400" />
+                  </button>
+                </li>
+              );
+            })
+          )}
+        </ul>
+        <div className="apple-card hidden overflow-hidden md:block">
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left">
               <thead>
@@ -960,6 +987,7 @@ export function TaskBoardClient({
             </table>
           </div>
         </div>
+        </>
       )}
         </>
       )}

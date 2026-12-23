@@ -238,7 +238,7 @@ export function PromptsTab({ initial, canManage }: { initial: PromptItem[]; canM
           </p>
         </div>
         {canManage && (
-          <Button type="button" onClick={openCreate}>
+          <Button data-fab-action="" data-fab-label="Tambah Prompt" type="button" onClick={openCreate}>
             <Plus className="h-4 w-4" strokeWidth={1.75} />
             Tambah Prompt
           </Button>
@@ -472,7 +472,7 @@ export function VideosTab({ initial, canManage }: { initial: VideoItem[]; canMan
           </p>
         </div>
         {canManage && (
-          <Button type="button" onClick={openCreate}>
+          <Button data-fab-action="" data-fab-label="Tambah Video" type="button" onClick={openCreate}>
             <Plus className="h-4 w-4" strokeWidth={1.75} />
             Tambah Video
           </Button>

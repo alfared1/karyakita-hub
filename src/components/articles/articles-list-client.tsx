@@ -3,7 +3,8 @@
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ExternalLink, FileText, Pencil, Plus, Search, Pin, Trash2, Upload, Undo2 } from "lucide-react";
+import { ChevronRight, ExternalLink, FileText, Pencil, Plus, Search, Pin, Trash2, Upload, Undo2 } from "lucide-react";
+import { Chip, ChipRow, M_ROW, MBadge, MobilePrimaryButton, MobileSheet, RoundAction } from "@/components/shared/mobile-sheet";
 import type { ArticleCategory, ArticleStatus } from "@prisma/client";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -41,6 +42,7 @@ export function ArticlesListClient({
   const [query, setQuery] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [sheetId, setSheetId] = useState<string | null>(null);
 
   const stats = useMemo(
     () => ({
@@ -94,13 +96,79 @@ export function ArticlesListClient({
     { label: "Berita Utama", value: stats.featured },
   ];
 
+  function renderActions(a: ArticleItem, withEdit: boolean) {
+    const live = a.status === "PUBLISHED";
+    const busy = busyId === a.id;
+    return (
+      <>
+        {withEdit && permissions.manage && (
+          <Button asChild size="sm" shape="square" variant="gray" className="h-8 px-3 text-[12px]">
+            <Link href={`/articles/${a.id}`}>
+              <Pencil className="h-3.5 w-3.5" /> Edit
+            </Link>
+          </Button>
+        )}
+        {live && (
+          <Button asChild size="sm" shape="square" variant="tinted" className="h-8 px-3 text-[12px]">
+            <a href={publicArticleUrl(a.slug)} target="_blank" rel="noopener noreferrer">
+              Lihat di Web Publik <ExternalLink className="h-3.5 w-3.5" />
+            </a>
+          </Button>
+        )}
+        {permissions.manage && (
+          <Button
+            type="button"
+            size="sm"
+            shape="square"
+            variant={live ? "amber" : "filled"}
+            className="h-8 px-3 text-[12px]"
+            disabled={busy}
+            onClick={() => togglePublish(a)}
+          >
+            {live ? <Undo2 className="h-3.5 w-3.5" /> : <Upload className="h-3.5 w-3.5" />}
+            {live ? "Tarik dari Web" : "Tayangkan"}
+          </Button>
+        )}
+        {permissions.feature && (
+          <Button
+            type="button"
+            size="sm"
+            shape="square"
+            variant="gray"
+            className={cn("h-8 px-3 text-[12px]", a.isFeatured && "text-[#B45309]")}
+            disabled={busy}
+            aria-pressed={a.isFeatured}
+            onClick={() => void run(a.id, "PATCH", { isFeatured: !a.isFeatured })}
+          >
+            <Pin className="h-3.5 w-3.5" />
+            {a.isFeatured ? "Lepas Utama" : "Jadikan Utama"}
+          </Button>
+        )}
+        {permissions.remove && (
+          <Button
+            type="button"
+            size="sm"
+            shape="square"
+            variant="destructive"
+            className="h-8 px-3 text-[12px]"
+            disabled={busy}
+            onClick={() => remove(a)}
+            aria-label={`Hapus artikel ${a.title}`}
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+          </Button>
+        )}
+      </>
+    );
+  }
+
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {statCards.map((s) => (
-          <div key={s.label} className="apple-card p-4" data-article-stat={s.label}>
-            <p className="text-[12px] font-medium text-[#6E6E73]">{s.label}</p>
-            <p className="mt-1 font-heading text-[26px] font-bold tabular-nums tracking-[-0.02em] text-[#1D1D1F]">
+          <div key={s.label} className="apple-card p-4 max-md:rounded-2xl max-md:p-3.5 max-md:shadow-[0_2px_10px_-4px_rgba(15,76,58,0.08)]" data-article-stat={s.label}>
+            <p className="text-[12px] font-medium text-[#6E6E73] max-md:text-xs max-md:font-normal max-md:text-[#64748B]">{s.label}</p>
+            <p className="mt-1 font-heading text-[26px] font-bold tabular-nums tracking-[-0.02em] text-[#1D1D1F] max-md:text-base max-md:text-[#0F172A]">
               {s.value}
             </p>
           </div>
@@ -118,7 +186,19 @@ export function ArticlesListClient({
             className="pl-9"
           />
         </div>
-        <div className="grid grid-cols-2 gap-2 sm:flex">
+        <div className="md:hidden" data-article-chips="">
+          <ChipRow label="Filter artikel">
+            <Chip active={status === "ALL" && category === "ALL"} onClick={() => { setStatus("ALL"); setCategory("ALL"); }}>Semua</Chip>
+            {ARTICLE_STATUSES.map((o) => (
+              <Chip key={o.value} active={status === o.value} onClick={() => setStatus(status === o.value ? "ALL" : o.value)}>{o.label}</Chip>
+            ))}
+            <span aria-hidden className="my-1.5 w-px shrink-0 bg-[#0F4C3A]/15" />
+            {ARTICLE_CATEGORIES.map((o) => (
+              <Chip key={o.value} active={category === o.value} onClick={() => setCategory(category === o.value ? "ALL" : o.value)}>{o.label}</Chip>
+            ))}
+          </ChipRow>
+        </div>
+        <div className="hidden grid-cols-2 gap-2 md:flex">
           <PopUpSelect
             value={category}
             onValueChange={(v) => setCategory(v as typeof category)}
@@ -133,7 +213,7 @@ export function ArticlesListClient({
           />
         </div>
         {permissions.manage && (
-          <Button asChild>
+          <Button data-fab-action="" data-fab-label="Tulis Artikel" asChild>
             <Link href="/articles/baru">
               <Plus className="h-4 w-4" /> Tulis Artikel
             </Link>
@@ -162,11 +242,22 @@ export function ArticlesListClient({
       ) : (
         <ul className="space-y-2.5">
           {visible.map((a) => {
-            const live = a.status === "PUBLISHED";
-            const busy = busyId === a.id;
             return (
-              <li key={a.id} className="apple-card p-4 sm:p-5" data-article-row={a.slug}>
-                <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+              <li key={a.id} className="apple-card p-4 sm:p-5 max-md:overflow-hidden max-md:rounded-2xl max-md:p-0" data-article-row={a.slug}>
+                <button type="button" className={cn(M_ROW, "md:hidden")} onClick={() => setSheetId(a.id)} data-article-card={a.slug}>
+                  <span className="min-w-0 flex-1">
+                    <span className="line-clamp-2 text-[14px] font-semibold leading-snug text-[#0F172A]">{a.title || "Tanpa judul"}</span>
+                    <span className="mt-0.5 block truncate text-xs tabular-nums text-[#64748B]">
+                      {articleCategoryLabel(a.category)} · {a.status === "SCHEDULED" && a.scheduledAt ? `Tayang ${formatArticleDate(a.scheduledAt)}` : a.publishedAt ? `Terbit ${formatArticleDate(a.publishedAt)}` : `Diubah ${formatArticleDate(a.updatedAt)}`}
+                    </span>
+                  </span>
+                  <span className="flex shrink-0 flex-col items-end gap-1">
+                    <MBadge tone={a.status === "PUBLISHED" ? "emerald" : a.status === "SCHEDULED" || a.status === "READY" ? "amber" : "slate"}>{articleStatusLabel(a.status)}</MBadge>
+                    {a.isFeatured && <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-[#B45309]"><Pin className="h-3 w-3" /> Utama</span>}
+                  </span>
+                  <ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-slate-400" />
+                </button>
+                <div className="hidden flex-col gap-3 md:flex lg:flex-row lg:items-center lg:justify-between">
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <Badge className={STATUS_STYLE[a.status]}>{articleStatusLabel(a.status)}</Badge>
@@ -193,71 +284,47 @@ export function ArticlesListClient({
                       </span>
                     </p>
                   </div>
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {permissions.manage && (
-                      <Button asChild size="sm" shape="square" variant="gray" className="h-8 px-3 text-[12px]">
-                        <Link href={`/articles/${a.id}`}>
-                          <Pencil className="h-3.5 w-3.5" /> Edit
-                        </Link>
-                      </Button>
-                    )}
-                    {live && (
-                      <Button asChild size="sm" shape="square" variant="tinted" className="h-8 px-3 text-[12px]">
-                        <a href={publicArticleUrl(a.slug)} target="_blank" rel="noopener noreferrer">
-                          Lihat di Web Publik <ExternalLink className="h-3.5 w-3.5" />
-                        </a>
-                      </Button>
-                    )}
-                    {permissions.manage && (
-                      <Button
-                        type="button"
-                        size="sm"
-                        shape="square"
-                        variant={live ? "amber" : "filled"}
-                        className="h-8 px-3 text-[12px]"
-                        disabled={busy}
-                        onClick={() => togglePublish(a)}
-                      >
-                        {live ? <Undo2 className="h-3.5 w-3.5" /> : <Upload className="h-3.5 w-3.5" />}
-                        {live ? "Tarik dari Web" : "Tayangkan"}
-                      </Button>
-                    )}
-                    {permissions.feature && (
-                      <Button
-                        type="button"
-                        size="sm"
-                        shape="square"
-                        variant="gray"
-                        className={cn("h-8 px-3 text-[12px]", a.isFeatured && "text-[#B45309]")}
-                        disabled={busy}
-                        aria-pressed={a.isFeatured}
-                        onClick={() => void run(a.id, "PATCH", { isFeatured: !a.isFeatured })}
-                      >
-                        <Pin className="h-3.5 w-3.5" />
-                        {a.isFeatured ? "Lepas Utama" : "Jadikan Utama"}
-                      </Button>
-                    )}
-                    {permissions.remove && (
-                      <Button
-                        type="button"
-                        size="sm"
-                        shape="square"
-                        variant="destructive"
-                        className="h-8 px-3 text-[12px]"
-                        disabled={busy}
-                        onClick={() => remove(a)}
-                        aria-label={`Hapus artikel ${a.title}`}
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </Button>
-                    )}
-                  </div>
+                  <div className="flex flex-wrap items-center gap-1.5">{renderActions(a, true)}</div>
                 </div>
               </li>
             );
           })}
         </ul>
       )}
+
+      {(() => {
+        const a = articles.find((x) => x.id === sheetId);
+        return (
+          <MobileSheet
+            open={Boolean(a)}
+            onOpenChange={(o) => !o && setSheetId(null)}
+            title={a?.title || "Tanpa judul"}
+            description={a ? `${articleStatusLabel(a.status)} · ${articleCategoryLabel(a.category)} · ${a.authorName}` : undefined}
+            dataSheet="article"
+            floating={
+              a && a.status === "PUBLISHED" ? (
+                <RoundAction label="Lihat di web publik" onClick={() => window.open(publicArticleUrl(a.slug), "_blank", "noopener,noreferrer")}>
+                  <ExternalLink className="h-[18px] w-[18px]" />
+                </RoundAction>
+              ) : undefined
+            }
+            footer={
+              a && permissions.manage ? (
+                <MobilePrimaryButton onClick={() => { setSheetId(null); router.push(`/articles/${a.id}`); }}>
+                  <Pencil className="h-4 w-4" /> Edit Artikel
+                </MobilePrimaryButton>
+              ) : undefined
+            }
+          >
+            {a && (
+              <div className="space-y-3">
+                <p className="truncate rounded-xl bg-[#F8FAF9] px-3 py-2 font-mono text-[12px] text-[#475569]">/artikel/{a.slug}</p>
+                <div className="flex flex-wrap items-center gap-2 [&_a]:h-10 [&_button]:h-10">{renderActions(a, false)}</div>
+              </div>
+            )}
+          </MobileSheet>
+        );
+      })()}
     </div>
   );
 }
