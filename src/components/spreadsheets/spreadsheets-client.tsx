@@ -1,0 +1,218 @@
+"use client";
+
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { CheckCircle2, ClipboardCopy, Database, FileSpreadsheet, Printer, TriangleAlert } from "lucide-react";
+import type { FinanceCategory } from "@prisma/client";
+import { cn } from "@/lib/utils";
+import { aggregateLeases, computeSyirkah, defaultFounderWeights, rp, summarize, wibStamp, type SyirkahMode } from "@/lib/finance-ledger";
+import { buildXlsx, toTsv } from "@/lib/xlsx-writer";
+import { PrintLetterhead, UnderlineTabs } from "@/components/finance-report/report-ui";
+import { SHEETS, type LeaseItem, type SheetId, type TxnItem } from "@/components/spreadsheets/types";
+import { SheetTransactions, EMPTY_FILTERS, filterTxns, type TxnFilters } from "@/components/spreadsheets/sheet-transactions";
+import { SheetCashflow, SheetSyirkah, modeLabel } from "@/components/spreadsheets/sheet-analysis";
+import { SheetLeases } from "@/components/spreadsheets/sheet-leases";
+import { SheetCatalog } from "@/components/spreadsheets/sheet-catalog";
+import { SHEET_TITLE, cashflowSheet, catalogSheet, leasesSheet, syirkahSheet, transactionsSheet } from "@/components/spreadsheets/sheet-data";
+
+const WEIGHTS_KEY = "kk_syirkah_weights_v1";
+const ACTION = "inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-[11px] px-3 text-[13px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/40";
+
+function upsert<T extends { id: string }>(list: T[], item: T, sort: (a: T, b: T) => number) {
+  const next = list.some((x) => x.id === item.id) ? list.map((x) => (x.id === item.id ? item : x)) : [...list, item];
+  return next.sort(sort);
+}
+const byTxn = (a: TxnItem, b: TxnItem) => a.date.localeCompare(b.date) || a.transactionCode.localeCompare(b.transactionCode);
+const byLease = (a: LeaseItem, b: LeaseItem) => a.contractCode.localeCompare(b.contractCode);
+
+async function copyText(text: string) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand("copy");
+    ta.remove();
+    return ok;
+  }
+}
+
+export function SpreadsheetsClient({ initialTransactions, initialLeases }: { initialTransactions: TxnItem[]; initialLeases: LeaseItem[] }) {
+  const [txns, setTxns] = useState(initialTransactions);
+  const [leases, setLeases] = useState(initialLeases);
+  const [sheet, setSheet] = useState<SheetId>("transaksi");
+  const [filters, setFilters] = useState<TxnFilters>(EMPTY_FILTERS);
+  const [toast, setToast] = useState<{ msg: string; tone: "ok" | "error" } | null>(null);
+  const [savedAt, setSavedAt] = useState<string | null>(null);
+  const [mode, setMode] = useState<SyirkahMode>("auto");
+  const [weights, setWeights] = useState<number[]>(defaultFounderWeights);
+  const [draftSeed, setDraftSeed] = useState<null | { description: string; category: FinanceCategory; amountIdr: string; type: "PEMASUKAN" }>(null);
+
+  useEffect(() => {
+    try {
+      const raw = JSON.parse(localStorage.getItem(WEIGHTS_KEY) ?? "null");
+      if (Array.isArray(raw) && raw.length === 7 && raw.every((n) => Number.isFinite(n) && n >= 0)) setWeights(raw);
+    } catch {
+      /* bobot tersimpan rusak: pakai 1/7 */
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!toast) return;
+    const id = window.setTimeout(() => setToast(null), toast.tone === "error" ? 5000 : 3200);
+    return () => window.clearTimeout(id);
+  }, [toast]);
+
+  const notify = useCallback((msg: string, tone: "ok" | "error" = "ok") => setToast({ msg, tone }), []);
+  const clearSeed = useCallback(() => setDraftSeed(null), []);
+
+  const onTxn = useCallback((t: TxnItem) => {
+    setTxns((list) => upsert(list, t, byTxn));
+    setSavedAt(t.updatedAt);
+  }, []);
+  const onLease = useCallback((l: LeaseItem) => {
+    setLeases((list) => upsert(list, l, byLease));
+    setSavedAt(l.updatedAt);
+  }, []);
+
+  function setWeight(i: number, bp: number) {
+    setWeights((w) => {
+      const next = w.map((v, j) => (j === i ? Math.max(0, Math.min(10_000, bp)) : v));
+      localStorage.setItem(WEIGHTS_KEY, JSON.stringify(next));
+      return next;
+    });
+  }
+  function resetWeights() {
+    localStorage.removeItem(WEIGHTS_KEY);
+    setWeights(defaultFounderWeights());
+  }
+
+  const summary = useMemo(() => summarize(txns), [txns]);
+  const weightTotal = weights.reduce((a, b) => a + b, 0);
+  // Bobot yang belum genap 100% tidak dipakai: hasil tetap memakai porsi dasar 1/7 sampai valid.
+  const syirkah = useMemo(
+    () => computeSyirkah(summary.kpi.profit, summary.cash, mode, weightTotal === 10_000 ? weights : defaultFounderWeights()),
+    [summary, mode, weights, weightTotal]
+  );
+  const displayed = useMemo(
+    () => (weightTotal === 10_000 ? syirkah : { ...syirkah, founders: syirkah.founders.map((f, i) => ({ ...f, weight: weights[i] ?? 0 })) }),
+    [syirkah, weights, weightTotal]
+  );
+
+  const buildSheet = (id: SheetId) =>
+    id === "transaksi" ? transactionsSheet(txns) : id === "aruskas" ? cashflowSheet(txns) : id === "syirkah" ? syirkahSheet(syirkah, modeLabel(mode)) : id === "sewa" ? leasesSheet(leases) : catalogSheet();
+
+  async function copyActive() {
+    const ok = await copyText(toTsv(buildSheet(sheet)));
+    notify(ok ? "Tab tersalin! Tekan Ctrl+V langsung di Google Sheets." : "Clipboard tidak diizinkan browser. Coba lagi dari tombol yang sama.", ok ? "ok" : "error");
+  }
+
+  function downloadXlsx() {
+    const blob = buildXlsx([transactionsSheet(txns), cashflowSheet(txns), syirkahSheet(syirkah, modeLabel(mode)), leasesSheet(leases), catalogSheet()]);
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `Pembukuan-Resmi-KaryaKita-2026-${new Date().toISOString().slice(0, 10)}.xlsx`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    notify("Workbook 5 sheet berhasil diunduh.");
+  }
+
+  // Status bar ala spreadsheet: mengikuti sheet & filter yang aktif.
+  const status = (() => {
+    if (sheet === "sewa") {
+      const a = aggregateLeases(leases);
+      return { rows: `${leases.length} kontrak`, sum: `MRR ${rp(a.mrr)}` };
+    }
+    const scoped = sheet === "transaksi" ? filterTxns(txns, filters) : txns;
+    const active = scoped.filter((t) => t.status !== "DIBATALKAN");
+    const sum = active.reduce((s, t) => s + t.amountIdr, 0);
+    const net = active.reduce((s, t) => s + (t.type === "PEMASUKAN" ? t.amountIdr : -t.amountIdr), 0);
+    return { rows: `${active.length} baris aktif${scoped.length !== active.length ? ` · ${scoped.length - active.length} dibatalkan` : ""}`, sum: `SUM ${rp(sum)} · Neto ${rp(net)}` };
+  })();
+
+  return (
+    <div className="space-y-4 pb-12" data-spreadsheets="">
+      <style>{`@media print { @page { size: A4 landscape; margin: 10mm; } body { background: #fff !important; } }`}</style>
+      <PrintLetterhead title={`Spreadsheets Keuangan & Operasional 2026 · ${SHEET_TITLE[sheet]}`} subtitle={`Dicetak ${wibStamp(new Date())} · Dokumen internal CEO & CFO`} />
+
+      <header className="z-10 space-y-3 rounded-[18px] border border-[rgba(15,76,58,0.08)] bg-white/90 px-4 pb-0 pt-4 shadow-[0_8px_24px_-18px_rgba(15,31,26,0.25)] backdrop-blur-md sm:px-5 lg:sticky lg:top-[68px] print:hidden">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="font-heading text-[20px] font-bold tracking-[-0.02em] text-[#1D1D1F] sm:text-[22px]">Spreadsheets Keuangan &amp; Operasional 2026</h2>
+              <span className="rounded-full bg-[#EEF5F2] px-2.5 py-0.5 text-[12px] font-semibold text-[#0F4C3A]" data-exclusive-badge="">Khusus CEO &amp; CFO</span>
+            </div>
+            <p className="mt-1 text-[12.5px] tabular-nums text-[#5F6B66]">
+              Rekening: BSI 7350300672 (a.n. Syauqi Muhammad Al Fatih) · Payment Gateway: Mayar · WA Bisnis: +62 856-5950-6628
+            </p>
+            <Link href="/laporan-keuangan" className="mt-0.5 inline-block text-[12.5px] font-semibold text-[#0F4C3A] hover:underline">Lihat Laporan Keuangan Eksekutif →</Link>
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button type="button" data-export="tsv" onClick={() => void copyActive()} className={cn(ACTION, "border border-[rgba(15,76,58,0.14)] bg-white text-[#0F4C3A] hover:bg-[#EEF5F2]")}>
+              <ClipboardCopy className="h-4 w-4" /> Salin Tab Aktif (Google Sheets)
+            </button>
+            <button type="button" data-export="xlsx" onClick={downloadXlsx} className={cn(ACTION, "border border-[rgba(15,76,58,0.14)] bg-white text-[#0F4C3A] hover:bg-[#EEF5F2]")}>
+              <FileSpreadsheet className="h-4 w-4" /> Unduh Excel (.xlsx)
+            </button>
+            <button type="button" data-export="pdf" onClick={() => window.print()} className={cn(ACTION, "bg-[#0F4C3A] text-white hover:bg-[#0B3B2D]")}>
+              <Printer className="h-4 w-4" /> Cetak PDF
+            </button>
+          </div>
+        </div>
+        <UnderlineTabs ariaLabel="Sheet pembukuan" tabs={SHEETS.map((s) => ({ id: s.id, label: s.name }))} value={sheet} onChange={setSheet} />
+      </header>
+
+      <div role="tabpanel" aria-label={SHEET_TITLE[sheet]} data-active-sheet={sheet}>
+        {sheet === "transaksi" && (
+          <SheetTransactions rows={txns} filters={filters} onFilters={setFilters} onSaved={onTxn} notify={notify} draftSeed={draftSeed} onDraftSeedUsed={clearSeed} />
+        )}
+        {sheet === "aruskas" && <SheetCashflow rows={txns} />}
+        {sheet === "syirkah" && (
+          <SheetSyirkah result={displayed} mode={mode} onMode={setMode} onWeight={setWeight} onResetWeights={resetWeights} weightTotal={weightTotal} />
+        )}
+        {sheet === "sewa" && <SheetLeases leases={leases} onLease={onLease} onTransaction={onTxn} notify={notify} />}
+        {sheet === "harga" && (
+          <SheetCatalog
+            onRecordBundle={(d) => {
+              setDraftSeed({ ...d, type: "PEMASUKAN" });
+              setSheet("transaksi");
+            }}
+          />
+        )}
+      </div>
+
+      <footer
+        data-status-bar=""
+        className="fixed inset-x-0 bottom-[60px] z-10 flex flex-wrap items-center gap-x-4 gap-y-0.5 border-t border-[rgba(15,76,58,0.10)] bg-white/95 px-4 py-1.5 text-[12px] tabular-nums text-[#5F6B66] backdrop-blur lg:bottom-0 lg:left-60 lg:px-8 print:hidden"
+      >
+        <span data-status-rows="">{status.rows}</span>
+        <span data-status-sum="" className="font-semibold text-[#18221F]">{status.sum}</span>
+        <span className="ml-auto inline-flex items-center gap-1 text-[#0F4C3A]">
+          <Database className="h-3.5 w-3.5" /> Auto-Saved to Neon PostgreSQL{savedAt ? ` · ${wibStamp(savedAt)}` : ""}
+        </span>
+      </footer>
+
+      {toast && (
+        <div
+          role={toast.tone === "error" ? "alert" : "status"}
+          data-sheet-toast=""
+          className={cn(
+            "fixed bottom-28 left-1/2 z-50 flex max-w-[calc(100vw-24px)] -translate-x-1/2 items-center gap-2 rounded-[14px] border bg-white px-4 py-3 text-[13px] font-semibold shadow-[0_12px_32px_-12px_rgba(15,31,26,0.3)] lg:bottom-14 print:hidden",
+            toast.tone === "error" ? "border-[#B45309]/25 text-[#92400E]" : "border-[rgba(15,76,58,0.10)] text-[#0F4C3A]"
+          )}
+        >
+          {toast.tone === "error" ? <TriangleAlert className="h-4 w-4 shrink-0" /> : <CheckCircle2 className="h-4 w-4 shrink-0" />}
+          {toast.msg}
+        </div>
+      )}
+    </div>
+  );
+}

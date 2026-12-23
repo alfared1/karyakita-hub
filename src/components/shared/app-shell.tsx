@@ -11,7 +11,9 @@ import {
   ChevronUp,
   Compass,
   ExternalLink,
+  FileBarChart2,
   GraduationCap,
+  Sheet,
   Newspaper,
   Home,
   Loader2,
@@ -74,12 +76,15 @@ interface AppShellProps {
   trashCount?: number;
 }
 
-const NAV_ITEMS = [
+const NAV_ITEMS: Array<{ href: string; label: string; mobileLabel: string; icon: React.ElementType; roles?: Role[] }> = [
   { href: "/", label: "Beranda", mobileLabel: "Beranda", icon: Home },
   { href: "/tugas", label: "Papan Tugas", mobileLabel: "Tugas", icon: CheckSquare },
   { href: "/tim", label: "Program Kerja Tim", mobileLabel: "Tim", icon: Users },
   { href: "/klien", label: "Prospek Klien", mobileLabel: "Prospek", icon: BriefcaseBusiness },
   { href: "/keuangan", label: "Keuangan & Kas", mobileLabel: "Kas", icon: Wallet },
+  // Tingkat 1: workspace baca-tulis khusus CEO & CFO. Tingkat 2: ringkasan baca saja untuk seluruh Co-Founder.
+  { href: "/spreadsheets", label: "Spreadsheets", mobileLabel: "Sheets", icon: Sheet, roles: [Role.SUPER_ADMIN, Role.FINANCE_ADMIN] },
+  { href: "/laporan-keuangan", label: "Laporan Keuangan", mobileLabel: "Laporan", icon: FileBarChart2 },
   { href: "/monev", label: "Media & Monev", mobileLabel: "Monev", icon: BarChart3 },
   { href: "/asisten", label: "Asisten AI", mobileLabel: "Asisten", icon: MessageSquareText },
   { href: "/ai-academy-cms", label: "AI Academy CMS", mobileLabel: "Academy", icon: GraduationCap },
@@ -229,11 +234,12 @@ export function AppShell({
     }
   }
 
+  const visibleNav = NAV_ITEMS.filter((item) => !item.roles || item.roles.includes(user.role));
   const currentNav = pathname.startsWith("/sampah")
     ? { label: "Sampah & Arsip" }
-    : NAV_ITEMS.find((item) =>
+    : visibleNav.find((item) =>
         item.href === "/" ? pathname === "/" : pathname.startsWith(item.href)
-      ) ?? NAV_ITEMS[0];
+      ) ?? visibleNav[0];
 
   const SidebarContent = (
     <div className="flex h-full flex-col justify-between px-3.5 py-5">
@@ -259,7 +265,7 @@ export function AppShell({
         </div>
 
         <nav className="space-y-1" aria-label="Menu Utama">
-          {NAV_ITEMS.map((item) => {
+          {visibleNav.map((item) => {
             const Icon = item.icon;
             const active =
               item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
@@ -454,7 +460,7 @@ export function AppShell({
       )}
 
       {/* Sidebar Desktop (w-60, frosted glass) */}
-      <aside className="apple-glass fixed inset-y-0 left-0 z-30 hidden w-60 border-r border-black/[0.06] lg:block">
+      <aside className="apple-glass fixed inset-y-0 left-0 z-30 hidden w-60 border-r border-black/[0.06] lg:block print:hidden">
         {SidebarContent}
       </aside>
 
@@ -482,9 +488,9 @@ export function AppShell({
       )}
 
       {/* Main Content Area */}
-      <div className="flex min-h-screen flex-col lg:pl-60">
+      <div className="flex min-h-screen flex-col lg:pl-60 print:pl-0">
         {/* Sticky Header h-14, frosted glass */}
-        <header className="apple-glass sticky top-0 z-20 flex h-14 items-center justify-between gap-2.5 border-b border-black/[0.06] px-4 sm:px-6 lg:px-8">
+        <header className="apple-glass sticky top-0 z-20 flex h-14 items-center justify-between gap-2.5 border-b border-black/[0.06] px-4 sm:px-6 lg:px-8 print:hidden">
           <div className="flex items-center gap-2.5 min-w-0">
             <Button
               type="button"
@@ -580,7 +586,7 @@ export function AppShell({
           </div>
         )}
 
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 pb-24 sm:px-6 lg:px-8 lg:pb-10">
+        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 pb-24 sm:px-6 lg:px-8 lg:pb-10 print:max-w-none print:p-0">
           {children}
         </main>
       </div>
@@ -588,7 +594,7 @@ export function AppShell({
       {/* Bottom Navigation Bar 5 tab untuk Mobile */}
       <nav
         aria-label="Navigasi Bawah Seluler"
-        className="apple-glass fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-black/[0.08] px-1 py-1.5 lg:hidden"
+        className="apple-glass fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-black/[0.08] px-1 py-1.5 lg:hidden print:hidden"
       >
         {NAV_ITEMS.slice(0, 5).map((item) => {
           const Icon = item.icon;

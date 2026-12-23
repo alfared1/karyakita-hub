@@ -341,3 +341,96 @@ model RevokedAuthSession {
 
   @@index([expiresAt])
 }
+
+// ─────────────────────────────────────────────────────────────
+// Pembukuan Resmi 2026 (/spreadsheets & /laporan-keuangan).
+// Enum diberi nama FinanceTxn* agar tidak bentrok dengan FinanceType/FinanceStatus
+// milik modul Maker-Checker lama (FinanceRecord) yang tetap berjalan.
+// ─────────────────────────────────────────────────────────────
+
+enum FinanceTxnType {
+  PEMASUKAN
+  PENGELUARAN
+}
+
+enum FinanceCategory {
+  WEBTECH
+  DESIGN
+  ASSIST_DATA
+  MEDIA_AFFILIATE
+  AI_ACADEMY
+  OPERASIONAL
+}
+
+enum FinancePaymentMethod {
+  BSI_7350300672
+  MAYAR
+  KAS_TUNAI
+}
+
+enum FinanceTxnStatus {
+  SELESAI
+  DP_50
+  DIBATALKAN
+}
+
+enum IjarahPackage {
+  S1_LANDING_PAGE_TERKELOLA // Setup Rp400.000 | Rp199.000/bln | Rp1.990.000/thn
+  S2_CORPORATE_WEB_TERKELOLA // Setup Rp750.000 | Rp349.000/bln | Rp3.490.000/thn
+  S3_KATALOG_WEBAPP_TERKELOLA // Setup Rp1.500.000 | Rp599.000/bln | Rp5.990.000/thn
+}
+
+enum IjarahBillingCycle {
+  BULANAN
+  TAHUNAN
+}
+
+enum IjarahStatus {
+  AKTIF
+  JATUH_TEMPO
+  BERHENTI
+}
+
+model FinanceTransaction {
+  id              String               @id @default(cuid())
+  transactionCode String               @unique // KK-2026-001
+  date            DateTime
+  month           String // "YYYY-MM"
+  type            FinanceTxnType
+  category        FinanceCategory
+  description     String
+  counterparty    String
+  paymentMethod   FinancePaymentMethod
+  amountIdr       Int
+  status          FinanceTxnStatus     @default(SELESAI)
+  proofUrl        String?
+  recordedById    String
+  recordedByName  String
+  cancelReason    String? // wajib saat status DIBATALKAN (soft cancel, tanpa hapus permanen)
+  updatedById     String?
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+
+  @@index([month, status])
+  @@index([type, category])
+}
+
+model ManagedLeaseContract {
+  id              String             @id @default(cuid())
+  contractCode    String             @unique // IJR-2026-001
+  clientName      String
+  packageType     IjarahPackage
+  billingCycle    IjarahBillingCycle
+  setupFeeIdr     Int
+  recurringFeeIdr Int
+  startDate       DateTime
+  nextDueDate     DateTime
+  status          IjarahStatus       @default(AKTIF)
+  notes           String?
+  createdById     String
+  updatedById     String?
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+
+  @@index([status, nextDueDate])
+}
