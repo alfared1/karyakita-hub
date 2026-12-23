@@ -1,7 +1,9 @@
 "use client";
 
-import React, { useId, useState } from "react";
+import React, { useEffect, useId, useRef, useState } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { fadeStyle, useScrollEdges } from "@/components/shared/scroll-fade";
 import {
   CASH_RESERVE_TARGET_IDR,
   CATEGORY_LABEL,
@@ -90,7 +92,12 @@ export function ProgressBar({ value, tone = "emerald", label }: { value: number;
   );
 }
 
-/** Apple Underline Tabs (bukan pill toggle). */
+const reducedMotion = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/**
+ * Apple Underline Tabs (bukan pill toggle). Bila tab melebihi lebar layar: tepi memudar,
+ * tombol ‹/› muncul di desktop, dan tab aktif selalu digeser ke tengah (termasuk di HP).
+ */
 export function UnderlineTabs<T extends string>({
   tabs,
   value,
@@ -104,32 +111,78 @@ export function UnderlineTabs<T extends string>({
   ariaLabel: string;
   className?: string;
 }) {
+  const { ref, edges } = useScrollEdges<HTMLDivElement>("x");
+  const firstRun = useRef(true);
+
+  useEffect(() => {
+    const list = ref.current;
+    const tab = list?.querySelector<HTMLElement>(`[data-tab="${value}"]`);
+    if (!list || !tab) return;
+    const left = tab.offsetLeft - (list.clientWidth - tab.offsetWidth) / 2;
+    list.scrollTo({ left: Math.max(0, left), behavior: firstRun.current || reducedMotion() ? "auto" : "smooth" });
+    firstRun.current = false;
+  }, [value, ref]);
+
+  const nudge = (dir: -1 | 1) => {
+    const list = ref.current;
+    if (list) list.scrollBy({ left: dir * Math.max(160, list.clientWidth * 0.6), behavior: reducedMotion() ? "auto" : "smooth" });
+  };
+
+  const arrow = (dir: -1 | 1) => (
+    <button
+      type="button"
+      tabIndex={-1}
+      aria-label={dir < 0 ? "Geser tab ke kiri" : "Geser tab ke kanan"}
+      data-tab-arrow={dir < 0 ? "prev" : "next"}
+      onClick={() => nudge(dir)}
+      className={cn(
+        "absolute top-1/2 z-[1] hidden h-7 w-7 -translate-y-[calc(50%+1px)] items-center justify-center rounded-full border border-[rgba(15,76,58,0.12)] bg-white text-[#0F4C3A] shadow-[0_2px_8px_-2px_rgba(15,31,26,0.18)] transition-colors hover:bg-[#EEF5F2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/30 md:flex print:hidden",
+        dir < 0 ? "left-0" : "right-0"
+      )}
+    >
+      {dir < 0 ? <ChevronLeft className="h-4 w-4" strokeWidth={2} /> : <ChevronRight className="h-4 w-4" strokeWidth={2} />}
+    </button>
+  );
+
   return (
-    <div role="tablist" aria-label={ariaLabel} className={cn("flex gap-5 overflow-x-auto border-b border-[rgba(15,76,58,0.10)] [scrollbar-width:none]", className)}>
-      {tabs.map((t) => (
-        <button
-          key={t.id}
-          type="button"
-          role="tab"
-          aria-selected={value === t.id}
-          data-tab={t.id}
-          onClick={() => onChange(t.id)}
-          onKeyDown={(e) => {
-            if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
-            const i = tabs.findIndex((x) => x.id === value);
-            const next = tabs[(i + (e.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length];
-            onChange(next.id);
-            (e.currentTarget.parentElement?.querySelector(`[data-tab="${next.id}"]`) as HTMLElement | null)?.focus();
-          }}
-          className={cn(
-            "relative shrink-0 whitespace-nowrap pb-2.5 pt-1 font-heading text-[13.5px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/30 rounded-t-md",
-            value === t.id ? "text-[#0F4C3A]" : "text-[#5F6B66] hover:text-[#18221F]"
-          )}
-        >
-          {t.label}
-          <span aria-hidden className={cn("absolute inset-x-0 -bottom-px h-[2px] rounded-full transition-colors", value === t.id ? "bg-[#0F4C3A]" : "bg-transparent")} />
-        </button>
-      ))}
+    <div className={cn("relative border-b border-[rgba(15,76,58,0.10)]", className)}>
+      <div
+        ref={ref}
+        role="tablist"
+        aria-label={ariaLabel}
+        style={fadeStyle(edges, 40)}
+        className="kk-edge-fade-x relative flex gap-5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
+        {tabs.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            role="tab"
+            aria-selected={value === t.id}
+            tabIndex={value === t.id ? 0 : -1}
+            data-tab={t.id}
+            onClick={() => onChange(t.id)}
+            onKeyDown={(e) => {
+              const i = tabs.findIndex((x) => x.id === value);
+              const target =
+                e.key === "ArrowRight" ? tabs[(i + 1) % tabs.length] : e.key === "ArrowLeft" ? tabs[(i + tabs.length - 1) % tabs.length] : e.key === "Home" ? tabs[0] : e.key === "End" ? tabs[tabs.length - 1] : null;
+              if (!target) return;
+              e.preventDefault();
+              onChange(target.id);
+              ref.current?.querySelector<HTMLElement>(`[data-tab="${target.id}"]`)?.focus({ preventScroll: true });
+            }}
+            className={cn(
+              "relative shrink-0 whitespace-nowrap rounded-t-md pb-2.5 pt-1 font-heading text-[13.5px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#0F4C3A]/30",
+              value === t.id ? "text-[#0F4C3A]" : "text-[#5F6B66] hover:text-[#18221F]"
+            )}
+          >
+            {t.label}
+            <span aria-hidden className={cn("absolute inset-x-0 bottom-0 h-[2px] rounded-full transition-colors", value === t.id ? "bg-[#0F4C3A]" : "bg-transparent")} />
+          </button>
+        ))}
+      </div>
+      {edges.start && arrow(-1)}
+      {edges.end && arrow(1)}
     </div>
   );
 }

@@ -167,7 +167,7 @@ export function SpreadsheetsClient({ initialTransactions, initialLeases }: { ini
             </button>
           </div>
         </div>
-        <UnderlineTabs ariaLabel="Sheet pembukuan" tabs={SHEETS.map((s) => ({ id: s.id, label: s.name }))} value={sheet} onChange={setSheet} />
+        <UnderlineTabs ariaLabel="Sheet pembukuan" tabs={SHEETS.map((s) => ({ id: s.id, label: s.label }))} value={sheet} onChange={setSheet} />
       </header>
 
       <div role="tabpanel" aria-label={SHEET_TITLE[sheet]} data-active-sheet={sheet}>

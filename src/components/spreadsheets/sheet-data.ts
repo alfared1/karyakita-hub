@@ -22,7 +22,7 @@ import {
 } from "@/lib/finance-ledger";
 import { BUNDLE_DISCOUNT_TIERS, CATALOG_PACKAGES, ENTERPRISE_TRACK, SERVICE_UNITS } from "@/lib/finance-catalog";
 import type { XSheet } from "@/lib/xlsx-writer";
-import type { LeaseItem, SheetId, TxnItem } from "@/components/spreadsheets/types";
+import { SHEETS, type LeaseItem, type SheetId, type TxnItem } from "@/components/spreadsheets/types";
 
 /** 13 kolom identik tab Data_Transaksi pada Google Sheet "Pembukuan Resmi KaryaKita 2026". */
 export const TXN_COLUMNS = [
@@ -176,12 +176,6 @@ export function catalogSheet(): XSheet {
   };
 }
 
-export const SHEET_TITLE: Record<SheetId, string> = {
-  transaksi: "Data_Transaksi",
-  aruskas: "Arus_Kas_&_Laba_Rugi",
-  syirkah: "Bagi_Hasil_Syirkah",
-  sewa: "Tracker_Sewa_Terkelola",
-  harga: "Master_Harga_&_Bundling",
-};
+export const SHEET_TITLE = Object.fromEntries(SHEETS.map((s) => [s.id, s.label])) as Record<SheetId, string>;
 
 export const periodLabel = (month: string | null) => (month ? monthShort(month) : "Semua 2026");

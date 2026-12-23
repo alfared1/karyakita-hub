@@ -50,12 +50,13 @@ export interface LeaseItem {
 
 export type SheetId = "transaksi" | "aruskas" | "syirkah" | "sewa" | "harga";
 
-export const SHEETS: { id: SheetId; name: string }[] = [
-  { id: "transaksi", name: "Data_Transaksi" },
-  { id: "aruskas", name: "Arus_Kas_&_Laba_Rugi" },
-  { id: "syirkah", name: "Bagi_Hasil_Syirkah" },
-  { id: "sewa", name: "Tracker_Sewa_Terkelola" },
-  { id: "harga", name: "Master_Harga_&_Bundling" },
+/** `label` tampil di tab Hub; `name` dipakai sebagai nama sheet di file .xlsx agar sama dengan Google Sheet. */
+export const SHEETS: { id: SheetId; label: string; name: string }[] = [
+  { id: "transaksi", label: "Catat Transaksi", name: "Data_Transaksi" },
+  { id: "aruskas", label: "Ringkasan Keuangan", name: "Arus_Kas_&_Laba_Rugi" },
+  { id: "syirkah", label: "Bagi Hasil Tim", name: "Bagi_Hasil_Syirkah" },
+  { id: "sewa", label: "Langganan Sewa", name: "Tracker_Sewa_Terkelola" },
+  { id: "harga", label: "Daftar Harga", name: "Master_Harga_&_Bundling" },
 ];
 
 export async function apiJson<T>(url: string, init?: RequestInit): Promise<{ ok: true; data: T } | { ok: false; error: string }> {

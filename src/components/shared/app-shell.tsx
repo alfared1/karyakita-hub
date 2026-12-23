@@ -28,6 +28,7 @@ import {
   X,
 } from "lucide-react";
 import { Role, TaskStatus } from "@prisma/client";
+import { ScrollFadeArea } from "@/components/shared/scroll-fade";
 import { KaryaLogo } from "@/components/shared/karya-logo";
 import { FirstRunOnboarding } from "@/components/FirstRunOnboarding";
 import { LogoutConfirmDialog } from "@/components/auth/logout-dialog";
@@ -83,7 +84,7 @@ const NAV_ITEMS: Array<{ href: string; label: string; mobileLabel: string; icon:
   { href: "/klien", label: "Prospek Klien", mobileLabel: "Prospek", icon: BriefcaseBusiness },
   { href: "/keuangan", label: "Keuangan & Kas", mobileLabel: "Kas", icon: Wallet },
   // Tingkat 1: workspace baca-tulis khusus CEO & CFO. Tingkat 2: ringkasan baca saja untuk seluruh Co-Founder.
-  { href: "/spreadsheets", label: "Spreadsheets", mobileLabel: "Sheets", icon: Sheet, roles: [Role.SUPER_ADMIN, Role.FINANCE_ADMIN] },
+  { href: "/spreadsheets", label: "Pembukuan & Spreadsheets", mobileLabel: "Pembukuan", icon: Sheet, roles: [Role.SUPER_ADMIN, Role.FINANCE_ADMIN] },
   { href: "/laporan-keuangan", label: "Laporan Keuangan", mobileLabel: "Laporan", icon: FileBarChart2 },
   { href: "/monev", label: "Media & Monev", mobileLabel: "Monev", icon: BarChart3 },
   { href: "/asisten", label: "Asisten AI", mobileLabel: "Asisten", icon: MessageSquareText },
@@ -242,28 +243,28 @@ export function AppShell({
       ) ?? visibleNav[0];
 
   const SidebarContent = (
-    <div className="flex h-full flex-col justify-between px-3.5 py-5">
-      <div>
-        <Link
-          href="/"
-          onClick={() => setMobileMenuOpen(false)}
-          className="mb-6 flex items-center gap-3 px-2.5"
-        >
-          <KaryaLogo size={36} className="shrink-0 shadow-sm" />
-          <div className="min-w-0">
-            <p className="font-heading text-[15px] font-bold tracking-[-0.02em] text-[#1D1D1F]">
-              KaryaKita Hub
-            </p>
-            <p className="text-[11.5px] text-[#6E6E73]">Venture Studio · v2.0</p>
-          </div>
-        </Link>
-
-        <div className="mb-2.5 px-2.5">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-[#6E6E73]">
-            Navigasi Utama
+    <div className="flex h-full flex-col px-3.5 py-5">
+      <Link
+        href="/"
+        onClick={() => setMobileMenuOpen(false)}
+        className="mb-6 flex shrink-0 items-center gap-3 px-2.5"
+      >
+        <KaryaLogo size={36} className="shrink-0 shadow-sm" />
+        <div className="min-w-0">
+          <p className="font-heading text-[15px] font-bold tracking-[-0.02em] text-[#1D1D1F]">
+            KaryaKita Hub
           </p>
+          <p className="text-[11.5px] text-[#6E6E73]">Venture Studio · v2.0</p>
         </div>
+      </Link>
 
+      <div className="mb-1.5 shrink-0 px-2.5">
+        <p className="text-[11px] font-semibold uppercase tracking-wider text-[#6E6E73]">
+          Navigasi Utama
+        </p>
+      </div>
+
+      <ScrollFadeArea className="-mx-1.5 min-h-0 flex-1 px-1.5 py-1">
         <nav className="space-y-1" aria-label="Menu Utama">
           {visibleNav.map((item) => {
             const Icon = item.icon;
@@ -295,7 +296,7 @@ export function AppShell({
                     )}
                     strokeWidth={1.75}
                   />
-                  <span className="truncate">{item.label}</span>
+                  <span className="line-clamp-2 leading-snug">{item.label}</span>
                 </span>
                 {isPending && (
                   <Loader2
@@ -307,9 +308,9 @@ export function AppShell({
             );
           })}
         </nav>
-      </div>
+      </ScrollFadeArea>
 
-      <div className="space-y-2.5 border-t border-[var(--ios-hairline)] pt-4">
+      <div className="mt-3 shrink-0 space-y-2.5 border-t border-[var(--ios-hairline)] pt-4">
         <Link
           href="/sampah"
           onClick={() => {
