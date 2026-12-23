@@ -146,7 +146,7 @@ export function OnboardingCard({ userEmail, initialSlots }: OnboardingCardProps)
       )}
 
       {slots.length === 0 ? (
-        <div className="mt-6 rounded-2xl border border-amber-200 bg-[#FEF3C7]/70 p-5 text-center">
+        <div className="mt-6 rounded-2xl border border-[#B45309]/20 bg-[#FEF3C7]/70 p-5 text-center">
           <Users className="mx-auto h-7 w-7 text-[#B45309]" strokeWidth={1.75} />
           <p className="mt-2 font-heading text-[15px] font-semibold text-[#1D1D1F]">
             Semua 7 Profil Co-Founder Sudah Diklaim

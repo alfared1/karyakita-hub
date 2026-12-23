@@ -30,7 +30,7 @@ const config: Config = {
         },
         amberBrand: {
           DEFAULT: "#B45309",
-          bright: "#F59E0B",
+          bright: "#B45309",
           soft: "#FEF3C7",
         },
         border: "rgba(0, 0, 0, 0.08)",

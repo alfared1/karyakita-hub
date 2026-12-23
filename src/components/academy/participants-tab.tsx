@@ -207,7 +207,7 @@ export function ParticipantsTab({
         {[
           { label: "Total Peserta Aktif", value: String(summary.active), icon: BadgeCheck, tone: "bg-[#EEF5F2] text-[#0F4C3A]", key: "active" },
           { label: "Menunggu Verifikasi", value: String(summary.pending), icon: Hourglass, tone: "bg-[#FEF3C7] text-[#B45309]", key: "pending" },
-          { label: "Estimasi Total Pemasukan", value: formatRupiah(summary.revenue), icon: Wallet, tone: "bg-sky-50 text-sky-700", key: "revenue" },
+          { label: "Estimasi Total Pemasukan", value: formatRupiah(summary.revenue), icon: Wallet, tone: "bg-[#EEF5F2] text-[#15634D]", key: "revenue" },
         ].map((k) => (
           <div key={k.key} className="apple-card p-5" data-kpi={k.key}>
             <div className="flex items-center justify-between">

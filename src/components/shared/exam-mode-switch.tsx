@@ -43,7 +43,7 @@ export function ExamModeSwitch({
       className={cn(
         "group inline-flex min-h-[44px] sm:min-h-0 items-center justify-between gap-3 rounded-full px-3.5 py-2 text-[13px] font-medium transition-all active:scale-[0.98]",
         checked
-          ? "bg-[#F59E0B]/[0.16] text-[#B45309]"
+          ? "bg-[#B45309]/[0.12] text-[#B45309]"
           : "bg-[#767680]/[0.1] text-[#3A3A3C] hover:bg-[#767680]/[0.16]",
         (disabled || loading) && "cursor-not-allowed opacity-70",
         className
@@ -56,7 +56,7 @@ export function ExamModeSwitch({
       <span
         className={cn(
           "relative inline-flex h-[28px] w-[48px] shrink-0 items-center rounded-full p-[2px] transition-colors duration-200",
-          checked ? "bg-[#F59E0B]" : "bg-[#767680]/[0.28]"
+          checked ? "bg-[#B45309]" : "bg-[#767680]/[0.28]"
         )}
       >
         <span

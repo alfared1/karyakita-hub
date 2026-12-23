@@ -25,7 +25,7 @@ import { useConfirm } from "@/components/shared/confirm-dialog";
 
 const STATUS_STYLE: Record<ArticleStatus, string> = {
   DRAFT: "bg-[#767680]/[0.12] text-[#3A3A3C]",
-  READY: "bg-[#F59E0B]/[0.15] text-[#B45309]",
+  READY: "bg-[#B45309]/[0.12] text-[#B45309]",
   SCHEDULED: "bg-[#EEF5F2] text-[#0F4C3A]",
   PUBLISHED: "bg-[#0F4C3A]/[0.11] text-[#0F4C3A]",
 };

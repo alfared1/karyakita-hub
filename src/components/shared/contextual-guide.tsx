@@ -101,7 +101,7 @@ export function ContextualEmptyGuide({
 
 interface ContextualTipBannerProps {
   tipId: string;
-  tone?: "emerald" | "amber" | "sky";
+  tone?: "emerald" | "amber" | "slate";
   icon?: React.ReactNode;
   title: string;
   description: string;
@@ -123,10 +123,10 @@ const TONE_MAP = {
     icon: "bg-white text-[#B45309] ring-1 ring-inset ring-[#B45309]/20",
     title: "text-[#B45309]",
   },
-  sky: {
-    wrap: "border-sky-600/20 bg-sky-50/85",
-    icon: "bg-white text-sky-700 ring-1 ring-inset ring-sky-600/20",
-    title: "text-sky-800",
+  slate: {
+    wrap: "border-[#475569]/15 bg-[#F8FAF9]",
+    icon: "bg-white text-[#475569] ring-1 ring-inset ring-[#475569]/15",
+    title: "text-[#0F172A]",
   },
 } as const;
 

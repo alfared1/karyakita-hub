@@ -48,7 +48,7 @@ const buttonVariants = cva(
 
         // Amber Tinted
         amber:
-          "bg-[#F59E0B]/[0.15] text-[#B45309] hover:bg-[#F59E0B]/[0.24]",
+          "bg-[#B45309]/[0.12] text-[#B45309] hover:bg-[#B45309]/[0.2]",
 
         // Destructive
         destructive:

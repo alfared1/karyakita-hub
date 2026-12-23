@@ -51,14 +51,14 @@ export const TASK_STATUS_META: Record<
   IN_PROGRESS: {
     label: "Sedang Dikerjakan",
     shortLabel: "Dikerjakan",
-    badgeClass: "bg-sky-50 text-sky-700 ring-1 ring-inset ring-sky-600/20",
-    dotClass: "bg-sky-500",
+    badgeClass: "bg-white text-[#15634D] ring-1 ring-inset ring-[#15634D]/35",
+    dotClass: "bg-[#15634D]/45",
   },
   IN_REVIEW: {
     label: "Menunggu Cek",
     shortLabel: "Menunggu Cek",
     badgeClass: "bg-[#FEF3C7] text-[#B45309] ring-1 ring-inset ring-[#B45309]/20",
-    dotClass: "bg-amber-500",
+    dotClass: "bg-[#B45309]",
   },
   DONE: {
     label: "Selesai",
@@ -79,12 +79,12 @@ export const LEAD_STAGE_META: Record<
   },
   DEMO_SIAP: {
     label: "Demo Siap",
-    badgeClass: "bg-indigo-50 text-indigo-700 ring-1 ring-inset ring-indigo-600/20",
+    badgeClass: "bg-[#F1F5F9] text-[#475569] ring-1 ring-inset ring-[#475569]/20",
     order: 2,
   },
   OUTREACH: {
     label: "Menunggu Feedback",
-    badgeClass: "bg-sky-50 text-sky-700 ring-1 ring-inset ring-sky-600/20",
+    badgeClass: "bg-white text-[#15634D] ring-1 ring-inset ring-[#15634D]/35",
     order: 3,
   },
   DISKUSI: {

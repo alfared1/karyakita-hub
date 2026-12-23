@@ -77,7 +77,7 @@ const TEAM_PUBLIC = [
     fullName: "Ilham Akbar",
     role: "Chief Business Development & Data Officer (CBDO / CDO)",
     focus: "Kemitraan B2B, Validasi Pasar & Assist & Data",
-    color: "#0369A1",
+    color: "#475569",
   },
   {
     name: "Hilwa",
@@ -98,7 +98,7 @@ const TEAM_PUBLIC = [
     fullName: "Aywa",
     role: "Chief Revenue & Affiliate Growth Officer (CRO)",
     focus: "Monetisasi Affiliate & Omnichannel (Assist & Media)",
-    color: "#4338CA",
+    color: "#0F172A",
   },
   {
     name: "Novita",
@@ -188,7 +188,7 @@ export function PublicShowcase({ isAuthenticated = false }: PublicShowcaseProps)
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-black/[0.06] pb-4">
               <div className="flex items-center gap-2">
                 <span className="h-2.5 w-2.5 rounded-full bg-rose-400/80" />
-                <span className="h-2.5 w-2.5 rounded-full bg-amber-400/80" />
+                <span className="h-2.5 w-2.5 rounded-full bg-[#B45309]/60" />
                 <span className="h-2.5 w-2.5 rounded-full bg-emerald-500/80" />
                 <span className="ml-2 text-[12px] font-medium text-[#6E6E73]">
                   Pratinjau Antarmuka · Mode Split Screen
@@ -200,7 +200,7 @@ export function PublicShowcase({ isAuthenticated = false }: PublicShowcaseProps)
                   <Search className="h-3 w-3" strokeWidth={1.75} />
                   Cari Cepat ⌘K
                 </span>
-                <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[8px] bg-[#F59E0B]/[0.15] px-2.5 py-1 text-[11.5px] font-semibold text-[#B45309]">
+                <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[8px] bg-[#B45309]/[0.12] px-2.5 py-1 text-[11.5px] font-semibold text-[#B45309]">
                   <GraduationCap className="h-3 w-3" strokeWidth={1.75} />
                   Mode Ujian H-7
                 </span>
@@ -222,13 +222,13 @@ export function PublicShowcase({ isAuthenticated = false }: PublicShowcaseProps)
                   {
                     title: "Editing Video Reels Studi Kasus Klien",
                     status: "Menunggu Cek",
-                    pill: "bg-amber-50 text-amber-800 border-amber-200",
+                    pill: "bg-[#FEF3C7] text-[#B45309] border-[#B45309]/20",
                     drive: true,
                   },
                   {
                     title: "Riset Prospek Bisnis Kuliner Lokal",
                     status: "Sedang Dikerjakan",
-                    pill: "bg-sky-50 text-sky-700 border-sky-200",
+                    pill: "bg-white text-[#15634D] border-[#15634D]/35",
                     drive: false,
                   },
                 ].map((row) => (

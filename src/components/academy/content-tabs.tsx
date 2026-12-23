@@ -263,7 +263,7 @@ export function PromptsTab({ initial, canManage }: { initial: PromptItem[]; canM
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <span className="rounded-[8px] bg-[#F5F5F7] px-2 py-1 text-[11.5px] font-semibold text-[#6E6E73] tabular-nums">#{p.sortOrder}</span>
-                    <Badge className="bg-sky-50 text-sky-700">{p.category}</Badge>
+                    <Badge className="bg-[#EEF5F2] text-[#0F4C3A]">{p.category}</Badge>
                     <AccessBadge level={p.accessLevel} freeLabel="Gratis" />
                   </div>
                   <p className="mt-2 font-medium text-[#1D1D1F]">{p.title}</p>
@@ -381,7 +381,7 @@ const PDF_META: Record<ReturnType<typeof describeLink>, { label: string; classNa
 const LINK_META: Record<ReturnType<typeof describeLink>, { label: string; className: string }> = {
   kosong: { label: "Belum ada tautan", className: "text-[#B45309]" },
   embed: { label: "Siap diputar", className: "text-[#0F4C3A]" },
-  tautan: { label: "Tautan biasa", className: "text-sky-700" },
+  tautan: { label: "Tautan biasa", className: "text-[#475569]" },
   "tidak valid": { label: "Tautan tidak valid", className: "text-rose-600" },
 };
 

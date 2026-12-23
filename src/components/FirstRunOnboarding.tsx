@@ -33,7 +33,7 @@ interface FirstRunOnboardingProps {
 
 const WORKFLOW_STAGES = [
   { label: "Belum Dikerjakan", pillClass: "bg-[#F4F4F6] text-[#3A3A3C] ring-1 ring-inset ring-black/[0.08]" },
-  { label: "Sedang Dikerjakan", pillClass: "bg-sky-50 text-sky-700 ring-1 ring-inset ring-sky-600/20" },
+  { label: "Sedang Dikerjakan", pillClass: "bg-white text-[#15634D] ring-1 ring-inset ring-[#15634D]/35" },
   { label: "Menunggu Cek", pillClass: "bg-[#FEF3C7] text-[#B45309] ring-1 ring-inset ring-[#B45309]/20" },
   { label: "Selesai", pillClass: "bg-[#EEF5F2] text-[#0F4C3A] ring-1 ring-inset ring-[#0F4C3A]/20" },
 ];
@@ -213,7 +213,7 @@ export function FirstRunOnboarding({
             {step === 2 && (
               <div className="space-y-4">
                 <div className="space-y-1.5">
-                  <Badge shape="capsule" className="bg-sky-50 text-sky-700 ring-1 ring-inset ring-sky-600/20">
+                  <Badge shape="capsule" className="bg-white text-[#15634D] ring-1 ring-inset ring-[#15634D]/35">
                     Produktif &amp; Ringan
                   </Badge>
                   <h2 className="font-heading text-[22px] font-bold leading-snug tracking-[-0.02em] text-[#1D1D1F]">

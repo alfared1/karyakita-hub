@@ -354,7 +354,7 @@ export function LeadsClient({
           (!isValidHttpUrl(editDemoUrl) || !editFollowUp) && (
             <ContextualTipBanner
               tipId="klien-demo-followup"
-              tone="sky"
+              tone="slate"
               icon={<Lightbulb className="h-4 w-4" strokeWidth={1.75} />}
               title="Lengkapi Tautan Demo & Jadwal Follow-Up"
               description="Prospek berada di tahap siap kirim demo. Cantumkan tautan demo dan tanggal follow-up agar tim tidak melewatkan tindak lanjut."

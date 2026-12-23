@@ -590,7 +590,7 @@ export function AppShell({
 
         {/* Banner Mode Ujian Global ketika aktif */}
         {examMode && (
-          <div className="border-b border-[#F59E0B]/25 bg-[#FEF3C7]/90 px-4 py-2.5 sm:px-6 lg:px-8">
+          <div className="border-b border-[#B45309]/20 bg-[#FEF3C7]/90 px-4 py-2.5 sm:px-6 lg:px-8">
             <div className="mx-auto flex max-w-6xl items-center gap-2.5 text-[13px] text-[#B45309]">
               <GraduationCap className="h-4 w-4 shrink-0" strokeWidth={1.75} />
               <p className="font-medium">
