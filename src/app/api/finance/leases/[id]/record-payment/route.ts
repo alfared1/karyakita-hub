@@ -31,6 +31,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     prisma.$transaction(async (tx) => {
       const lease = await tx.managedLeaseContract.findUnique({ where: { id } });
       if (!lease) return null;
+      if (lease.deletedAt || lease.archivedAt) return "binned" as const;
       if (lease.status === "BERHENTI") return "stopped" as const;
       const pkg = IJARAH_PACKAGES[lease.packageType];
       const amount = lease.recurringFeeIdr + (d.includeSetup ? lease.setupFeeIdr : 0);
@@ -60,6 +61,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   );
 
   if (result === null) return json({ error: "Kontrak sewa tidak ditemukan." }, 404);
+  if (result === "binned") return json({ error: "Kontrak berada di Sampah atau Arsip. Pulihkan dulu sebelum mencatat pembayaran." }, 409);
   if (result === "stopped") return json({ error: "Kontrak sudah berhenti. Aktifkan kembali sebelum mencatat pembayaran." }, 409);
   return json({ transaction: serializeTransaction(result.txn), lease: serializeLease(result.updated) }, 201);
 }

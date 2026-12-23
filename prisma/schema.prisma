@@ -410,9 +410,18 @@ model FinanceTransaction {
   updatedById     String?
   createdAt       DateTime             @default(now())
   updatedAt       DateTime             @updatedAt
+  // Sampah & Arsip (soft delete + archive) — kolom audit aditif, semua nullable
+  archivedAt      DateTime?
+  archivedById    String?
+  archivedByName  String?
+  deletedAt       DateTime?
+  deletedById     String?
+  deletedByName   String?
+  deleteReason    String?
 
   @@index([month, status])
   @@index([type, category])
+  @@index([deletedAt, archivedAt])
 }
 
 model ManagedLeaseContract {
@@ -431,6 +440,15 @@ model ManagedLeaseContract {
   updatedById     String?
   createdAt       DateTime           @default(now())
   updatedAt       DateTime           @updatedAt
+  // Sampah & Arsip (soft delete + archive) — kolom audit aditif, semua nullable
+  archivedAt      DateTime?
+  archivedById    String?
+  archivedByName  String?
+  deletedAt       DateTime?
+  deletedById     String?
+  deletedByName   String?
+  deleteReason    String?
 
   @@index([status, nextDueDate])
+  @@index([deletedAt, archivedAt])
 }

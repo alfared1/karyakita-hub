@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { CalendarClock, CalendarRange, Loader2, Plus, ReceiptText, Repeat, Users } from "lucide-react";
+import { Archive, CalendarClock, CalendarRange, Loader2, Plus, ReceiptText, Repeat, Trash2, Users } from "lucide-react";
 import type { FinancePaymentMethod, IjarahBillingCycle, IjarahPackage, IjarahStatus } from "@prisma/client";
 import { cn } from "@/lib/utils";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -23,6 +23,7 @@ import { KpiCard } from "@/components/finance-report/report-ui";
 import { apiJson, type LeaseItem, type TxnItem } from "@/components/spreadsheets/types";
 import { FIELD } from "@/components/spreadsheets/sheet-transactions";
 import { LeaseCreateSheet, LeaseDetailSheet, LeaseMobileList } from "@/components/spreadsheets/sheet-mobile";
+import { ROW_ACTION } from "@/components/spreadsheets/bin-shared";
 
 const COLS = ["ID_Kontrak", "Nama_Klien", "Paket_Ijarah", "Siklus", "Setup_Awal_IDR", "Tagihan_Berkala_IDR", "Tgl_Mulai", "Jatuh_Tempo_Berikutnya", "Status"];
 const CELL = "whitespace-nowrap border-b border-r border-[rgba(15,76,58,0.06)] px-2.5 py-2";
@@ -38,6 +39,9 @@ export function SheetLeases({
   notify,
   createRequest,
   onCreateRequestUsed,
+  onArchive,
+  onDelete,
+  archivingId,
 }: {
   leases: LeaseItem[];
   onLease: (l: LeaseItem) => void;
@@ -46,6 +50,10 @@ export function SheetLeases({
   /** Permintaan dari FAB mobile: buka form Tambah Klien Sewa. */
   createRequest: boolean;
   onCreateRequestUsed: () => void;
+  /** Sampah & Arsip: arsipkan 1 klik, atau buka modal hapus ke Sampah. */
+  onArchive: (l: LeaseItem) => void;
+  onDelete: (l: LeaseItem) => void;
+  archivingId: string | null;
 }) {
   const [detailId, setDetailId] = useState<string | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
@@ -126,11 +134,19 @@ export function SheetLeases({
           setPayError(null);
           setPayForm({ date: toYmd(new Date()), paymentMethod: "BSI_7350300672", includeSetup: false });
         }}
+        onArchive={(l) => {
+          setDetailId(null);
+          onArchive(l);
+        }}
+        onDeleteRequest={(l) => {
+          setDetailId(null);
+          onDelete(l);
+        }}
       />
       <LeaseCreateSheet open={createOpen} onClose={() => setCreateOpen(false)} onCreated={onLease} notify={notify} />
 
       <div className="hidden overflow-x-auto rounded-[14px] border border-[rgba(15,76,58,0.10)] bg-white md:block print:block print:overflow-visible">
-        <table className="w-full min-w-[1560px] border-collapse text-[13px] print:min-w-0 print:text-[9.5px]" data-lease-grid="">
+        <table className="w-full min-w-[1760px] border-collapse text-[13px] print:min-w-0 print:text-[9.5px]" data-lease-grid="">
           <thead className="bg-[#EEF5F2]">
             <tr>
               {COLS.map((c, i) => (
@@ -201,6 +217,12 @@ export function SheetLeases({
                         className="inline-flex h-8 items-center gap-1 whitespace-nowrap rounded-[8px] bg-[#0F4C3A] px-2.5 text-[12px] font-semibold text-white hover:bg-[#0B3B2D] disabled:bg-[#0F4C3A]/30"
                       >
                         <ReceiptText className="h-3.5 w-3.5" /> Catat Bayar → Transaksi
+                      </button>
+                      <button type="button" data-archive-lease={l.contractCode} disabled={archivingId === l.id} onClick={() => onArchive(l)} className={cn(ROW_ACTION, "h-8 text-[#475569] hover:bg-[#F1F5F9] disabled:opacity-60")}>
+                        {archivingId === l.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Archive className="h-3.5 w-3.5" />} Arsipkan
+                      </button>
+                      <button type="button" data-delete-lease={l.contractCode} onClick={() => onDelete(l)} className={cn(ROW_ACTION, "h-8 text-[#B91C1C] hover:bg-[#FEF2F2]")}>
+                        <Trash2 className="h-3.5 w-3.5" /> Hapus
                       </button>
                       {busy && <Loader2 className="h-4 w-4 animate-spin text-[#0F4C3A]" />}
                     </div>

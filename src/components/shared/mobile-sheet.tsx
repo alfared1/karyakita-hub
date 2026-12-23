@@ -132,10 +132,11 @@ export function MobileSheet({
 /** Baris sentuh ala daftar mobile: kiri judul + sub-info, kanan nominal/badge + panah. */
 export const M_ROW = "flex min-h-[64px] w-full items-center gap-3 px-3.5 py-3 text-left transition-colors active:bg-[#F8FAF9] focus-visible:bg-[#F8FAF9] focus-visible:outline-none";
 
-export const M_BADGE: Record<"emerald" | "amber" | "slate", string> = {
+export const M_BADGE: Record<"emerald" | "amber" | "slate" | "rose", string> = {
   emerald: "bg-[#EEF5F2] text-[#0F4C3A]",
   amber: "bg-[#FEF6E7] text-[#B45309]",
   slate: "bg-[#F1F5F9] text-[#475569]",
+  rose: "bg-[#FEF2F2] text-[#B91C1C]",
 };
 
 export function MBadge({ tone, children }: { tone: keyof typeof M_BADGE; children: React.ReactNode }) {

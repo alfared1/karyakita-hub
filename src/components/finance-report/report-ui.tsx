@@ -141,7 +141,7 @@ export function UnderlineTabs<T extends string>({
   ariaLabel,
   className,
 }: {
-  tabs: { id: T; label: string }[];
+  tabs: { id: T; label: string; badge?: number }[];
   value: T;
   onChange: (id: T) => void;
   ariaLabel: string;
@@ -213,6 +213,13 @@ export function UnderlineTabs<T extends string>({
             )}
           >
             {t.label}
+            {t.badge ? (
+              <span data-tab-badge={t.badge} className="ml-1.5 inline-flex min-w-[20px] items-center justify-center rounded-full bg-[#FEF2F2] px-1.5 py-px align-[1px] text-[11px] font-bold tabular-nums text-[#B91C1C]">
+                <span className="sr-only">, </span>
+                {t.badge}
+                <span className="sr-only"> item</span>
+              </span>
+            ) : null}
             <span aria-hidden className={cn("absolute inset-x-0 bottom-0 h-[2px] rounded-full transition-colors", value === t.id ? "bg-[#0F4C3A]" : "bg-transparent")} />
           </button>
         ))}

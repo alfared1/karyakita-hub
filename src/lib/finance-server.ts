@@ -29,14 +29,18 @@ export const LEDGER_REPORT_ROLES: Role[] = [Role.SUPER_ADMIN, Role.FINANCE_ADMIN
 
 export const canWriteLedger = (role: Role | string) => LEDGER_WRITER_ROLES.includes(role as Role);
 
+/** Hapus permanen dari Sampah: eksklusif SUPER_ADMIN (CEO & CTO). */
+export const LEDGER_PURGE_ROLES: Role[] = [Role.SUPER_ADMIN];
+export const canPurgeLedger = (role: Role | string) => LEDGER_PURGE_ROLES.includes(role as Role);
+
 type Guarded = { ok: true; user: { id: string; name: string; fullName: string; role: Role } } | { ok: false; response: NextResponse };
 
-export async function guardLedger(roles: Role[]): Promise<Guarded> {
+export async function guardLedger(roles: Role[], deniedMessage?: string): Promise<Guarded> {
   const session = await getActiveSession();
   if (!session) return { ok: false, response: unauthorizedResponse() };
   const role = session.user.role as Role;
   if (!roles.includes(role)) {
-    return { ok: false, response: forbiddenResponse("Akses Spreadsheets Keuangan khusus CEO & CFO (Super Admin dan Admin Keuangan).") };
+    return { ok: false, response: forbiddenResponse(deniedMessage ?? "Akses Spreadsheets Keuangan khusus CEO & CFO (Super Admin dan Admin Keuangan).") };
   }
   return { ok: true, user: { id: session.user.id, name: session.user.name ?? "", fullName: session.user.fullName ?? session.user.name ?? "", role } };
 }
@@ -105,6 +109,71 @@ export const recordPaymentSchema = z.object({
 
 export const firstIssue = (err: z.ZodError) => err.issues[0]?.message ?? "Data tidak valid.";
 
+/* ── Sampah & Arsip ── */
+
+/** Baris aktif harian: bukan di Sampah dan bukan di Arsip. */
+export const ACTIVE_ONLY = { deletedAt: null, archivedAt: null } as const;
+/** Semua baris yang belum dibuang ke Sampah (aktif + arsip). */
+export const NOT_DELETED = { deletedAt: null } as const;
+
+export const ledgerActionSchema = z
+  .object({
+    action: z.enum(["SOFT_DELETE", "ARCHIVE", "UNARCHIVE", "RESTORE"]),
+    deleteReason: z.string().trim().max(300, "Alasan maksimal 300 karakter.").optional(),
+  })
+  .strict()
+  .refine((v) => v.action !== "SOFT_DELETE" || (v.deleteReason?.length ?? 0) >= 5, {
+    message: "Alasan penghapusan wajib diisi minimal 5 karakter.",
+    path: ["deleteReason"],
+  });
+export type LedgerAction = z.infer<typeof ledgerActionSchema>;
+
+export const purgeSchema = z.object({ confirmCode: z.string().trim().min(1, "Ketik kode item untuk konfirmasi.").max(40) });
+
+type TrashState = { archivedAt: Date | null; deletedAt: Date | null };
+
+/** Validasi transisi status Sampah/Arsip; null = boleh. */
+export function actionConflict(row: TrashState, action: LedgerAction["action"]): string | null {
+  if (action === "SOFT_DELETE" && row.deletedAt) return "Item ini sudah berada di Sampah.";
+  if (action === "ARCHIVE" && row.deletedAt) return "Item di Sampah tidak bisa diarsipkan. Pulihkan dulu.";
+  if (action === "ARCHIVE" && row.archivedAt) return "Item ini sudah berada di Arsip.";
+  if (action === "UNARCHIVE" && (!row.archivedAt || row.deletedAt)) return "Item ini tidak berada di Arsip.";
+  if (action === "RESTORE" && !row.deletedAt) return "Item ini tidak berada di Sampah.";
+  return null;
+}
+
+/** Data audit untuk aksi Sampah/Arsip; pelaku selalu dari sesi login, bukan dari body. */
+export function actionData(a: LedgerAction, user: { id: string; name: string; fullName: string }) {
+  const by = user.fullName || user.name;
+  const now = new Date();
+  switch (a.action) {
+    case "SOFT_DELETE":
+      return { deletedAt: now, deletedById: user.id, deletedByName: by, deleteReason: a.deleteReason ?? null, updatedById: user.id };
+    case "ARCHIVE":
+      return { archivedAt: now, archivedById: user.id, archivedByName: by, updatedById: user.id };
+    case "UNARCHIVE":
+      return { archivedAt: null, archivedById: null, archivedByName: null, updatedById: user.id };
+    case "RESTORE":
+      return {
+        deletedAt: null,
+        deletedById: null,
+        deletedByName: null,
+        deleteReason: null,
+        archivedAt: null,
+        archivedById: null,
+        archivedByName: null,
+        updatedById: user.id,
+      };
+  }
+}
+
+export const ACTION_DONE: Record<LedgerAction["action"], string> = {
+  SOFT_DELETE: "dipindahkan ke Sampah",
+  ARCHIVE: "dipindahkan ke Arsip",
+  UNARCHIVE: "dikembalikan dari Arsip",
+  RESTORE: "dipulihkan dari Sampah",
+};
+
 /* ── Kode otomatis KK-2026-NNN / IJR-2026-NNN ── */
 
 export async function nextCode(tx: Prisma.TransactionClient, kind: "txn" | "lease", year: number) {
@@ -132,8 +201,12 @@ export async function withCodeRetry<T>(run: () => Promise<T>): Promise<T> {
 
 /* ── Serialisasi untuk klien workspace ── */
 
+const iso = (d: Date | null) => (d ? d.toISOString() : null);
+
 export const serializeTransaction = (t: FinanceTransaction) => ({
   ...t,
+  archivedAt: iso(t.archivedAt),
+  deletedAt: iso(t.deletedAt),
   date: t.date.toISOString(),
   createdAt: t.createdAt.toISOString(),
   updatedAt: t.updatedAt.toISOString(),
@@ -142,6 +215,8 @@ export type TransactionDTO = ReturnType<typeof serializeTransaction>;
 
 export const serializeLease = (l: ManagedLeaseContract) => ({
   ...l,
+  archivedAt: iso(l.archivedAt),
+  deletedAt: iso(l.deletedAt),
   startDate: l.startDate.toISOString(),
   nextDueDate: l.nextDueDate.toISOString(),
   createdAt: l.createdAt.toISOString(),
@@ -165,10 +240,11 @@ export async function buildExecutiveSummary(month: string | null): Promise<Execu
   const scoped = month && REPORT_MONTHS.includes(month) ? month : null;
   const [rows, leases] = await Promise.all([
     prisma.financeTransaction.findMany({
-      where: { status: { not: "DIBATALKAN" } },
+      where: { status: { not: "DIBATALKAN" }, ...ACTIVE_ONLY },
       select: { month: true, type: true, category: true, amountIdr: true, status: true },
     }),
     prisma.managedLeaseContract.findMany({
+      where: ACTIVE_ONLY,
       select: { billingCycle: true, recurringFeeIdr: true, status: true, nextDueDate: true },
     }),
   ]);

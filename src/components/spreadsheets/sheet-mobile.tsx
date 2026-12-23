@@ -26,6 +26,7 @@ import {
 import { Chip, ChipRow, M_INPUT, M_ROW, MBadge, MField, MobilePrimaryButton, MobileSheet, RoundAction } from "@/components/shared/mobile-sheet";
 import { apiJson, type LeaseItem, type TxnItem } from "@/components/spreadsheets/types";
 import { MasterPicker, emptyDraft, type Draft } from "@/components/spreadsheets/txn-shared";
+import { BinSheetActions } from "@/components/spreadsheets/bin-shared";
 
 type Filters = { q: string; month: string; type: "" | FinanceTxnType; category: "" | FinanceCategory; status: "" | TxnItem["status"] };
 
@@ -157,6 +158,8 @@ export function TxnFormSheet({
   onSaved,
   notify,
   onCancelRequest,
+  onArchive,
+  onDeleteRequest,
 }: {
   mode: TxnSheetMode;
   rows: TxnItem[];
@@ -164,6 +167,8 @@ export function TxnFormSheet({
   onSaved: (t: TxnItem) => void;
   notify: (msg: string, tone?: "ok" | "error") => void;
   onCancelRequest: (t: TxnItem) => void;
+  onArchive: (t: TxnItem) => void;
+  onDeleteRequest: (t: TxnItem) => void;
 }) {
   const txn = mode?.kind === "edit" ? rows.find((r) => r.id === mode.id) ?? null : null;
   const [form, setForm] = useState<Draft>(emptyDraft);
@@ -269,6 +274,7 @@ export function TxnFormSheet({
               </div>
             ))}
           </dl>
+          <BinSheetActions onArchive={() => onArchive(txn)} onDelete={() => onDeleteRequest(txn)} />
         </div>
       ) : (
         <div className="space-y-3.5">
@@ -340,6 +346,7 @@ export function TxnFormSheet({
             <input type="url" inputMode="url" value={form.proofUrl} onChange={(e) => set("proofUrl", e.target.value)} placeholder="https://…" className={M_INPUT} />
           </MField>
           {error && <p role="alert" className="rounded-xl bg-[#FEF6E7] px-3 py-2 text-[13px] font-medium text-[#92400E]">{error}</p>}
+          {txn && <BinSheetActions onArchive={() => onArchive(txn)} onDelete={() => onDeleteRequest(txn)} />}
         </div>
       )}
     </MobileSheet>
@@ -392,12 +399,16 @@ export function LeaseDetailSheet({
   onClose,
   onPatch,
   onPay,
+  onArchive,
+  onDeleteRequest,
 }: {
   lease: LeaseItem | null;
   busy: boolean;
   onClose: () => void;
   onPatch: (l: LeaseItem, data: LeasePatch) => void;
   onPay: (l: LeaseItem) => void;
+  onArchive: (l: LeaseItem) => void;
+  onDeleteRequest: (l: LeaseItem) => void;
 }) {
   const [name, setName] = useState("");
   useEffect(() => setName(lease?.clientName ?? ""), [lease?.id, lease?.clientName]);
@@ -472,6 +483,7 @@ export function LeaseDetailSheet({
         <p className="flex items-center gap-1.5 text-[12px] text-[#64748B]" aria-live="polite">
           {busy ? <><Loader2 className="h-3.5 w-3.5 animate-spin text-[#0F4C3A]" /> Menyimpan…</> : "Perubahan tersimpan otomatis."}
         </p>
+        <BinSheetActions onArchive={() => onArchive(l)} onDelete={() => onDeleteRequest(l)} />
       </div>
     </MobileSheet>
   );

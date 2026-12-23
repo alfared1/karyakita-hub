@@ -2,7 +2,9 @@ import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { dateFromInput } from "@/lib/finance-ledger";
 import {
+  ACTIVE_ONLY,
   LEDGER_WRITER_ROLES,
+  NOT_DELETED,
   firstIssue,
   guardLedger,
   json,
@@ -14,13 +16,17 @@ import {
 
 export const dynamic = "force-dynamic";
 
-/** Seluruh baris Data_Transaksi (khusus SUPER_ADMIN & FINANCE_ADMIN). */
+/**
+ * Baris aktif Data_Transaksi (khusus SUPER_ADMIN & FINANCE_ADMIN). Baris di Sampah tidak pernah ikut;
+ * baris Arsip hanya ikut dengan ?includeArchived=true (sakelar "Sertakan Data Arsip" di Ringkasan Keuangan).
+ */
 export async function GET(req: NextRequest) {
   const g = await guardLedger(LEDGER_WRITER_ROLES);
   if (!g.ok) return g.response;
   const month = req.nextUrl.searchParams.get("month");
+  const includeArchived = req.nextUrl.searchParams.get("includeArchived") === "true";
   const rows = await prisma.financeTransaction.findMany({
-    where: month && /^\d{4}-\d{2}$/.test(month) ? { month } : undefined,
+    where: { ...(includeArchived ? NOT_DELETED : ACTIVE_ONLY), ...(month && /^\d{4}-\d{2}$/.test(month) ? { month } : {}) },
     orderBy: [{ date: "asc" }, { transactionCode: "asc" }],
   });
   return json({ transactions: rows.map(serializeTransaction) });

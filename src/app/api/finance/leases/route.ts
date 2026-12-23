@@ -1,14 +1,16 @@
 import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { advanceDueDate, dateFromInput, IJARAH_PACKAGES, recurringFee } from "@/lib/finance-ledger";
-import { LEDGER_WRITER_ROLES, firstIssue, guardLedger, json, leaseCreateSchema, nextCode, serializeLease, withCodeRetry } from "@/lib/finance-server";
+import { ACTIVE_ONLY, LEDGER_WRITER_ROLES, NOT_DELETED, firstIssue, guardLedger, json, leaseCreateSchema, nextCode, serializeLease, withCodeRetry } from "@/lib/finance-server";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+/** Kontrak aktif (tanpa Sampah); kontrak Arsip hanya ikut dengan ?includeArchived=true. */
+export async function GET(req: NextRequest) {
   const g = await guardLedger(LEDGER_WRITER_ROLES);
   if (!g.ok) return g.response;
-  const rows = await prisma.managedLeaseContract.findMany({ orderBy: { contractCode: "asc" } });
+  const includeArchived = req.nextUrl.searchParams.get("includeArchived") === "true";
+  const rows = await prisma.managedLeaseContract.findMany({ where: includeArchived ? NOT_DELETED : ACTIVE_ONLY, orderBy: { contractCode: "asc" } });
   return json({ leases: rows.map(serializeLease) });
 }
 

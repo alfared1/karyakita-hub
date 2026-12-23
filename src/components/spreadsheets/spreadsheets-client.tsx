@@ -9,7 +9,9 @@ import { cn } from "@/lib/utils";
 import { aggregateLeases, computeSyirkah, defaultFounderWeights, rp, summarize, wibStamp, type SyirkahMode } from "@/lib/finance-ledger";
 import { buildXlsx, toTsv } from "@/lib/xlsx-writer";
 import { PrintLetterhead, UnderlineTabs } from "@/components/finance-report/report-ui";
-import { SHEETS, type LeaseItem, type SheetId, type TxnItem } from "@/components/spreadsheets/types";
+import { SHEETS, type BinTarget, type LeaseItem, type SheetId, type TxnItem } from "@/components/spreadsheets/types";
+import { SheetTrash } from "@/components/spreadsheets/sheet-trash";
+import { BinDeleteDialog, binCode, runBinAction } from "@/components/spreadsheets/bin-shared";
 import { SheetTransactions, EMPTY_FILTERS, filterTxns, type TxnFilters } from "@/components/spreadsheets/sheet-transactions";
 import { SheetCashflow, SheetSyirkah, modeLabel } from "@/components/spreadsheets/sheet-analysis";
 import { SheetLeases } from "@/components/spreadsheets/sheet-leases";
@@ -49,9 +51,29 @@ async function copyText(text: string) {
   }
 }
 
-export function SpreadsheetsClient({ initialTransactions, initialLeases }: { initialTransactions: TxnItem[]; initialLeases: LeaseItem[] }) {
-  const [txns, setTxns] = useState(initialTransactions);
-  const [leases, setLeases] = useState(initialLeases);
+export function SpreadsheetsClient({
+  initialTransactions,
+  initialLeases,
+  initialBinCount = 0,
+  canPurge = false,
+}: {
+  initialTransactions: TxnItem[];
+  initialLeases: LeaseItem[];
+  /** Jumlah item di Sampah untuk badge tab. */
+  initialBinCount?: number;
+  /** Hapus Permanen hanya dirender untuk SUPER_ADMIN. */
+  canPurge?: boolean;
+}) {
+  // Berisi baris aktif + Arsip (Sampah tidak pernah dikirim). Rumus & daftar harian memakai baris aktif saja.
+  const [allTxns, setTxns] = useState(initialTransactions);
+  const [allLeases, setLeases] = useState(initialLeases);
+  const txns = useMemo(() => allTxns.filter((t) => !t.archivedAt && !t.deletedAt), [allTxns]);
+  const leases = useMemo(() => allLeases.filter((l) => !l.archivedAt && !l.deletedAt), [allLeases]);
+  const archivedTxnCount = allTxns.length - txns.length;
+  const [includeArchived, setIncludeArchived] = useState(false);
+  const [binCount, setBinCount] = useState(initialBinCount);
+  const [binTarget, setBinTarget] = useState<BinTarget | null>(null);
+  const [archivingId, setArchivingId] = useState<string | null>(null);
   const [sheet, setSheet] = useState<SheetId>("transaksi");
   const [filters, setFilters] = useState<TxnFilters>(EMPTY_FILTERS);
   const [toast, setToast] = useState<{ msg: string; tone: "ok" | "error" } | null>(null);
@@ -103,6 +125,34 @@ export function SpreadsheetsClient({ initialTransactions, initialLeases }: { ini
     setSavedAt(l.updatedAt);
   }, []);
 
+  /* ── Sampah & Arsip ── */
+  const onBinned = useCallback((t: BinTarget) => {
+    if (t.kind === "txn") setTxns((list) => list.filter((x) => x.id !== t.item.id));
+    else setLeases((list) => list.filter((x) => x.id !== t.item.id));
+    setBinCount((n) => n + 1);
+  }, []);
+
+  async function archive(t: BinTarget) {
+    setArchivingId(t.item.id);
+    const r = await runBinAction(t.kind, t.item.id, "ARCHIVE");
+    setArchivingId(null);
+    if (!r.ok) {
+      notify(r.error, "error");
+      return;
+    }
+    if (r.kind === "txn") onTxn(r.item);
+    else onLease(r.item);
+    notify(`${r.message} Buka tab Sampah & Arsip untuk mengembalikannya.`);
+  }
+
+  const onRestored = useCallback(
+    (r: BinTarget) => {
+      if (r.kind === "txn") onTxn(r.item);
+      else onLease(r.item);
+    },
+    [onTxn, onLease]
+  );
+
   function setWeight(i: number, bp: number) {
     setWeights((w) => {
       const next = w.map((v, j) => (j === i ? Math.max(0, Math.min(10_000, bp)) : v));
@@ -127,10 +177,12 @@ export function SpreadsheetsClient({ initialTransactions, initialLeases }: { ini
     [syirkah, weights, weightTotal]
   );
 
+  const cashflowRows = includeArchived ? allTxns : txns;
   const buildSheet = (id: SheetId) =>
-    id === "transaksi" ? transactionsSheet(txns) : id === "aruskas" ? cashflowSheet(txns) : id === "syirkah" ? syirkahSheet(syirkah, modeLabel(mode)) : id === "sewa" ? leasesSheet(leases) : catalogSheet();
+    id === "transaksi" ? transactionsSheet(txns) : id === "aruskas" ? cashflowSheet(cashflowRows) : id === "syirkah" ? syirkahSheet(syirkah, modeLabel(mode)) : id === "sewa" ? leasesSheet(leases) : catalogSheet();
 
   async function copyActive() {
+    if (sheet === "sampah") return;
     const ok = await copyText(toTsv(buildSheet(sheet)));
     notify(ok ? "Tab tersalin! Tekan Ctrl+V langsung di Google Sheets." : "Clipboard tidak diizinkan browser. Coba lagi dari tombol yang sama.", ok ? "ok" : "error");
   }
@@ -154,7 +206,8 @@ export function SpreadsheetsClient({ initialTransactions, initialLeases }: { ini
       const a = aggregateLeases(leases);
       return { rows: `${leases.length} kontrak`, sum: `MRR ${rp(a.mrr)}` };
     }
-    const scoped = sheet === "transaksi" ? filterTxns(txns, filters) : txns;
+    if (sheet === "sampah") return { rows: `${binCount} item di Sampah`, sum: "Sampah & Arsip tidak dihitung dalam rumus" };
+    const scoped = sheet === "transaksi" ? filterTxns(txns, filters) : sheet === "aruskas" ? cashflowRows : txns;
     const active = scoped.filter((t) => t.status !== "DIBATALKAN");
     const sum = active.reduce((s, t) => s + t.amountIdr, 0);
     const net = active.reduce((s, t) => s + (t.type === "PEMASUKAN" ? t.amountIdr : -t.amountIdr), 0);
@@ -184,8 +237,8 @@ export function SpreadsheetsClient({ initialTransactions, initialLeases }: { ini
           })}
         </nav>
       </div>
-      {/* Proxy FAB: tombol + di bottom bar mobile membuka pilihan catat cepat */}
-      <button type="button" className="hidden" data-fab-action="" data-fab-label="Catat cepat" onClick={() => setQuickOpen(true)} tabIndex={-1} aria-hidden />
+      {/* Proxy FAB: tombol + di bottom bar mobile membuka pilihan catat cepat (disembunyikan di tab Sampah & Arsip) */}
+      {sheet !== "sampah" && <button type="button" className="hidden" data-fab-action="" data-fab-label="Catat cepat" onClick={() => setQuickOpen(true)} tabIndex={-1} aria-hidden />}
       <MobileSheet open={quickOpen} onOpenChange={setQuickOpen} title="Catat Cepat" description="Pilih jenis catatan pembukuan" dataSheet="quick">
         <ul className="divide-y divide-[#0F4C3A]/[0.06] overflow-hidden rounded-2xl border border-[#0F4C3A]/10">
           {([
@@ -223,7 +276,7 @@ export function SpreadsheetsClient({ initialTransactions, initialLeases }: { ini
             <Link href="/laporan-keuangan" className="mt-0.5 inline-block text-[12.5px] font-semibold text-[#0F4C3A] hover:underline">Lihat Laporan Keuangan Eksekutif →</Link>
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
-            <button type="button" data-export="tsv" onClick={() => void copyActive()} className={cn(ACTION, "border border-[rgba(15,76,58,0.14)] bg-white text-[#0F4C3A] hover:bg-[#EEF5F2]")}>
+            <button type="button" data-export="tsv" onClick={() => void copyActive()} disabled={sheet === "sampah"} title={sheet === "sampah" ? "Tab Sampah & Arsip tidak disalin ke Google Sheets" : undefined} className={cn(ACTION, "border border-[rgba(15,76,58,0.14)] bg-white text-[#0F4C3A] hover:bg-[#EEF5F2] disabled:cursor-not-allowed disabled:opacity-50")}>
               <ClipboardCopy className="h-4 w-4" /> Salin Tab Aktif (Google Sheets)
             </button>
             <button type="button" data-export="xlsx" onClick={downloadXlsx} className={cn(ACTION, "border border-[rgba(15,76,58,0.14)] bg-white text-[#0F4C3A] hover:bg-[#EEF5F2]")}>
@@ -234,18 +287,68 @@ export function SpreadsheetsClient({ initialTransactions, initialLeases }: { ini
             </button>
           </div>
         </div>
-        <UnderlineTabs ariaLabel="Sheet pembukuan" tabs={SHEETS.map((s) => ({ id: s.id, label: s.label }))} value={sheet} onChange={setSheet} />
+        <UnderlineTabs ariaLabel="Sheet pembukuan" tabs={SHEETS.map((s) => ({ id: s.id, label: s.label, badge: s.id === "sampah" ? binCount : undefined }))} value={sheet} onChange={setSheet} />
       </header>
 
       <div role="tabpanel" aria-label={SHEET_TITLE[sheet]} data-active-sheet={sheet}>
         {sheet === "transaksi" && (
-          <SheetTransactions rows={txns} filters={filters} onFilters={setFilters} onSaved={onTxn} notify={notify} draftSeed={draftSeed} onDraftSeedUsed={clearSeed} createRequest={txnRequest} onCreateRequestUsed={clearTxnRequest} />
+          <SheetTransactions
+            rows={txns}
+            filters={filters}
+            onFilters={setFilters}
+            onSaved={onTxn}
+            notify={notify}
+            draftSeed={draftSeed}
+            onDraftSeedUsed={clearSeed}
+            createRequest={txnRequest}
+            onCreateRequestUsed={clearTxnRequest}
+            onArchive={(t) => void archive({ kind: "txn", item: t })}
+            onDelete={(t) => setBinTarget({ kind: "txn", item: t })}
+            archivingId={archivingId}
+          />
         )}
-        {sheet === "aruskas" && <SheetCashflow rows={txns} />}
+        {sheet === "aruskas" && (
+          <div className="space-y-3">
+            <label className="flex items-center justify-between gap-3 rounded-2xl border border-[#0F4C3A]/10 bg-white px-4 py-3 print:hidden" data-include-archived="">
+              <span className="min-w-0">
+                <span className="block text-[13.5px] font-semibold text-[#0F172A]">Sertakan Data Arsip</span>
+                <span className="block text-[12px] text-[#64748B]">
+                  {archivedTxnCount ? `${archivedTxnCount} transaksi di Arsip ikut dihitung saat aktif.` : "Belum ada transaksi di Arsip."} Item di Sampah tidak pernah dihitung.
+                </span>
+              </span>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={includeArchived}
+                aria-label="Sertakan Data Arsip"
+                onClick={() => setIncludeArchived((v) => !v)}
+                data-include-archived-switch=""
+                className={cn("relative h-7 w-12 shrink-0 rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/40", includeArchived ? "bg-[#0F4C3A]" : "bg-[#CBD5E1]")}
+              >
+                <span aria-hidden className={cn("absolute top-0.5 h-6 w-6 rounded-full bg-white shadow transition-[left]", includeArchived ? "left-[22px]" : "left-0.5")} />
+              </button>
+            </label>
+            {includeArchived && <p className="hidden text-[11px] text-[#475569] print:block">Termasuk data Arsip.</p>}
+            <SheetCashflow rows={cashflowRows} />
+          </div>
+        )}
         {sheet === "syirkah" && (
           <SheetSyirkah result={displayed} mode={mode} onMode={setMode} onWeight={setWeight} onResetWeights={resetWeights} weightTotal={weightTotal} />
         )}
-        {sheet === "sewa" && <SheetLeases leases={leases} onLease={onLease} onTransaction={onTxn} notify={notify} createRequest={leaseRequest} onCreateRequestUsed={clearLeaseRequest} />}
+        {sheet === "sewa" && (
+          <SheetLeases
+            leases={leases}
+            onLease={onLease}
+            onTransaction={onTxn}
+            notify={notify}
+            createRequest={leaseRequest}
+            onCreateRequestUsed={clearLeaseRequest}
+            onArchive={(l) => void archive({ kind: "lease", item: l })}
+            onDelete={(l) => setBinTarget({ kind: "lease", item: l })}
+            archivingId={archivingId}
+          />
+        )}
+        {sheet === "sampah" && <SheetTrash canPurge={canPurge} notify={notify} onRestored={onRestored} onCount={setBinCount} />}
         {sheet === "harga" && (
           <SheetCatalog
             onRecordBundle={(d) => {
@@ -255,6 +358,17 @@ export function SpreadsheetsClient({ initialTransactions, initialLeases }: { ini
           />
         )}
       </div>
+
+      <BinDeleteDialog
+        target={binTarget}
+        onClose={() => setBinTarget(null)}
+        onDone={(r) => {
+          const t: BinTarget = r.kind === "txn" ? { kind: "txn", item: r.item } : { kind: "lease", item: r.item };
+          onBinned(t);
+          setBinTarget(null);
+          notify(`${binCode(t)} dipindahkan ke Sampah. Pulihkan kapan saja dari tab Sampah & Arsip.`);
+        }}
+      />
 
       <footer
         data-status-bar=""

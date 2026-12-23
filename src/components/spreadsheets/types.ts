@@ -26,6 +26,13 @@ export interface TxnItem {
   recordedByName: string;
   cancelReason: string | null;
   updatedById: string | null;
+  archivedAt: string | null;
+  archivedById: string | null;
+  archivedByName: string | null;
+  deletedAt: string | null;
+  deletedById: string | null;
+  deletedByName: string | null;
+  deleteReason: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -44,11 +51,38 @@ export interface LeaseItem {
   notes: string | null;
   createdById: string;
   updatedById: string | null;
+  archivedAt: string | null;
+  archivedById: string | null;
+  archivedByName: string | null;
+  deletedAt: string | null;
+  deletedById: string | null;
+  deletedByName: string | null;
+  deleteReason: string | null;
   createdAt: string;
   updatedAt: string;
 }
 
-export type SheetId = "transaksi" | "aruskas" | "syirkah" | "sewa" | "harga";
+/** Baris gabungan tab Sampah & Arsip (dari GET /api/finance/trash-archive). */
+export interface TrashArchiveItem {
+  kind: "txn" | "lease";
+  id: string;
+  code: string;
+  title: string;
+  subtitle: string;
+  amountIdr: number;
+  /** Arah nominal untuk transaksi; kontrak sewa selalu "lease". */
+  flow: "in" | "out" | "lease";
+  state: "trash" | "archive";
+  actorName: string | null;
+  at: string;
+  reason: string | null;
+  cancelled: boolean;
+}
+
+/** Target aksi Sampah/Arsip dari tab Catat Transaksi atau Langganan Sewa. */
+export type BinTarget = { kind: "txn"; item: TxnItem } | { kind: "lease"; item: LeaseItem };
+
+export type SheetId = "transaksi" | "aruskas" | "syirkah" | "sewa" | "harga" | "sampah";
 
 /** `label` tampil di tab Hub; `name` dipakai sebagai nama sheet di file .xlsx agar sama dengan Google Sheet. */
 export const SHEETS: { id: SheetId; label: string; name: string }[] = [
@@ -57,6 +91,7 @@ export const SHEETS: { id: SheetId; label: string; name: string }[] = [
   { id: "syirkah", label: "Bagi Hasil Tim", name: "Bagi_Hasil_Syirkah" },
   { id: "sewa", label: "Langganan Sewa", name: "Tracker_Sewa_Terkelola" },
   { id: "harga", label: "Daftar Harga", name: "Master_Harga_&_Bundling" },
+  { id: "sampah", label: "Sampah & Arsip", name: "Sampah_&_Arsip" },
 ];
 
 export async function apiJson<T>(url: string, init?: RequestInit): Promise<{ ok: true; data: T } | { ok: false; error: string }> {

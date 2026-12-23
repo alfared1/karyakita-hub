@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Ban, ExternalLink, Loader2, Plus, X } from "lucide-react";
+import { Archive, Ban, ExternalLink, Loader2, Plus, Trash2, X } from "lucide-react";
 import type { FinanceCategory, FinanceTxnStatus, FinanceTxnType } from "@prisma/client";
 import { cn } from "@/lib/utils";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -21,6 +21,7 @@ import { apiJson, type TxnItem } from "@/components/spreadsheets/types";
 import { TXN_COLUMNS } from "@/components/spreadsheets/sheet-data";
 import { MasterPicker, emptyDraft, type Draft } from "@/components/spreadsheets/txn-shared";
 import { TxnFormSheet, TxnMobileList, type TxnSheetMode } from "@/components/spreadsheets/sheet-mobile";
+import { ROW_ACTION } from "@/components/spreadsheets/bin-shared";
 
 export { MasterPicker, emptyDraft, type Draft };
 
@@ -65,6 +66,9 @@ export function SheetTransactions({
   onDraftSeedUsed,
   createRequest,
   onCreateRequestUsed,
+  onArchive,
+  onDelete,
+  archivingId,
 }: {
   rows: TxnItem[];
   filters: TxnFilters;
@@ -77,6 +81,10 @@ export function SheetTransactions({
   /** Permintaan dari FAB mobile: buka form Catat Uang Masuk / Keluar. */
   createRequest: null | { type: FinanceTxnType };
   onCreateRequestUsed: () => void;
+  /** Sampah & Arsip: arsipkan 1 klik, atau buka modal hapus ke Sampah. */
+  onArchive: (t: TxnItem) => void;
+  onDelete: (t: TxnItem) => void;
+  archivingId: string | null;
 }) {
   const visible = useMemo(() => filterTxns(rows, filters), [rows, filters]);
   const [edit, setEdit] = useState<{ id: string; key: EditKey; value: string } | null>(null);
@@ -295,6 +303,14 @@ export function SheetTransactions({
           setSheetMode(null);
           openCancel(t);
         }}
+        onArchive={(t) => {
+          setSheetMode(null);
+          onArchive(t);
+        }}
+        onDeleteRequest={(t) => {
+          setSheetMode(null);
+          onDelete(t);
+        }}
       />
 
       <div className="hidden flex-wrap items-center gap-2 md:flex print:hidden" data-txn-filters="">
@@ -324,7 +340,7 @@ export function SheetTransactions({
       </div>
 
       <div className="hidden overflow-x-auto rounded-[14px] border border-[rgba(15,76,58,0.10)] bg-white md:block print:block print:overflow-visible print:border-0">
-        <table className="w-full min-w-[1880px] border-collapse text-[13px] print:min-w-0 print:text-[9px]" data-txn-grid="">
+        <table className="w-full min-w-[2080px] border-collapse text-[13px] print:min-w-0 print:text-[9px]" data-txn-grid="">
           <thead className="sticky top-0 z-[1] bg-[#EEF5F2]">
             <tr>
               <th className="w-10 border-b border-r border-[rgba(15,76,58,0.10)] px-2 py-2 text-center text-[11px] font-semibold text-[#5F6B66] print:hidden">#</th>
@@ -333,7 +349,7 @@ export function SheetTransactions({
                   {c}
                 </th>
               ))}
-              <th className="w-[104px] border-b border-[rgba(15,76,58,0.10)] px-2.5 py-2 text-left font-heading text-[11.5px] font-bold text-[#0F4C3A] print:hidden">Aksi</th>
+              <th className="w-[300px] border-b border-[rgba(15,76,58,0.10)] px-2.5 py-2 text-left font-heading text-[11.5px] font-bold text-[#0F4C3A] print:hidden">Aksi</th>
             </tr>
           </thead>
           <tbody>
@@ -385,16 +401,24 @@ export function SheetTransactions({
                     );
                   })}
                   <td className="border-b border-[rgba(15,76,58,0.06)] px-2 py-1.5 print:hidden">
-                    {!locked && (
-                      <button
-                        type="button"
-                        data-cancel-row={t.transactionCode}
-                        onClick={() => openCancel(t)}
-                        className="inline-flex h-7 items-center gap-1 rounded-[8px] px-2 text-[12px] font-semibold text-[#B45309] hover:bg-[#FEF6E7]"
-                      >
-                        <Ban className="h-3.5 w-3.5" /> Batalkan
+                    <div className="flex items-center gap-0.5">
+                      {!locked && (
+                        <button
+                          type="button"
+                          data-cancel-row={t.transactionCode}
+                          onClick={() => openCancel(t)}
+                          className="inline-flex h-7 items-center gap-1 rounded-[8px] px-2 text-[12px] font-semibold text-[#B45309] hover:bg-[#FEF6E7]"
+                        >
+                          <Ban className="h-3.5 w-3.5" /> Batalkan
+                        </button>
+                      )}
+                      <button type="button" data-archive-row={t.transactionCode} disabled={archivingId === t.id} onClick={() => onArchive(t)} className={cn(ROW_ACTION, "text-[#475569] hover:bg-[#F1F5F9] disabled:opacity-60")}>
+                        {archivingId === t.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Archive className="h-3.5 w-3.5" />} Arsipkan
                       </button>
-                    )}
+                      <button type="button" data-delete-row={t.transactionCode} onClick={() => onDelete(t)} className={cn(ROW_ACTION, "text-[#B91C1C] hover:bg-[#FEF2F2]")}>
+                        <Trash2 className="h-3.5 w-3.5" /> Hapus
+                      </button>
+                    </div>
                   </td>
                 </tr>
               );
