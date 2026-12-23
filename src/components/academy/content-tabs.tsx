@@ -20,6 +20,7 @@ import { notifyWorkspaceMutation } from "@/components/shared/auto-live-sync";
 import { ACADEMY_PROMPT_CATEGORIES, describeLink, toEmbedUrl } from "@/lib/academy";
 import { cn } from "@/lib/utils";
 import { cmsRequest, type PromptItem, type VideoItem } from "@/components/academy/types";
+import { useConfirm } from "@/components/shared/confirm-dialog";
 
 type Access = "FREE" | "LOCKED";
 
@@ -152,6 +153,7 @@ const EMPTY_PROMPT = {
 
 export function PromptsTab({ initial, canManage }: { initial: PromptItem[]; canManage: boolean }) {
   const router = useRouter();
+  const [confirm, confirmDialog] = useConfirm();
   const { items, upsert, remove } = useSyncedList(initial);
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<PromptItem | null>(null);
@@ -217,7 +219,7 @@ export function PromptsTab({ initial, canManage }: { initial: PromptItem[]; canM
   }
 
   async function del(p: PromptItem) {
-    if (!window.confirm(`Hapus prompt "${p.title}"? Prompt langsung hilang dari website.`)) return;
+    if (!(await confirm({ title: `Hapus prompt "${p.title}"?`, description: "Prompt langsung hilang dari website.", confirmLabel: "Hapus Prompt", tone: "danger" }))) return;
     setBusyId(p.id);
     const r = await cmsRequest<{ ok: true }>(`/api/academy-cms/prompts/${p.id}`, "DELETE");
     setBusyId(null);
@@ -230,6 +232,7 @@ export function PromptsTab({ initial, canManage }: { initial: PromptItem[]; canM
 
   return (
     <div className="space-y-5">
+      {confirmDialog}
       <div className="apple-card flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
         <div>
           <p className="text-[15px] font-semibold text-[#1D1D1F]">Perpustakaan Prompt Pack</p>
@@ -384,6 +387,7 @@ const LINK_META: Record<ReturnType<typeof describeLink>, { label: string; classN
 
 export function VideosTab({ initial, canManage }: { initial: VideoItem[]; canManage: boolean }) {
   const router = useRouter();
+  const [confirm, confirmDialog] = useConfirm();
   const { items, upsert, remove } = useSyncedList(initial);
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<VideoItem | null>(null);
@@ -450,7 +454,7 @@ export function VideosTab({ initial, canManage }: { initial: VideoItem[]; canMan
   }
 
   async function del(v: VideoItem) {
-    if (!window.confirm(`Hapus modul "${v.title}"? Modul langsung hilang dari website.`)) return;
+    if (!(await confirm({ title: `Hapus modul "${v.title}"?`, description: "Modul langsung hilang dari website.", confirmLabel: "Hapus Modul", tone: "danger" }))) return;
     setBusyId(v.id);
     const r = await cmsRequest<{ ok: true }>(`/api/academy-cms/videos/${v.id}`, "DELETE");
     setBusyId(null);
@@ -464,6 +468,7 @@ export function VideosTab({ initial, canManage }: { initial: VideoItem[]; canMan
 
   return (
     <div className="space-y-5">
+      {confirmDialog}
       <div className="apple-card flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
         <div>
           <p className="text-[15px] font-semibold text-[#1D1D1F]">Video Webinar &amp; Modul PDF</p>

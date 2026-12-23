@@ -37,6 +37,7 @@ import {
   type AcademyPermissions,
   type ParticipantItem,
 } from "@/components/academy/types";
+import { useConfirm } from "@/components/shared/confirm-dialog";
 
 type Filter = "ALL" | "PENDING" | "ACTIVE" | "REVOKED";
 
@@ -89,6 +90,7 @@ export function ParticipantsTab({
   permissions: AcademyPermissions;
 }) {
   const router = useRouter();
+  const [confirm, confirmDialog] = useConfirm();
   const [items, setItems] = useState(initial);
   const [prevInitial, setPrevInitial] = useState(initial);
   const [filter, setFilter] = useState<Filter>("ALL");
@@ -143,11 +145,12 @@ export function ParticipantsTab({
   }
 
   async function runAction(p: ParticipantItem, action: "verify" | "revoke" | "reactivate" | "regenerate") {
-    const confirmText: Partial<Record<typeof action, string>> = {
-      revoke: `Cabut akses ${p.fullName}? Peserta tidak bisa lagi membuka materi.`,
-      regenerate: `Buat ulang kode untuk ${p.fullName}? Kode lama ${p.accessCode} langsung tidak berlaku.`,
+    const confirmText: Partial<Record<typeof action, { title: string; description: string; confirmLabel: string }>> = {
+      revoke: { title: `Cabut akses ${p.fullName}?`, description: "Peserta tidak bisa lagi membuka materi.", confirmLabel: "Cabut Akses" },
+      regenerate: { title: `Buat ulang kode untuk ${p.fullName}?`, description: `Kode lama ${p.accessCode} langsung tidak berlaku.`, confirmLabel: "Buat Kode Baru" },
     };
-    if (confirmText[action] && !window.confirm(confirmText[action])) return;
+    const ask = confirmText[action];
+    if (ask && !(await confirm({ ...ask, tone: "danger" }))) return;
     setBusyId(p.id);
     setNotice(null);
     const r = await cmsRequest<{ participant: ParticipantItem }>(`/api/academy-cms/participants/${p.id}`, "PATCH", { action });
@@ -167,7 +170,7 @@ export function ParticipantsTab({
   }
 
   async function remove(p: ParticipantItem) {
-    if (!window.confirm(`Hapus permanen data ${p.fullName} (${p.email})? Tindakan ini tidak bisa dibatalkan.`)) return;
+    if (!(await confirm({ title: `Hapus permanen data ${p.fullName}?`, description: `${p.email} · Tindakan ini tidak bisa dibatalkan.`, confirmLabel: "Hapus Permanen", tone: "danger" }))) return;
     setBusyId(p.id);
     const r = await cmsRequest<{ ok: true }>(`/api/academy-cms/participants/${p.id}`, "DELETE");
     setBusyId(null);
@@ -199,6 +202,7 @@ export function ParticipantsTab({
 
   return (
     <div className="space-y-5">
+      {confirmDialog}
       <section className="grid grid-cols-1 gap-4 md:grid-cols-3">
         {[
           { label: "Total Peserta Aktif", value: String(summary.active), icon: BadgeCheck, tone: "bg-[#EEF5F2] text-[#0F4C3A]", key: "active" },

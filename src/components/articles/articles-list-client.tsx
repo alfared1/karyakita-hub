@@ -21,6 +21,7 @@ import {
 } from "@/lib/articles";
 import { cn } from "@/lib/utils";
 import { articleRequest, type ArticleItem, type ArticlePermissions } from "@/components/articles/types";
+import { useConfirm } from "@/components/shared/confirm-dialog";
 
 const STATUS_STYLE: Record<ArticleStatus, string> = {
   DRAFT: "bg-[#767680]/[0.12] text-[#3A3A3C]",
@@ -37,6 +38,7 @@ export function ArticlesListClient({
   permissions: ArticlePermissions;
 }) {
   const router = useRouter();
+  const [confirm, confirmDialog] = useConfirm();
   const [category, setCategory] = useState<"ALL" | ArticleCategory>("ALL");
   const [status, setStatus] = useState<"ALL" | ArticleStatus>("ALL");
   const [query, setQuery] = useState("");
@@ -77,15 +79,15 @@ export function ArticlesListClient({
     router.refresh();
   }
 
-  function togglePublish(a: ArticleItem) {
+  async function togglePublish(a: ArticleItem) {
     const live = a.status === "PUBLISHED";
-    if (live && !window.confirm(`Tarik "${a.title}" dari website publik? Status kembali ke Draf.`)) return;
+    if (live && !(await confirm({ title: `Tarik "${a.title}" dari website publik?`, description: "Status kembali ke Draf.", confirmLabel: "Tarik dari Website", tone: "danger" }))) return;
     void run(a.id, "PATCH", { status: live ? "DRAFT" : "PUBLISHED" });
   }
 
-  function remove(a: ArticleItem) {
-    const note = a.status === "PUBLISHED" ? " Artikel ini sedang tayang dan langsung hilang dari website." : "";
-    if (!window.confirm(`Hapus artikel "${a.title}" secara permanen?${note}`)) return;
+  async function remove(a: ArticleItem) {
+    const note = a.status === "PUBLISHED" ? "Artikel ini sedang tayang dan langsung hilang dari website." : "Tindakan ini tidak bisa dibatalkan.";
+    if (!(await confirm({ title: `Hapus artikel "${a.title}" secara permanen?`, description: note, confirmLabel: "Hapus Artikel", tone: "danger" }))) return;
     void run(a.id, "DELETE");
   }
 
@@ -164,6 +166,7 @@ export function ArticlesListClient({
 
   return (
     <div className="space-y-4">
+      {confirmDialog}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {statCards.map((s) => (
           <div key={s.label} className="apple-card p-4 max-md:rounded-2xl max-md:p-3.5 max-md:shadow-[0_2px_10px_-4px_rgba(15,76,58,0.08)]" data-article-stat={s.label}>

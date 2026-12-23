@@ -41,6 +41,7 @@ import { useArticleSave, type SaveState } from "@/components/articles/editor/use
 import type { ArticleItem, ArticlePermissions } from "@/components/articles/types";
 import { OnboardingTour, type TourMode, type TourTarget } from "@/components/articles/editor/onboarding-tour";
 import type { ArticleOnboardingStatus } from "@/lib/onboarding";
+import { useConfirm } from "@/components/shared/confirm-dialog";
 
 const SAVE_LABEL: Record<SaveState, string> = {
   idle: "",
@@ -69,6 +70,7 @@ export function ArticleEditor({
   onboarding: ArticleOnboardingStatus;
 }) {
   const router = useRouter();
+  const [confirm, confirmDialog] = useConfirm();
   const [initial] = useState(() => toForm(article, defaults));
   const save = useArticleSave(article, initial);
   const { form, update, restore } = save;
@@ -253,8 +255,8 @@ export function ArticleEditor({
         if (!["title", "contentMarkdown"].includes(String(problem.path[0]))) setDrawer("pengaturan");
         return;
       }
-      if (warnings.length > 0 && !window.confirm(`Brand Copy Guard menemukan:\n\n- ${warnings.join("\n- ")}\n\nTetap lanjutkan?`)) return;
-    } else if (!window.confirm("Artikel tidak akan tampil di website publik. Lanjutkan?")) return;
+      if (warnings.length > 0 && !(await confirm({ title: "Brand Copy Guard menemukan catatan", description: "Periksa dulu sebelum tayang. Tetap lanjutkan?", items: warnings, confirmLabel: "Tetap Lanjutkan" }))) return;
+    } else if (!(await confirm({ title: primary.label === "Batalkan Jadwal" ? "Batalkan jadwal tayang?" : "Tarik artikel dari website?", description: "Artikel tidak akan tampil di website publik.", confirmLabel: primary.label, tone: "danger" }))) return;
 
     setCommitting(true);
     const ok = await save.commit(status);
@@ -340,6 +342,7 @@ export function ArticleEditor({
 
   return (
     <div className="kk-editor min-h-screen" data-article-editor="">
+      {confirmDialog}
       <header className="sticky top-0 z-30 flex h-14 items-center gap-1 border-b border-[var(--ke-line)] bg-[color-mix(in_srgb,var(--ke-bg)_85%,transparent)] px-2 backdrop-blur-md sm:gap-1.5 sm:px-3">
         <button type="button" onClick={() => void goBack()} aria-label="Kembali ke daftar artikel" title="Daftar artikel" className={barButton}>
           <ArrowLeft className="h-[18px] w-[18px]" />
@@ -447,7 +450,7 @@ export function ArticleEditor({
                   <button type="button" className="font-semibold underline" onClick={() => void save.flush()}>Coba simpan lagi</button>
                 )}
                 {save.state === "local" && !save.error && (
-                  <button type="button" className="font-semibold underline" onClick={() => window.confirm("Buang perubahan yang belum tayang?") && save.discardLocal()}>
+                  <button type="button" className="font-semibold underline" onClick={() => void confirm({ title: "Buang perubahan yang belum tayang?", description: "Isi kembali ke versi terakhir yang tersimpan di server.", confirmLabel: "Buang Perubahan", tone: "danger" }).then((ok) => ok && save.discardLocal())}>
                     Buang perubahan
                   </button>
                 )}

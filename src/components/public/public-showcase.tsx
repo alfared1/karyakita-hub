@@ -69,49 +69,49 @@ const TEAM_PUBLIC = [
     name: "Alfatih",
     fullName: "Alfatih",
     role: "Chief Executive Officer (CEO) & Chief Technology/AI Officer (CTO)",
-    focus: "Strategi Studio, Arsitektur Web (Lini 2) & AI Academy (Lini 5)",
+    focus: "Strategi Studio, Arsitektur Web (WebTech) & AI Academy",
     color: "#0F4C3A",
   },
   {
     name: "Ilham",
     fullName: "Ilham Akbar",
     role: "Chief Business Development & Data Officer (CBDO / CDO)",
-    focus: "Kemitraan B2B, Validasi Pasar & Assist & Data (Lini 3)",
+    focus: "Kemitraan B2B, Validasi Pasar & Assist & Data",
     color: "#0369A1",
   },
   {
     name: "Hilwa",
     fullName: "Hilwa",
     role: "Chief Operating Officer (COO) & Head of Project Management",
-    focus: "Operasional & SLA (Lini 1–5) & Eksekusi Event (Lini 5)",
+    focus: "Operasional & SLA Lintas Layanan & Eksekusi Event AI Academy",
     color: "#14532D",
   },
   {
     name: "Syarah",
     fullName: "Syarah",
     role: "Chief Marketing & Brand Officer (CMO)",
-    focus: "Branding, Pemasaran Digital Organik & Spesialis F&B (Lini 1 & 4)",
+    focus: "Branding, Pemasaran Digital Organik & Spesialis F&B (Design & Media)",
     color: "#BE185D",
   },
   {
     name: "Aywa",
     fullName: "Aywa",
     role: "Chief Revenue & Affiliate Growth Officer (CRO)",
-    focus: "Monetisasi Affiliate & Omnichannel (Lini 3 & 4)",
+    focus: "Monetisasi Affiliate & Omnichannel (Assist & Media)",
     color: "#4338CA",
   },
   {
     name: "Novita",
     fullName: "Novita",
     role: "Chief Financial & Systems Promotion Officer (CFO / VP Growth Systems)",
-    focus: "Keuangan Syariah Ultra-Lean, Data & Sistem Promosi (Lini 3–5)",
+    focus: "Keuangan Syariah Ultra-Lean, Data & Sistem Promosi",
     color: "#B45309",
   },
   {
     name: "Ahmad",
     fullName: "Ahmad",
     role: "Creative Director & Lead Multimedia Producer",
-    focus: "Produksi Visual, Desain Grafis, Figma & Video Editing (Lini 1 & 4)",
+    focus: "Produksi Visual, Desain Grafis, Figma & Video Editing (Design & Media)",
     color: "#0F766E",
   },
 ];
@@ -417,14 +417,14 @@ export function PublicShowcase({ isAuthenticated = false }: PublicShowcaseProps)
           </div>
         </section>
 
-        {/* 5 Lini Bisnis KaryaKita */}
+        {/* 5 Layanan KaryaKita */}
         <section className="space-y-5">
           <div className="max-w-2xl">
             <p className="text-[12.5px] font-semibold uppercase tracking-wider text-[#B45309]">
               Ekosistem KaryaKita
             </p>
             <h2 className="mt-1 font-heading text-[24px] sm:text-[28px] font-bold tracking-[-0.02em] text-[#1D1D1F]">
-              Menggerakkan 5 Lini Bisnis dalam Satu Sistem
+              Menggerakkan 5 Layanan dalam Satu Sistem
             </h2>
           </div>
 

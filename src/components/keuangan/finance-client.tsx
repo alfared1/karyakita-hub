@@ -241,7 +241,7 @@ export function FinanceClient({ initialRecords, currentUser }: FinanceClientProp
             <span className="text-[13px] font-medium text-[#6E6E73] max-md:text-xs max-md:font-normal max-md:leading-snug max-md:text-[#64748B]">
               Arus Kas (Masuk &amp; Keluar)
             </span>
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-sky-700 max-md:h-9 max-md:w-9 max-md:rounded-full max-md:bg-[#EEF5F2] max-md:text-[#0F4C3A]">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#EEF5F2] text-[#0F4C3A] max-md:h-9 max-md:w-9 max-md:rounded-full">
               <ArrowDownUp className="h-4 w-4" strokeWidth={1.75} />
             </span>
           </div>

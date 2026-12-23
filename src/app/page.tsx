@@ -280,7 +280,7 @@ export default async function HomePage() {
               <span className="text-[13px] font-medium text-[#6E6E73] max-md:text-xs max-md:font-normal max-md:leading-snug max-md:text-[#64748B]">
                 Prospek Klien Aktif
               </span>
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-sky-700 max-md:h-9 max-md:w-9 max-md:rounded-full max-md:bg-[#EEF5F2] max-md:text-[#0F4C3A]">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#EEF5F2] text-[#0F4C3A] max-md:h-9 max-md:w-9 max-md:rounded-full">
                 <BriefcaseBusiness className="h-4 w-4" strokeWidth={1.75} />
               </span>
             </div>
@@ -472,13 +472,13 @@ export default async function HomePage() {
           </div>
         </section>
 
-        {/* Ekosistem 5 Lini Bisnis & PIC */}
+        {/* Ekosistem 5 Layanan & PIC */}
         <section className="apple-card p-6 space-y-4">
           <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-2">
               <Layers className="h-[18px] w-[18px] text-[#0F4C3A]" strokeWidth={1.75} />
               <h3 className="font-heading text-[17px] font-semibold text-[#1D1D1F]">
-                5 Lini Bisnis &amp; PIC Studio
+                5 Layanan &amp; PIC Studio
               </h3>
             </div>
             <Link

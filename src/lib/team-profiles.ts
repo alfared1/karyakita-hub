@@ -14,31 +14,31 @@ export interface CoFounderProfileMeta {
 
 export const BUSINESS_LINES = [
   {
-    code: "Lini 1",
+    code: "Layanan 01",
     name: "KaryaKita Design",
     focus: "Brand Identity, Desain Grafis & UI/UX",
     lead: "Ahmad, Syarah & Novita",
   },
   {
-    code: "Lini 2",
+    code: "Layanan 02",
     name: "KaryaKita WebTech",
     focus: "Web Engineering, Sistem Internal & Scale-Up",
     lead: "Alfatih, Ilham & Novita",
   },
   {
-    code: "Lini 3",
+    code: "Layanan 03",
     name: "KaryaKita Assist & Data",
     focus: "Analisis Bisnis, Data & Bantuan Teknis",
     lead: "Ilham, Hilwa, Aywa & Novita",
   },
   {
-    code: "Lini 4",
+    code: "Layanan 04",
     name: "KaryaKita Media & Affiliate",
     focus: "Konten Kreatif, Affiliate & Sistem Promosi",
     lead: "Syarah, Aywa, Ahmad & Novita",
   },
   {
-    code: "Lini 5",
+    code: "Layanan 05",
     name: "KaryaKita AI Academy",
     focus: "Kurikulum AI, Workshop Publik & In-House",
     lead: "Alfatih, Hilwa & Novita",
@@ -51,7 +51,7 @@ export const CO_FOUNDER_PROFILES: Record<string, CoFounderProfileMeta> = {
     displayName: "Alfatih",
     shortTitle: "CEO & CTO",
     fullTitle: "Chief Executive Officer (CEO) & Chief Technology/AI Officer (CTO)",
-    businessLines: ["Lini 2 · WebTech", "Lini 5 · AI Academy"],
+    businessLines: ["WebTech", "AI Academy"],
     interests: "Pendidikan, Teknologi, Keuangan, Manajemen",
     passion:
       "AI Content Creation, Prompt Engineering, Editing, Design Graphics, UI/UX, Web Development, Software Engineering",
@@ -62,12 +62,12 @@ export const CO_FOUNDER_PROFILES: Record<string, CoFounderProfileMeta> = {
           "Memimpin arah strategis KaryaKita, memimpin musyawarah (syura), dan menjadi pengambil keputusan akhir atas arah produk serta disiplin efisiensi ultra-lean bootstrapping.",
       },
       {
-        heading: "Arsitektur Teknologi & Web (Lini 2)",
+        heading: "Arsitektur Teknologi & Web (WebTech)",
         detail:
           "Memimpin pengembangan software engineering, arsitektur website (Zero-Cost Tech Stack hingga scale-up), dan standar UI/UX.",
       },
       {
-        heading: "Kepala Akademi & R&D AI (Lini 5)",
+        heading: "Kepala Akademi & R&D AI (AI Academy)",
         detail:
           "Merancang kurikulum, silabus Prompt Engineering, serta memimpin workshop KaryaKita AI Academy (Batch Publik maupun In-House).",
       },
@@ -78,7 +78,7 @@ export const CO_FOUNDER_PROFILES: Record<string, CoFounderProfileMeta> = {
     displayName: "Ilham Akbar",
     shortTitle: "CBDO / CDO",
     fullTitle: "Chief Business Development & Data Officer (CBDO / CDO)",
-    businessLines: ["Lini 3 · Assist & Data", "Kemitraan B2B"],
+    businessLines: ["Assist & Data", "Kemitraan B2B"],
     interests: "Bisnis, Manajemen, TI, Pengembangan UMKM",
     passion:
       "Business Development, Digital Business Support, Business Analysis, Data Management, UMKM Digitalization",
@@ -89,7 +89,7 @@ export const CO_FOUNDER_PROFILES: Record<string, CoFounderProfileMeta> = {
           "Memimpin negosiasi komersial, penyusunan proposal B2B, dan akuisisi mitra usaha menengah ke atas serta program naik kelas UMKM.",
       },
       {
-        heading: "Analisis Bisnis & Manajemen Data (Lini 3)",
+        heading: "Analisis Bisnis & Manajemen Data (Assist & Data)",
         detail:
           "Memimpin lini KaryaKita Assist & Data, mengubah data mentah klien menjadi rekomendasi peningkatan valuasi bisnis.",
       },
@@ -105,22 +105,22 @@ export const CO_FOUNDER_PROFILES: Record<string, CoFounderProfileMeta> = {
     displayName: "Hilwa",
     shortTitle: "COO & Head of PM",
     fullTitle: "Chief Operating Officer (COO) & Head of Project Management",
-    businessLines: ["Lintas Lini 1–5", "Lini 5 · Event"],
+    businessLines: ["Lintas Layanan", "AI Academy · Event"],
     interests: "Bisnis, Desain, Manajemen",
     passion: "Digital Business Support, Editing, Project/Event Management",
     duties: [
       {
-        heading: "Manajemen Operasional & SLA (Lintas Lini 1–5)",
+        heading: "Manajemen Operasional & SLA (Lintas Layanan)",
         detail:
           "Mengelola kapasitas produksi harian, penjadwalan sprint (Kanban/Gantt Chart), serta memastikan seluruh proyek selesai tepat waktu dengan standar Itqan.",
       },
       {
-        heading: "Direktur Eksekusi Event & Workshop (Lini 5)",
+        heading: "Direktur Eksekusi Event & Workshop (AI Academy)",
         detail:
           "Mengelola operasional penyelenggaraan kelas/event pelatihan AI (termasuk Pre-Order Batch 1) dari pendaftaran hingga evaluasi peserta.",
       },
       {
-        heading: "Dukungan Bisnis Digital (Lini 3)",
+        heading: "Dukungan Bisnis Digital (Assist & Data)",
         detail:
           "Mengoordinasikan alur pemenuhan layanan bantuan teknis dan dokumentasi klien.",
       },
@@ -131,13 +131,13 @@ export const CO_FOUNDER_PROFILES: Record<string, CoFounderProfileMeta> = {
     displayName: "Syarah",
     shortTitle: "CMO",
     fullTitle: "Chief Marketing & Brand Officer (CMO)",
-    businessLines: ["Lini 1 · Design", "Lini 4 · Media"],
+    businessLines: ["Design", "Media & Affiliate"],
     interests: "Bisnis, Manajemen, Pemasaran",
     passion:
       "Food Business, Cooking, Digital Marketing, Content Creation, Product Development, Branding & Promotion",
     duties: [
       {
-        heading: "Strategi STP, Branding & Komunikasi (Lini 1 & 4)",
+        heading: "Strategi STP, Branding & Komunikasi (Design & Media)",
         detail:
           "Merancang posisi merek (positioning), narasi storytelling iklan, serta kampanye pemasaran digital Islami organik berbiaya nol (low CAC) selama fase bootstrapping.",
       },
@@ -153,16 +153,16 @@ export const CO_FOUNDER_PROFILES: Record<string, CoFounderProfileMeta> = {
     displayName: "Aywa",
     shortTitle: "CRO",
     fullTitle: "Chief Revenue & Affiliate Growth Officer (CRO)",
-    businessLines: ["Lini 3 · Assist", "Lini 4 · Affiliate"],
+    businessLines: ["Assist & Data", "Media & Affiliate"],
     passion: "Jasa Affiliate, Promosi Barang Online/Offline, Jasa Desain, Editing, Jasa Tugas",
     duties: [
       {
-        heading: "Monetisasi Affiliate & Penjualan Omnichannel (Lini 4)",
+        heading: "Monetisasi Affiliate & Penjualan Omnichannel (Media & Affiliate)",
         detail:
           "Memimpin jaringan pemasaran afiliasi tanpa modal stok, skema promosi online/offline, dan optimasi konversi penjualan produk mitra.",
       },
       {
-        heading: "Eksekusi Pemenuhan Tugas & Konten (Lini 3 & 4)",
+        heading: "Eksekusi Pemenuhan Tugas & Konten (Assist & Media)",
         detail:
           "Menggerakkan pemenuhan layanan bantuan teknis/tugas (quick cash) serta memproduksi video pendek berorientasi konversi (hard/soft selling).",
       },
@@ -173,17 +173,17 @@ export const CO_FOUNDER_PROFILES: Record<string, CoFounderProfileMeta> = {
     displayName: "Novita",
     shortTitle: "CFO / VP Growth Systems",
     fullTitle: "Chief Financial & Systems Promotion Officer (CFO / VP of Growth Systems)",
-    businessLines: ["Lini 1 · Design", "Lini 2 · WebTech", "Lini 3 · Data", "Lini 4 & 5 · Sistem"],
+    businessLines: ["Design", "WebTech", "Assist & Data", "Sistem Promosi & Event"],
     passion:
       "Bisnis, Desain, Sistem Promosi, Data Creation, Editing, Project/Event Management",
     duties: [
       {
         heading: "Tata Kelola Keuangan Ultra-Lean Bootstrapping, Pencatatan & Data",
         detail:
-          "Mengelola rekening bank syariah terpisah, arus kas mandiri, pencatatan transaksi (neraca, laba rugi, BEP, qardh modal awal, Graduation Rule laba ditahan, bagi hasil syirkah), serta penyusunan basis data (data creation) pada Lini 3.",
+          "Mengelola rekening bank syariah terpisah, arus kas mandiri, pencatatan transaksi (neraca, laba rugi, BEP, qardh modal awal, Graduation Rule laba ditahan, bagi hasil syirkah), serta penyusunan basis data (data creation) pada layanan Assist & Data.",
       },
       {
-        heading: "Arsitektur Sistem Promosi & Co-Lead Event (Lini 4 & 5)",
+        heading: "Arsitektur Sistem Promosi & Co-Lead Event (Media & AI Academy)",
         detail:
           "Merancang sistem otomasi promosi terstruktur, mendukung desain kampanye, dan berkolaborasi dengan COO dalam manajemen proyek/event.",
       },
@@ -194,11 +194,11 @@ export const CO_FOUNDER_PROFILES: Record<string, CoFounderProfileMeta> = {
     displayName: "Ahmad",
     shortTitle: "Creative Director",
     fullTitle: "Creative Director & Lead Multimedia Producer",
-    businessLines: ["Lini 1 · Design", "Lini 4 · Media"],
+    businessLines: ["Design", "Media & Affiliate"],
     passion: "Editing, Desain",
     duties: [
       {
-        heading: "Produksi Visual & Penjaga Mutu Kreatif (Lini 1 & 4)",
+        heading: "Produksi Visual & Penjaga Mutu Kreatif (Design & Media)",
         detail:
           "Memimpin eksekusi produksi desain grafis tingkat lanjut, mockup Figma, dan post-production/video editing untuk iklan komersial klien.",
       },

@@ -192,12 +192,12 @@ export function TeamClient({ initialUsers, currentUserRole, initialAuditLogs = [
         </div>
       )}
 
-      {/* Ringkasan 5 Lini Bisnis KaryaKita */}
+      {/* Ringkasan 5 Layanan KaryaKita */}
       <section className="aurora-card p-5 sm:p-6 space-y-4">
         <div className="flex items-center gap-2 text-[#0F4C3A]">
           <Layers className="h-[18px] w-[18px]" strokeWidth={1.75} />
           <h3 className="font-heading text-[16px] font-semibold text-[#1D1D1F]">
-            Struktur 5 Lini Bisnis KaryaKita AI &amp; Venture Studio
+            Struktur 5 Layanan KaryaKita AI &amp; Venture Studio
           </h3>
         </div>
 
@@ -273,7 +273,7 @@ export function TeamClient({ initialUsers, currentUserRole, initialAuditLogs = [
                   </Badge>
                 </div>
 
-                {/* Lini Bisnis & Divisi Chips */}
+                {/* Layanan & Divisi Chips */}
                 {profile && (
                   <div className="flex flex-wrap gap-1.5">
                     {profile.businessLines.map((line) => (
@@ -525,7 +525,7 @@ export function TeamClient({ initialUsers, currentUserRole, initialAuditLogs = [
 
         <div className="mt-4 flex items-center gap-2 text-[12.5px] text-[#6E6E73]">
           <CheckCircle2 className="h-4 w-4 text-[#0F4C3A]" strokeWidth={1.75} />
-          <span>7 Co-Founder STMIK Tazkia terhubung lintas 5 Lini Bisnis KaryaKita</span>
+          <span>7 Co-Founder STMIK Tazkia terhubung lintas 5 Layanan KaryaKita</span>
         </div>
       </div>
     </div>
