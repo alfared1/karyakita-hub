@@ -5,6 +5,7 @@ import { requirePageContext } from "@/lib/server-shell";
 import { isMissingTable } from "@/lib/article-server";
 import { ArticlesNotReady, articleAuthors, articlePermissions } from "@/lib/article-page";
 import { ArticleEditor } from "@/components/articles/article-editor";
+import { loadArticleOnboarding } from "@/lib/onboarding-server";
 import { serializeArticle } from "@/components/articles/types";
 
 export const dynamic = "force-dynamic";
@@ -29,6 +30,7 @@ export default async function EditArticlePage({ params }: { params: Promise<{ id
       defaults={{ authorName: row.authorName, authorRole: row.authorRole }}
       authors={articleAuthors(teamMembers)}
       permissions={articlePermissions({ role: user.role, division: user.division })}
+      onboarding={await loadArticleOnboarding(user.id, user.role)}
     />
   );
 }

@@ -38,6 +38,8 @@ export interface TeamMemberRow {
   activeTaskCount: number;
   doneTaskCount: number;
   leadCount: number;
+  /** null bila penonton bukan SUPER_ADMIN. */
+  articleOnboardingDone?: boolean | null;
 }
 
 interface AuthAuditRow {
@@ -252,6 +254,18 @@ export function TeamClient({ initialUsers, currentUserRole, initialAuditLogs = [
                       <p className="text-[13px] font-semibold text-[#0F4C3A] leading-snug">
                         {profile?.fullTitle ?? `Divisi ${member.division}`}
                       </p>
+                      {typeof member.articleOnboardingDone === "boolean" && (
+                        <span
+                          data-onboarding-badge={member.articleOnboardingDone ? "done" : "pending"}
+                          className={
+                            member.articleOnboardingDone
+                              ? "mt-1.5 inline-flex items-center rounded-full bg-[#EEF5F2] px-2 py-0.5 text-[11px] font-semibold text-[#0F4C3A]"
+                              : "mt-1.5 inline-flex items-center rounded-full bg-[#FEF6E7] px-2 py-0.5 text-[11px] font-semibold text-[#B45309]"
+                          }
+                        >
+                          {member.articleOnboardingDone ? "Panduan Editor ✓" : "Belum Onboarding"}
+                        </span>
+                      )}
                     </div>
                   </div>
                   <Badge shape="square" className={roleMeta.badgeClass}>

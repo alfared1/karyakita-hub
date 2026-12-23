@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
   ArrowLeft,
+  CheckCircle2,
+  CircleHelp,
   ExternalLink,
   Eye,
   ImagePlus,
@@ -37,6 +39,8 @@ import type { ArticleTemplate } from "@/components/articles/editor/templates";
 import { altFromFileName, uploadArticleImage } from "@/components/articles/editor/upload";
 import { useArticleSave, type SaveState } from "@/components/articles/editor/use-article-save";
 import type { ArticleItem, ArticlePermissions } from "@/components/articles/types";
+import { OnboardingTour, type TourMode, type TourTarget } from "@/components/articles/editor/onboarding-tour";
+import type { ArticleOnboardingStatus } from "@/lib/onboarding";
 
 const SAVE_LABEL: Record<SaveState, string> = {
   idle: "",
@@ -49,18 +53,20 @@ const SAVE_LABEL: Record<SaveState, string> = {
 };
 
 const barButton =
-  "inline-flex h-9 min-w-9 shrink-0 items-center justify-center gap-1.5 rounded-[10px] px-2 text-[13px] font-semibold text-[var(--ke-ink)] transition-colors hover:bg-[var(--ke-tint)] disabled:opacity-35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:color-mix(in_srgb,var(--ke-accent)_40%,transparent)]";
+  "inline-flex h-9 min-w-8 shrink-0 items-center justify-center gap-1.5 rounded-[10px] px-2 text-[13px] sm:min-w-9 font-semibold text-[var(--ke-ink)] transition-colors hover:bg-[var(--ke-tint)] disabled:opacity-35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:color-mix(in_srgb,var(--ke-accent)_40%,transparent)]";
 
 export function ArticleEditor({
   article,
   defaults,
   authors,
   permissions,
+  onboarding,
 }: {
   article: ArticleItem | null;
   defaults: { authorName: string; authorRole: string };
   authors: AuthorOption[];
   permissions: ArticlePermissions;
+  onboarding: ArticleOnboardingStatus;
 }) {
   const router = useRouter();
   const [initial] = useState(() => toForm(article, defaults));
@@ -76,6 +82,14 @@ export function ArticleEditor({
   const [assetVersion, setAssetVersion] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
   const [committing, setCommitting] = useState(false);
+
+  /* ── Panduan wajib (Gated Onboarding) ── */
+
+  const [onboardingStatus, setOnboardingStatus] = useState(onboarding);
+  const [tour, setTour] = useState<{ mode: TourMode; key: number } | null>(() => (onboarding.completed ? null : { mode: "gate", key: 0 }));
+  const [toast, setToast] = useState<string | null>(null);
+  // Editor terkunci selama panduan wajib belum selesai: kanvas, judul, dan tombol tayang nonaktif.
+  const locked = tour?.mode === "gate";
 
   /* ── Editor Tiptap ── */
 
@@ -110,6 +124,7 @@ export function ArticleEditor({
   const editor = useEditor({
     immediatelyRender: false,
     shouldRerenderOnTransaction: false,
+    editable: onboarding.completed,
     extensions,
     content: markdownToDoc(initial.contentMarkdown),
     editorProps: {
@@ -146,6 +161,42 @@ export function ArticleEditor({
     editor,
     selector: ({ editor: e }) => ({ undo: e?.can().undo() ?? false, redo: e?.can().redo() ?? false }),
   });
+
+  useEffect(() => {
+    if (editor && editor.isEditable === locked) editor.setEditable(!locked, false);
+  }, [editor, locked]);
+
+  useEffect(() => {
+    if (!toast) return;
+    const id = window.setTimeout(() => setToast(null), 3600);
+    return () => window.clearTimeout(id);
+  }, [toast]);
+
+  function tourStep(target: TourTarget | null) {
+    setDrawer(null);
+    setPanel(target === "templates-sidebar" ? "template" : target === "brand-guard" ? "brand" : null);
+  }
+
+  function endTour() {
+    setTour(null);
+    setPanel(null);
+  }
+
+  function onboardingDone(status: ArticleOnboardingStatus) {
+    setOnboardingStatus(status);
+    endTour();
+    setToast("Siap menulis! Panduan Editor telah diselesaikan.");
+    requestAnimationFrame(() => document.querySelector<HTMLTextAreaElement>("[data-title-field]")?.focus());
+    router.refresh();
+  }
+
+  async function resetOnboarding() {
+    const res = await fetch("/api/user/onboarding/article-editor", { method: "DELETE" }).catch(() => null);
+    if (!res?.ok) return false;
+    setOnboardingStatus((await res.json()) as ArticleOnboardingStatus);
+    setTour((t) => ({ mode: "gate", key: (t?.key ?? 0) + 1 }));
+    return true;
+  }
 
   /* ── Pulihkan perubahan yang belum terkirim dari perangkat ini ── */
 
@@ -301,6 +352,7 @@ export function ArticleEditor({
           onChange={(e) => setTitle(e.target.value)}
           placeholder="Artikel tanpa judul"
           aria-label="Judul draf"
+          disabled={locked}
           className="hidden h-9 min-w-0 max-w-[340px] flex-1 truncate rounded-[9px] bg-transparent px-2 font-heading text-[14px] font-bold tracking-[-0.01em] text-[var(--ke-ink)] outline-none placeholder:text-[var(--ke-muted)] hover:bg-[var(--ke-tint)] focus:bg-[var(--ke-tint)] sm:block"
         />
         <span
@@ -314,12 +366,23 @@ export function ArticleEditor({
           {SAVE_LABEL[save.state]}
         </span>
         <div className="ml-auto flex items-center gap-0.5 sm:gap-1">
+          <button
+            type="button"
+            aria-label="Panduan editor"
+            title="Panduan editor"
+            data-onboarding-help=""
+            onClick={() => setTour((t) => ({ mode: onboardingStatus.completed || !locked ? "replay" : "gate", key: (t?.key ?? 0) + 1 }))}
+            className={barButton}
+          >
+            <CircleHelp className="h-4 w-4" /> <span className="hidden xl:inline">Panduan</span>
+          </button>
           <button type="button" aria-label="Urungkan" title="Urungkan" disabled={!history?.undo} onClick={() => editor?.chain().focus().undo().run()} className={barButton}>
             <Undo2 className="h-4 w-4" />
           </button>
           <button type="button" aria-label="Ulangi" title="Ulangi" disabled={!history?.redo} onClick={() => editor?.chain().focus().redo().run()} className={barButton}>
             <Redo2 className="h-4 w-4" />
           </button>
+          <div data-onboarding-target="seo-and-publish" className="flex items-center gap-0.5 rounded-[12px] sm:gap-1">
           <button type="button" aria-label="Pratinjau" onClick={() => setPreview("desktop")} className={barButton}>
             <Eye className="h-4 w-4" /> <span className="hidden md:inline">Pratinjau</span>
           </button>
@@ -335,7 +398,7 @@ export function ArticleEditor({
           <button
             type="button"
             data-primary-action=""
-            disabled={committing}
+            disabled={committing || locked}
             onClick={() => void runPrimary()}
             className={cn(
               "ml-1 inline-flex h-9 shrink-0 items-center gap-1.5 rounded-[10px] px-3 text-[13px] font-semibold text-white transition-colors disabled:opacity-60 sm:px-4",
@@ -345,6 +408,7 @@ export function ArticleEditor({
             {committing && <Loader2 className="h-4 w-4 animate-spin" />}
             {primary.label}
           </button>
+          </div>
         </div>
       </header>
 
@@ -401,7 +465,7 @@ export function ArticleEditor({
               </button>
             )}
 
-            <div className="kk-sheet px-5 py-6 sm:px-8 sm:py-10">
+            <div className="kk-sheet px-5 py-6 sm:px-8 sm:py-10" data-onboarding-target="editor-canvas">
               <CoverBanner
                 url={form.coverImageUrl}
                 alt={form.coverAlt}
@@ -411,7 +475,7 @@ export function ArticleEditor({
                 onPosition={(coverPosition) => update({ coverPosition })}
                 onRemove={() => update({ coverImageUrl: "", coverAlt: "", coverPosition: "center" })}
               />
-              <TitleField value={form.title} onChange={setTitle} onEnter={() => editor?.commands.focus("start")} />
+              <TitleField value={form.title} onChange={setTitle} onEnter={() => editor?.commands.focus("start")} disabled={locked} />
               <EditorContent editor={editor} className="mt-5" />
             </div>
             <p className="mt-3 px-1 text-[12px] tabular-nums text-[var(--ke-muted)]" data-article-readtime="">
@@ -461,6 +525,28 @@ export function ArticleEditor({
         onUploaded={() => setAssetVersion((v) => v + 1)}
       />
 
+      {tour && (
+        <OnboardingTour
+          key={tour.key}
+          mode={tour.mode}
+          isSuperAdmin={onboardingStatus.isSuperAdmin}
+          onStep={tourStep}
+          onCompleted={onboardingDone}
+          onClose={endTour}
+          onResetSelf={onboardingStatus.isSuperAdmin ? resetOnboarding : undefined}
+        />
+      )}
+
+      {toast && (
+        <div
+          role="status"
+          data-editor-toast=""
+          className="fixed bottom-5 left-1/2 z-[95] flex max-w-[calc(100vw-24px)] -translate-x-1/2 items-center gap-2 rounded-[14px] border border-[rgba(15,76,58,0.10)] bg-white px-4 py-3 text-[13px] font-semibold text-[#0F4C3A] shadow-[0_12px_32px_-12px_rgba(15,31,26,0.3)]"
+        >
+          <CheckCircle2 className="h-4 w-4 shrink-0" /> {toast}
+        </div>
+      )}
+
       <Dialog open={template !== null} onOpenChange={(open) => !open && setTemplate(null)}>
         <DialogContent>
           <DialogHeader>
@@ -484,7 +570,7 @@ const figure = (img: PickedImage): DocNode => ({ type: "figureImage", attrs: { .
 
 const imageFiles = (data: DataTransfer | null) => Array.from(data?.files ?? []).filter((f) => f.type.startsWith("image/"));
 
-function TitleField({ value, onChange, onEnter }: { value: string; onChange: (v: string) => void; onEnter: () => void }) {
+function TitleField({ value, onChange, onEnter, disabled }: { value: string; onChange: (v: string) => void; onEnter: () => void; disabled?: boolean }) {
   const ref = useRef<HTMLTextAreaElement>(null);
   // Tinggi mengikuti isi; dihitung ulang saat lebar lembar berubah (panel dibuka/ditutup).
   useEffect(() => {
@@ -518,6 +604,8 @@ function TitleField({ value, onChange, onEnter }: { value: string; onChange: (v:
       }}
       placeholder="Judul artikel"
       aria-label="Judul artikel"
+      data-title-field=""
+      disabled={disabled}
       className="mt-6 block w-full resize-none overflow-hidden bg-transparent font-heading text-[30px] font-bold leading-[1.18] tracking-[-0.02em] text-[var(--ke-ink)] outline-none placeholder:text-[color:color-mix(in_srgb,var(--ke-muted)_60%,transparent)] sm:text-[38px]"
     />
   );

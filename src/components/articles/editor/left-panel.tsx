@@ -72,6 +72,7 @@ export function LeftPanel(props: Props) {
           <button type="button" aria-label="Tutup panel" onClick={() => onTab(null)} className="fixed inset-0 top-14 z-20 bg-black/25 lg:hidden" />
           <aside
             data-left-panel=""
+            data-onboarding-target={tab === "template" ? "templates-sidebar" : undefined}
             className="fixed left-0 top-14 z-30 flex h-[calc(100dvh-56px)] w-[300px] shrink-0 flex-col border-r border-[var(--ke-line)] bg-[var(--ke-sheet)] lg:sticky lg:z-10"
           >
             <div className="flex items-center gap-1 border-b border-[var(--ke-line)] p-2">
@@ -210,7 +211,7 @@ function MediaTab({ usedMarkdown, assetVersion, onInsertAsset }: Props) {
 function BrandTab({ warnings, onInsertCallout }: Props) {
   return (
     <div className="space-y-6">
-      <section data-brand-guard="" role="status">
+      <section data-brand-guard="" data-onboarding-target="brand-guard" role="status" className="rounded-[12px]">
         <h3 className="text-[13px] font-bold text-[var(--ke-ink)]">Brand Copy Guard</h3>
         {warnings.length === 0 ? (
           <p className="mt-2 flex items-start gap-2 text-[12.5px] leading-relaxed text-[var(--ke-accent)]">

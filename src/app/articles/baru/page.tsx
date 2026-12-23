@@ -5,6 +5,7 @@ import { CO_FOUNDER_PROFILES } from "@/lib/team-profiles";
 import { isMissingTable } from "@/lib/article-server";
 import { ArticlesNotReady, articleAuthors, articlePermissions } from "@/lib/article-page";
 import { ArticleEditor } from "@/components/articles/article-editor";
+import { loadArticleOnboarding } from "@/lib/onboarding-server";
 
 export const dynamic = "force-dynamic";
 
@@ -31,6 +32,7 @@ export default async function NewArticlePage() {
       defaults={defaults}
       authors={articleAuthors(teamMembers)}
       permissions={articlePermissions({ role: user.role, division: user.division })}
+      onboarding={await loadArticleOnboarding(user.id, user.role)}
     />
   );
 }

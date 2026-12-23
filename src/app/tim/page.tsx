@@ -4,6 +4,7 @@ import { AppShell } from "@/components/shared/app-shell";
 import { TeamClient } from "@/components/tim/team-client";
 import { prisma } from "@/lib/prisma";
 import { requirePageContext } from "@/lib/server-shell";
+import { isArticleOnboardingDone } from "@/lib/onboarding";
 
 export const dynamic = "force-dynamic";
 
@@ -37,6 +38,8 @@ export default async function TimPage() {
     activeTaskCount: u.tasks.filter((t) => t.status !== TaskStatus.DONE).length,
     doneTaskCount: u.tasks.filter((t) => t.status === TaskStatus.DONE).length,
     leadCount: u._count.assignedLeads,
+    // Status panduan editor artikel hanya dikirim ke SUPER_ADMIN.
+    articleOnboardingDone: user.role === Role.SUPER_ADMIN ? isArticleOnboardingDone(u) : null,
   }));
 
   // Panel keamanan sesi hanya untuk SUPER_ADMIN — 20 aktivitas autentikasi terakhir.
