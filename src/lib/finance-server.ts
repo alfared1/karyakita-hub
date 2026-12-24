@@ -6,7 +6,6 @@ import { applyNoStore } from "@/lib/auth-session";
 import { forbiddenResponse, getActiveSession, unauthorizedResponse } from "@/lib/rbac";
 import {
   CASH_RESERVE_TARGET_IDR,
-  LEGACY_PAYMENT_METHODS,
   PAYMENT_METHODS_ACTIVE,
   REPORT_MONTHS,
   aggregateLeases,
@@ -80,7 +79,7 @@ export const transactionPatchSchema = transactionCreateSchema
   .partial()
   .extend({
     // Edit boleh mengirim ulang metode lama milik baris historis; rute menolak bila metode lama dipilih baru.
-    paymentMethod: z.enum([...PAYMENT_METHODS_ACTIVE, ...LEGACY_PAYMENT_METHODS], { message: "Pilih metode pembayaran yang tersedia." }).optional(),
+    paymentMethod: z.enum(PAYMENT_METHODS_ACTIVE, { message: "Pilih metode pembayaran yang tersedia." }).optional(),
     status: z.enum(["SELESAI", "DP_50", "DIBATALKAN"]).optional(),
     cancelReason: z.string().trim().max(300).optional(),
   })

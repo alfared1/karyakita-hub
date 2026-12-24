@@ -35,16 +35,12 @@ export const CATEGORY_LABEL: Record<FinanceCategory, string> = {
 
 /** Metode pembayaran yang boleh dipilih untuk transaksi baru. */
 export const PAYMENT_METHODS_ACTIVE = ["BSI_7350300672", "QRIS", "KAS_TUNAI"] as const satisfies readonly FinancePaymentMethod[];
-export const LEGACY_PAYMENT_METHODS = ["MAYAR"] as const satisfies readonly FinancePaymentMethod[];
 export const PAYMENT_ORDER: FinancePaymentMethod[] = [...PAYMENT_METHODS_ACTIVE];
 export const PAYMENT_LABEL: Record<FinancePaymentMethod, string> = {
   BSI_7350300672: "Transfer BSI (7350300672)",
   QRIS: "QRIS Resmi KaryaKita (0% Admin)",
   KAS_TUNAI: "Tunai / Kas Operasional",
-  // Metode lama: hanya untuk menampilkan baris historis, tidak pernah ditawarkan sebagai pilihan.
-  MAYAR: "Payment Gateway (lama)",
 };
-export const isActivePayment = (m: string) => (PAYMENT_METHODS_ACTIVE as readonly string[]).includes(m);
 /** Pilihan dropdown; nilai lama milik baris historis ikut tampil (nonaktif) agar select tidak salah tampil. */
 export const paymentChoices = (current?: FinancePaymentMethod | string | null) =>
   PAYMENT_ORDER.map((m) => ({ value: m, label: PAYMENT_LABEL[m], legacy: false })).concat(
