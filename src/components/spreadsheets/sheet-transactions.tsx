@@ -9,7 +9,7 @@ import {
   CATEGORY_LABEL,
   CATEGORY_ORDER,
   PAYMENT_LABEL,
-  PAYMENT_ORDER,
+  paymentChoices,
   REPORT_MONTHS,
   STATUS_LABEL,
   TYPE_LABEL,
@@ -224,7 +224,7 @@ export function SheetTransactions({
       case "paymentMethod":
         return (
           <select value={value} onChange={(e) => pick(e.target.value)} {...common}>
-            {PAYMENT_ORDER.map((v) => <option key={v} value={v}>{PAYMENT_LABEL[v]}</option>)}
+            {paymentChoices(value).map((o) => <option key={o.value} value={o.value} disabled={o.legacy}>{o.label}</option>)}
           </select>
         );
       case "status":
@@ -451,7 +451,7 @@ export function SheetTransactions({
                 <td className="border-r border-[rgba(15,76,58,0.06)] p-1"><input aria-label="Klien atau vendor" placeholder="Nama klien / vendor" {...draftField("counterparty")} /></td>
                 <td className="border-r border-[rgba(15,76,58,0.06)] p-1">
                   <select aria-label="Metode rekening" {...draftField("paymentMethod")}>
-                    {PAYMENT_ORDER.map((m) => <option key={m} value={m}>{PAYMENT_LABEL[m]}</option>)}
+                    {paymentChoices().map((o) => <option key={o.value} value={o.value} disabled={o.legacy}>{o.label}</option>)}
                   </select>
                 </td>
                 <td className="border-r border-[rgba(15,76,58,0.06)] p-1"><input aria-label="Nominal IDR" inputMode="numeric" placeholder="0" {...draftField("amountIdr")} className={cn(FIELD, "ring-0 border-[rgba(15,76,58,0.18)] text-right tabular-nums focus:ring-2")} /></td>

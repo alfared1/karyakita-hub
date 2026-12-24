@@ -1,11 +1,11 @@
 import { z } from "zod";
 import { FinanceType } from "@prisma/client";
-import { REPORT_YEAR } from "@/lib/finance-ledger";
+import { PAYMENT_METHODS_ACTIVE, REPORT_YEAR } from "@/lib/finance-ledger";
 
 /** Skema pengajuan Maker-Checker (dipakai server & form klien). */
 
 const CATEGORIES = ["WEBTECH", "DESIGN", "ASSIST_DATA", "MEDIA_AFFILIATE", "AI_ACADEMY", "OPERASIONAL"] as const;
-const PAYMENTS = ["BSI_7350300672", "MAYAR", "KAS_TUNAI"] as const;
+const PAYMENTS = PAYMENT_METHODS_ACTIVE;
 
 const reportDate = z
   .string()

@@ -12,7 +12,7 @@ import {
   IJARAH_PACKAGES,
   LEASE_STATUS_LABEL,
   PAYMENT_LABEL,
-  PAYMENT_ORDER,
+  paymentChoices,
   REPORT_MONTHS,
   STATUS_LABEL,
   advanceDueDate,
@@ -338,7 +338,7 @@ export function TxnFormSheet({
             </MField>
             <MField label="Metode">
               <select value={form.paymentMethod} onChange={(e) => set("paymentMethod", e.target.value as FinancePaymentMethod)} className={M_INPUT}>
-                {PAYMENT_ORDER.map((m) => <option key={m} value={m}>{PAYMENT_LABEL[m]}</option>)}
+                {paymentChoices(form.paymentMethod).map((o) => <option key={o.value} value={o.value} disabled={o.legacy}>{o.label}</option>)}
               </select>
             </MField>
           </div>

@@ -6,6 +6,8 @@ import { applyNoStore } from "@/lib/auth-session";
 import { forbiddenResponse, getActiveSession, unauthorizedResponse } from "@/lib/rbac";
 import {
   CASH_RESERVE_TARGET_IDR,
+  LEGACY_PAYMENT_METHODS,
+  PAYMENT_METHODS_ACTIVE,
   REPORT_MONTHS,
   aggregateLeases,
   compareProjection,
@@ -68,7 +70,7 @@ export const transactionCreateSchema = z.object({
   category: z.enum(["WEBTECH", "DESIGN", "ASSIST_DATA", "MEDIA_AFFILIATE", "AI_ACADEMY", "OPERASIONAL"]),
   description: z.string().trim().min(3, "Keterangan minimal 3 karakter.").max(300),
   counterparty: z.string().trim().min(2, "Isi nama klien atau vendor.").max(160),
-  paymentMethod: z.enum(["BSI_7350300672", "MAYAR", "KAS_TUNAI"]),
+  paymentMethod: z.enum(PAYMENT_METHODS_ACTIVE, { message: "Pilih metode pembayaran yang tersedia." }),
   amountIdr: z.coerce.number().int("Nominal harus bilangan bulat.").positive("Nominal harus lebih dari 0.").max(2_000_000_000),
   status: z.enum(["SELESAI", "DP_50"]).default("SELESAI"),
   proofUrl: optionalUrl,
@@ -77,6 +79,8 @@ export const transactionCreateSchema = z.object({
 export const transactionPatchSchema = transactionCreateSchema
   .partial()
   .extend({
+    // Edit boleh mengirim ulang metode lama milik baris historis; rute menolak bila metode lama dipilih baru.
+    paymentMethod: z.enum([...PAYMENT_METHODS_ACTIVE, ...LEGACY_PAYMENT_METHODS], { message: "Pilih metode pembayaran yang tersedia." }).optional(),
     status: z.enum(["SELESAI", "DP_50", "DIBATALKAN"]).optional(),
     cancelReason: z.string().trim().max(300).optional(),
   })
@@ -102,7 +106,7 @@ export const leasePatchSchema = leaseCreateSchema.partial().extend({
 
 export const recordPaymentSchema = z.object({
   date: ymd,
-  paymentMethod: z.enum(["BSI_7350300672", "MAYAR", "KAS_TUNAI"]),
+  paymentMethod: z.enum(PAYMENT_METHODS_ACTIVE, { message: "Pilih metode pembayaran yang tersedia." }),
   includeSetup: z.boolean().default(false),
   proofUrl: optionalUrl,
 });

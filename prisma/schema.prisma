@@ -376,10 +376,12 @@ enum FinanceCategory {
   OPERASIONAL
 }
 
+// MAYAR = metode lama (tidak dipakai lagi); dipertahankan agar data historis tetap terbaca.
 enum FinancePaymentMethod {
   BSI_7350300672
   MAYAR
   KAS_TUNAI
+  QRIS
 }
 
 enum FinanceTxnStatus {

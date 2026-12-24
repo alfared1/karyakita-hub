@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { dateFromInput } from "@/lib/finance-ledger";
+import { dateFromInput, isActivePayment } from "@/lib/finance-ledger";
 import {
   ACTION_DONE,
   LEDGER_PURGE_ROLES,
@@ -48,6 +48,9 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   if (!current) return json({ error: "Transaksi tidak ditemukan." }, 404);
   if (current.deletedAt || current.archivedAt) return json({ error: "Transaksi ini berada di Sampah atau Arsip. Pulihkan dulu sebelum mengubah isinya." }, 409);
   if (current.status === "DIBATALKAN") return json({ error: "Transaksi yang sudah dibatalkan tidak dapat diubah." }, 409);
+  if (parsed.data.paymentMethod && !isActivePayment(parsed.data.paymentMethod) && parsed.data.paymentMethod !== current.paymentMethod) {
+    return json({ error: "Metode pembayaran lama tidak bisa dipilih lagi. Pilih Transfer BSI, QRIS, atau Tunai." }, 400);
+  }
 
   const { date, cancelReason, proofUrl, ...rest } = parsed.data;
   const row = await prisma.financeTransaction.update({

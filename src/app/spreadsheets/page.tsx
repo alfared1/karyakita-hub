@@ -6,6 +6,7 @@ import { LedgerNotReady } from "@/components/finance-report/ledger-not-ready";
 import { prisma } from "@/lib/prisma";
 import { requirePageContext } from "@/lib/server-shell";
 import { listSubmissions } from "@/lib/finance-submissions";
+import { buildCatalogCosts } from "@/lib/finance-catalog-cost";
 import { SHEETS, type SheetId } from "@/components/spreadsheets/types";
 import { NOT_DELETED, canPurgeLedger, canWriteLedger, isMissingLedgerTable, serializeLease, serializeTransaction } from "@/lib/finance-server";
 
@@ -37,7 +38,7 @@ export default async function SpreadsheetsPage({ searchParams }: { searchParams:
 
   return (
     <AppShell user={user} activeSprint={activeSprint} sprints={sprints} teamMembers={teamMembers} trashCount={trashCount} financePendingCount={financePendingCount}>
-      {data ? <SpreadsheetsClient initialTransactions={data.transactions} initialLeases={data.leases} initialBinCount={data.binCount} canPurge={canPurgeLedger(user.role)} initialSubmissions={submissions} currentUserId={user.id} initialSheet={initialSheet} /> : <LedgerNotReady />}
+      {data ? <SpreadsheetsClient initialTransactions={data.transactions} initialLeases={data.leases} initialBinCount={data.binCount} canPurge={canPurgeLedger(user.role)} initialSubmissions={submissions} currentUserId={user.id} initialSheet={initialSheet} catalogCosts={buildCatalogCosts()} /> : <LedgerNotReady />}
     </AppShell>
   );
 }

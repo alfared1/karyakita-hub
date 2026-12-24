@@ -11,7 +11,7 @@ import {
   IJARAH_PACKAGES,
   LEASE_STATUS_LABEL,
   PAYMENT_LABEL,
-  PAYMENT_ORDER,
+  paymentChoices,
   advanceDueDate,
   aggregateLeases,
   dateFromInput,
@@ -295,7 +295,7 @@ export function SheetLeases({
                 <label className="space-y-1">
                   <span className="text-[12.5px] font-semibold text-[#5F6B66]">Metode rekening</span>
                   <select value={payForm.paymentMethod} onChange={(e) => setPayForm({ ...payForm, paymentMethod: e.target.value as FinancePaymentMethod })} className={INPUT}>
-                    {PAYMENT_ORDER.map((m) => <option key={m} value={m}>{PAYMENT_LABEL[m]}</option>)}
+                    {paymentChoices().map((o) => <option key={o.value} value={o.value} disabled={o.legacy}>{o.label}</option>)}
                   </select>
                 </label>
               </div>

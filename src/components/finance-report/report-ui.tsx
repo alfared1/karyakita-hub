@@ -594,7 +594,7 @@ export function PrintLetterhead({ title, subtitle }: { title: string; subtitle: 
   return (
     <div data-print-letterhead="" className="hidden border-b-2 border-[#0F4C3A] pb-3 print:mb-4 print:block">
       <p className="font-heading text-[16px] font-bold text-[#0F4C3A]">KaryaKita AI &amp; Venture Studio</p>
-      <p className="text-[11px] text-[#5F6B66]">Rekening BSI 7350300672 a.n. Syauqi Muhammad Al Fatih · Payment Gateway Mayar · WhatsApp Bisnis +62 856-5950-6628</p>
+      <p className="text-[11px] text-[#5F6B66]">Rekening BSI 7350300672 a.n. Syauqi Muhammad Al Fatih · QRIS Resmi KaryaKita (0% Admin) · WhatsApp Bisnis +62 856-5950-6628</p>
       <p className="mt-2 font-heading text-[14px] font-bold text-[#18221F]">{title}</p>
       {/* Subjudul memuat jam "Dicetak …" yang dihitung saat render; server & browser bisa berbeda menit. */}
       <p className="text-[11px] text-[#5F6B66]" suppressHydrationWarning>{subtitle}</p>

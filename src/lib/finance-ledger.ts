@@ -33,22 +33,35 @@ export const CATEGORY_LABEL: Record<FinanceCategory, string> = {
   OPERASIONAL: "Operasional",
 };
 
-export const PAYMENT_ORDER: FinancePaymentMethod[] = ["BSI_7350300672", "MAYAR", "KAS_TUNAI"];
+/** Metode pembayaran yang boleh dipilih untuk transaksi baru. */
+export const PAYMENT_METHODS_ACTIVE = ["BSI_7350300672", "QRIS", "KAS_TUNAI"] as const satisfies readonly FinancePaymentMethod[];
+export const LEGACY_PAYMENT_METHODS = ["MAYAR"] as const satisfies readonly FinancePaymentMethod[];
+export const PAYMENT_ORDER: FinancePaymentMethod[] = [...PAYMENT_METHODS_ACTIVE];
 export const PAYMENT_LABEL: Record<FinancePaymentMethod, string> = {
-  BSI_7350300672: "BSI 7350300672",
-  MAYAR: "Mayar",
-  KAS_TUNAI: "Kas Tunai",
+  BSI_7350300672: "Transfer BSI (7350300672)",
+  QRIS: "QRIS Resmi KaryaKita (0% Admin)",
+  KAS_TUNAI: "Tunai / Kas Operasional",
+  // Metode lama: hanya untuk menampilkan baris historis, tidak pernah ditawarkan sebagai pilihan.
+  MAYAR: "Payment Gateway (lama)",
 };
+export const isActivePayment = (m: string) => (PAYMENT_METHODS_ACTIVE as readonly string[]).includes(m);
+/** Pilihan dropdown; nilai lama milik baris historis ikut tampil (nonaktif) agar select tidak salah tampil. */
+export const paymentChoices = (current?: FinancePaymentMethod | string | null) =>
+  PAYMENT_ORDER.map((m) => ({ value: m, label: PAYMENT_LABEL[m], legacy: false })).concat(
+    current && !PAYMENT_ORDER.includes(current as FinancePaymentMethod) && current in PAYMENT_LABEL
+      ? [{ value: current as FinancePaymentMethod, label: PAYMENT_LABEL[current as FinancePaymentMethod], legacy: true }]
+      : [],
+  );
 
 export const STATUS_LABEL: Record<FinanceTxnStatus, string> = { SELESAI: "Selesai", DP_50: "DP 50%", DIBATALKAN: "Dibatalkan" };
 
 /* ── Sewa Terkelola (Akad Ijarah WebTech, BAB 3.2) ── */
 
 export const IJARAH_ORDER: IjarahPackage[] = ["S1_LANDING_PAGE_TERKELOLA", "S2_CORPORATE_WEB_TERKELOLA", "S3_KATALOG_WEBAPP_TERKELOLA"];
-export const IJARAH_PACKAGES: Record<IjarahPackage, { code: string; name: string; setupIdr: number; monthlyIdr: number; yearlyIdr: number }> = {
-  S1_LANDING_PAGE_TERKELOLA: { code: "S1", name: "S1. Landing Page Terkelola", setupIdr: 400_000, monthlyIdr: 199_000, yearlyIdr: 1_990_000 },
-  S2_CORPORATE_WEB_TERKELOLA: { code: "S2", name: "S2. Corporate Website Terkelola", setupIdr: 750_000, monthlyIdr: 349_000, yearlyIdr: 3_490_000 },
-  S3_KATALOG_WEBAPP_TERKELOLA: { code: "S3", name: "S3. Katalog / Web App Standar Terkelola", setupIdr: 1_500_000, monthlyIdr: 599_000, yearlyIdr: 5_990_000 },
+export const IJARAH_PACKAGES: Record<IjarahPackage, { code: string; name: string; setupIdr: number; monthlyIdr: number; yearlyIdr: number; includes: string | null }> = {
+  S1_LANDING_PAGE_TERKELOLA: { code: "S1", name: "S1. Landing Page Terkelola", setupIdr: 700_000, monthlyIdr: 299_000, yearlyIdr: 2_990_000, includes: null },
+  S2_CORPORATE_WEB_TERKELOLA: { code: "S2", name: "S2. Corporate Website Terkelola", setupIdr: 1_100_000, monthlyIdr: 549_000, yearlyIdr: 5_490_000, includes: "Include Domain Hostinger" },
+  S3_KATALOG_WEBAPP_TERKELOLA: { code: "S3", name: "S3. Katalog / Web App Standar Terkelola", setupIdr: 1_800_000, monthlyIdr: 899_000, yearlyIdr: 8_990_000, includes: "Include Domain + Neon DB" },
 };
 export const CYCLE_LABEL: Record<IjarahBillingCycle, string> = { BULANAN: "Bulanan", TAHUNAN: "Tahunan" };
 export const LEASE_STATUS_LABEL: Record<IjarahStatus, string> = { AKTIF: "Aktif", JATUH_TEMPO: "Jatuh Tempo", BERHENTI: "Berhenti" };

@@ -20,7 +20,7 @@ import {
   wibStamp,
   type SyirkahResult,
 } from "@/lib/finance-ledger";
-import { BUNDLE_DISCOUNT_TIERS, CATALOG_PACKAGES, ENTERPRISE_TRACK, SERVICE_UNITS } from "@/lib/finance-catalog";
+import { BUNDLE_DISCOUNT_TIERS, CATALOG_PACKAGES, ENTERPRISE_TRACK, SERVICE_UNITS, domainLabel, hppLabel, marginLabel, type CatalogCost } from "@/lib/finance-catalog";
 import type { XSheet } from "@/lib/xlsx-writer";
 import { SHEETS, type LeaseItem, type SheetId, type TxnItem } from "@/components/spreadsheets/types";
 
@@ -156,16 +156,27 @@ export function leasesSheet(leases: LeaseItem[]): XSheet {
   };
 }
 
-export function catalogSheet(): XSheet {
+export function catalogSheet(costs: CatalogCost[] = []): XSheet {
+  const cost = (id: string) => costs.find((c) => c.id === id);
   return {
     name: "Master_Harga_&_Bundling",
-    widths: [30, 40, 18, 16],
+    widths: [30, 40, 20, 18, 16, 24, 14, 16, 30],
     rows: [
-      { cells: ["Unit Layanan", "Paket Satuan", "Harga", "Bisa Dibundling"], bold: true },
-      ...CATALOG_PACKAGES.map((p) => [SERVICE_UNITS.find((u) => u.id === p.unit)?.name ?? p.unit, p.name, p.priceIdr ?? p.priceLabel, p.bundleEligible ? "Ya" : "Tidak"]),
+      { cells: ["Unit Layanan", "Paket Satuan", "Harga Jual", "Keterangan Harga", "HPP Jasa", "Domain Hostinger (At-Cost)", "Margin Jasa", "Bisa Dibundling", "Catatan"], bold: true },
+      ...CATALOG_PACKAGES.map((p) => [
+        SERVICE_UNITS.find((u) => u.id === p.unit)?.name ?? p.unit,
+        p.name,
+        p.priceIdr ?? p.priceLabel,
+        p.priceLabel,
+        cost(p.id)?.hppIdr ?? "–",
+        domainLabel(cost(p.id)),
+        marginLabel(cost(p.id)),
+        p.bundleEligible ? "Ya" : "Tidak",
+        [p.note, cost(p.id)?.hppPer ? `HPP ${hppLabel(cost(p.id))}` : ""].filter(Boolean).join(" · "),
+      ]),
       [],
-      { cells: ["Sewa Terkelola (Akad Ijarah)", "Setup Awal", "Bulanan", "Tahunan"], bold: true },
-      ...IJARAH_ORDER.map((k) => [IJARAH_PACKAGES[k].name, IJARAH_PACKAGES[k].setupIdr, IJARAH_PACKAGES[k].monthlyIdr, IJARAH_PACKAGES[k].yearlyIdr]),
+      { cells: ["Sewa Terkelola (Akad Ijarah)", "Setup Awal", "Bulanan", "Tahunan", "Termasuk"], bold: true },
+      ...IJARAH_ORDER.map((k) => [IJARAH_PACKAGES[k].name, IJARAH_PACKAGES[k].setupIdr, IJARAH_PACKAGES[k].monthlyIdr, IJARAH_PACKAGES[k].yearlyIdr, IJARAH_PACKAGES[k].includes ?? "–"]),
       [],
       { cells: [ENTERPRISE_TRACK.name, ENTERPRISE_TRACK.priceLabel], bold: true },
       [ENTERPRISE_TRACK.note],

@@ -18,10 +18,12 @@ import { SheetLeases } from "@/components/spreadsheets/sheet-leases";
 import { SheetCatalog } from "@/components/spreadsheets/sheet-catalog";
 import { SheetApprovals } from "@/components/spreadsheets/sheet-approvals";
 import type { SubmissionDTO } from "@/components/finance-submissions/submission-ui";
+import type { CatalogCost } from "@/lib/finance-catalog";
 import { SHEET_TITLE, cashflowSheet, catalogSheet, leasesSheet, syirkahSheet, transactionsSheet } from "@/components/spreadsheets/sheet-data";
 
 const WEIGHTS_KEY = "kk_syirkah_weights_v1";
 const NO_SUBMISSIONS: SubmissionDTO[] = [];
+const NO_COSTS: CatalogCost[] = [];
 const QUICK: { id: SheetId; label: string; icon: React.ElementType }[] = [
   { id: "transaksi", label: "Transaksi", icon: ReceiptText },
   { id: "syirkah", label: "Bagi Hasil", icon: HandCoins },
@@ -62,6 +64,7 @@ export function SpreadsheetsClient({
   initialSubmissions = NO_SUBMISSIONS,
   currentUserId = "",
   initialSheet = "transaksi",
+  catalogCosts = NO_COSTS,
 }: {
   initialTransactions: TxnItem[];
   initialLeases: LeaseItem[];
@@ -74,6 +77,8 @@ export function SpreadsheetsClient({
   currentUserId?: string;
   /** Tab awal dari ?tab= (mis. redirect /keuangan → persetujuan). */
   initialSheet?: SheetId;
+  /** HPP & margin internal per paket (dari server; khusus CEO/CFO). */
+  catalogCosts?: CatalogCost[];
 }) {
   // Berisi baris aktif + Arsip (Sampah tidak pernah dikirim). Rumus & daftar harian memakai baris aktif saja.
   const [allTxns, setTxns] = useState(initialTransactions);
@@ -193,7 +198,7 @@ export function SpreadsheetsClient({
 
   const cashflowRows = includeArchived ? allTxns : txns;
   const buildSheet = (id: SheetId) =>
-    id === "transaksi" ? transactionsSheet(txns) : id === "aruskas" ? cashflowSheet(cashflowRows) : id === "syirkah" ? syirkahSheet(syirkah, modeLabel(mode)) : id === "sewa" ? leasesSheet(leases) : catalogSheet();
+    id === "transaksi" ? transactionsSheet(txns) : id === "aruskas" ? cashflowSheet(cashflowRows) : id === "syirkah" ? syirkahSheet(syirkah, modeLabel(mode)) : id === "sewa" ? leasesSheet(leases) : catalogSheet(catalogCosts);
 
   const noCopy = sheet === "sampah" || sheet === "persetujuan";
   async function copyActive() {
@@ -203,7 +208,7 @@ export function SpreadsheetsClient({
   }
 
   function downloadXlsx() {
-    const blob = buildXlsx([transactionsSheet(txns), cashflowSheet(txns), syirkahSheet(syirkah, modeLabel(mode)), leasesSheet(leases), catalogSheet()]);
+    const blob = buildXlsx([transactionsSheet(txns), cashflowSheet(txns), syirkahSheet(syirkah, modeLabel(mode)), leasesSheet(leases), catalogSheet(catalogCosts)]);
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
@@ -287,7 +292,7 @@ export function SpreadsheetsClient({
               <span className="rounded-full bg-[#EEF5F2] px-2.5 py-0.5 text-[12px] font-semibold text-[#0F4C3A]" data-exclusive-badge="">Khusus CEO &amp; CFO</span>
             </div>
             <p className="mt-1 text-[12.5px] tabular-nums text-[#5F6B66]">
-              Rekening: BSI 7350300672 (a.n. Syauqi Muhammad Al Fatih) · Payment Gateway: Mayar · WA Bisnis: +62 856-5950-6628
+              Rekening: BSI 7350300672 (a.n. Syauqi Muhammad Al Fatih) · QRIS Resmi KaryaKita (0% Admin) · WA Bisnis: +62 856-5950-6628
             </p>
             <Link href="/laporan-keuangan" className="mt-0.5 inline-block text-[12.5px] font-semibold text-[#0F4C3A] hover:underline">Lihat Laporan Keuangan Eksekutif →</Link>
           </div>
@@ -370,6 +375,7 @@ export function SpreadsheetsClient({
         {sheet === "sampah" && <SheetTrash canPurge={canPurge} notify={notify} onRestored={onRestored} onCount={setBinCount} />}
         {sheet === "harga" && (
           <SheetCatalog
+            costs={catalogCosts}
             onRecordBundle={(d) => {
               setDraftSeed({ ...d, type: "PEMASUKAN" });
               setSheet("transaksi");
