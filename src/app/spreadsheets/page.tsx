@@ -38,7 +38,7 @@ export default async function SpreadsheetsPage({ searchParams }: { searchParams:
 
   return (
     <AppShell user={user} activeSprint={activeSprint} sprints={sprints} teamMembers={teamMembers} trashCount={trashCount} financePendingCount={financePendingCount}>
-      {data ? <SpreadsheetsClient initialTransactions={data.transactions} initialLeases={data.leases} initialBinCount={data.binCount} canPurge={canPurgeLedger(user.role)} initialSubmissions={submissions} currentUserId={user.id} initialSheet={initialSheet} catalogCosts={buildCatalogCosts()} /> : <LedgerNotReady />}
+      {data ? <SpreadsheetsClient initialTransactions={data.transactions} initialLeases={data.leases} initialBinCount={data.binCount} canPurge={canPurgeLedger(user.role)} initialSubmissions={submissions} currentUserId={user.id} currentUserRole={user.role} initialSheet={initialSheet} catalogCosts={buildCatalogCosts()} /> : <LedgerNotReady />}
     </AppShell>
   );
 }

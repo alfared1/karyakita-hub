@@ -26,6 +26,12 @@ export interface TxnItem {
   recordedByName: string;
   cancelReason: string | null;
   updatedById: string | null;
+  /** Jejak audit verifikasi; null pada baris lama (verifikator = pencatat CEO/CFO). */
+  verifiedById?: string | null;
+  verifiedByName?: string | null;
+  verifiedByRole?: string | null;
+  verifiedAt?: string | null;
+  verificationNote?: string | null;
   archivedAt: string | null;
   archivedById: string | null;
   archivedByName: string | null;

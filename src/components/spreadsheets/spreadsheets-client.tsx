@@ -63,6 +63,7 @@ export function SpreadsheetsClient({
   canPurge = false,
   initialSubmissions = NO_SUBMISSIONS,
   currentUserId = "",
+  currentUserRole,
   initialSheet = "transaksi",
   catalogCosts = NO_COSTS,
 }: {
@@ -75,6 +76,8 @@ export function SpreadsheetsClient({
   /** Antrean Maker-Checker (tab Persetujuan Kas). */
   initialSubmissions?: SubmissionDTO[];
   currentUserId?: string;
+  /** Peran pengguna (SUPER_ADMIN boleh memverifikasi pengajuan sendiri). */
+  currentUserRole?: string;
   /** Tab awal dari ?tab= (mis. redirect /keuangan → persetujuan). */
   initialSheet?: SheetId;
   /** HPP & margin internal per paket (dari server; khusus CEO/CFO). */
@@ -369,7 +372,7 @@ export function SpreadsheetsClient({
           />
         )}
         {sheet === "persetujuan" && (
-          <SheetApprovals items={submissions} onItems={setSubmissions} currentUserId={currentUserId} onPosted={onTxn} notify={notify} />
+          <SheetApprovals items={submissions} onItems={setSubmissions} currentUserId={currentUserId} currentUserRole={currentUserRole} onPosted={onTxn} notify={notify} />
         )}
         {sheet === "sampah" && <SheetTrash canPurge={canPurge} notify={notify} onRestored={onRestored} onCount={setBinCount} />}
         {sheet === "harga" && (

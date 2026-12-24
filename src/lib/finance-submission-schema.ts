@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { FinanceType } from "@prisma/client";
 import { PAYMENT_METHODS_ACTIVE, REPORT_YEAR } from "@/lib/finance-ledger";
+import { isValidProofUrl, proofRequiredFor, PROOF_REQUIRED_MESSAGE, PROOF_URL_MESSAGE } from "@/lib/finance-proof-shared";
 
 /** Skema pengajuan Maker-Checker (dipakai server & form klien). */
 
@@ -17,7 +18,15 @@ const reportDate = z
   }, "Tanggal tidak valid.")
   .refine((v) => Number(v.slice(0, 4)) === REPORT_YEAR, `Tanggal harus berada di tahun buku ${REPORT_YEAR}.`);
 
-export const submissionCreateSchema = z.object({
+export const proofUrlSchema = z
+  .string()
+  .trim()
+  .max(500)
+  .refine(isValidProofUrl, PROOF_URL_MESSAGE)
+  .optional()
+  .nullable();
+
+const submissionBase = z.object({
   type: z.nativeEnum(FinanceType, { errorMap: () => ({ message: "Pilih jenis transaksi." }) }),
   amount: z.coerce
     .number({ invalid_type_error: "Nominal harus berupa angka." })
@@ -28,13 +37,18 @@ export const submissionCreateSchema = z.object({
   category: z.enum(CATEGORIES, { errorMap: () => ({ message: "Pilih kategori transaksi." }) }),
   paymentMethod: z.enum(PAYMENTS).default("KAS_TUNAI"),
   description: z.string().trim().min(3, "Keterangan minimal 3 karakter.").max(300, "Keterangan maksimal 300 karakter."),
-  proofUrl: z
-    .string()
-    .trim()
-    .max(500)
-    .refine((v) => v === "" || /^https?:\/\/\S+$/i.test(v), "Link bukti harus diawali http:// atau https://.")
-    .optional()
-    .nullable(),
+  proofUrl: proofUrlSchema,
+  /** Khusus CEO & Founder: catat & langsung verifikasi mutasi BSI/QRIS yang sudah terkonfirmasi. */
+  verifyNow: z.boolean().optional().default(false),
+});
+
+export const submissionCreateSchema = submissionBase.superRefine((v, ctx) => {
+  if (proofRequiredFor(v.type) && !v.proofUrl) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["proofUrl"], message: PROOF_REQUIRED_MESSAGE });
+});
+
+/** Pembuat pengajuan PENDING melengkapi / mengganti bukti. */
+export const submissionProofSchema = z.object({
+  proofUrl: z.string().trim().max(500).refine((v) => v !== "" && isValidProofUrl(v), PROOF_URL_MESSAGE),
 });
 
 export const reviewSchema = z.discriminatedUnion("action", [

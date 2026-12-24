@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { Ban, ChevronDown, ChevronRight, ExternalLink, Loader2, ReceiptText, Search } from "lucide-react";
+import { Ban, ChevronDown, ChevronRight, Loader2, Paperclip, ReceiptText, Search } from "lucide-react";
 import type { FinanceCategory, FinancePaymentMethod, FinanceTxnType, IjarahBillingCycle, IjarahPackage, IjarahStatus } from "@prisma/client";
 import { cn } from "@/lib/utils";
 import {
@@ -27,6 +27,9 @@ import { Chip, ChipRow, M_INPUT, M_ROW, MBadge, MField, MobilePrimaryButton, Mob
 import { apiJson, type LeaseItem, type TxnItem } from "@/components/spreadsheets/types";
 import { MasterPicker, emptyDraft, type Draft } from "@/components/spreadsheets/txn-shared";
 import { BinSheetActions } from "@/components/spreadsheets/bin-shared";
+import { ProofButton, ProofLightbox, ProofUploader } from "@/components/finance-proof/proof-ui";
+import { txnVerification } from "@/components/finance-proof/verified-ledger-list";
+import { CHANNEL_SHORT, proofRequiredFor } from "@/lib/finance-proof-shared";
 
 type Filters = { q: string; month: string; type: "" | FinanceTxnType; category: "" | FinanceCategory; status: "" | TxnItem["status"] };
 
@@ -108,8 +111,9 @@ export function TxnMobileList({
                 <button type="button" className={M_ROW} onClick={() => onOpen(t)} data-txn-card={t.transactionCode}>
                   <span className="min-w-0 flex-1">
                     <span className={cn("block truncate text-[14px] font-semibold", cancelled ? "text-[#64748B] line-through" : "text-[#0F172A]")}>{t.description}</span>
-                    <span className="mt-0.5 block truncate text-xs tabular-nums text-[#64748B]">
-                      {fmtDate(t.date)} · {CATEGORY_LABEL[t.category]} · {t.counterparty}
+                    <span className="mt-0.5 flex min-w-0 items-center gap-1 text-xs tabular-nums text-[#64748B]">
+                      {t.proofUrl && <Paperclip aria-label="Ada bukti" className="h-3 w-3 shrink-0 text-[#0F4C3A]" data-row-proof="" />}
+                      <span className="truncate">{fmtDate(t.date)} · {CATEGORY_LABEL[t.category]} · {t.counterparty}</span>
                     </span>
                   </span>
                   <span className="flex shrink-0 flex-col items-end gap-1">
@@ -173,11 +177,14 @@ export function TxnFormSheet({
   const txn = mode?.kind === "edit" ? rows.find((r) => r.id === mode.id) ?? null : null;
   const [form, setForm] = useState<Draft>(emptyDraft);
   const [error, setError] = useState<string | null>(null);
+  const [proofError, setProofError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [preview, setPreview] = useState<string | null>(null);
 
   useEffect(() => {
     if (!mode) return;
     setError(null);
+    setProofError(null);
     if (mode.kind === "create") setForm({ ...emptyDraft(), ...mode.seed });
     else {
       const t = rows.find((r) => r.id === mode.id);
@@ -191,6 +198,11 @@ export function TxnFormSheet({
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setForm((f) => ({ ...f, [k]: v }));
 
   async function save() {
+    if (!txn && proofRequiredFor(form.type) && !form.proofUrl) {
+      setProofError("Pengeluaran wajib disertai bukti (nota / bukti transfer).");
+      setError("Unggah bukti pengeluaran dulu sebelum menyimpan.");
+      return;
+    }
     setSaving(true);
     setError(null);
     const amount = Number(form.amountIdr.replace(/[^\d]/g, ""));
@@ -235,11 +247,6 @@ export function TxnFormSheet({
       floating={
         txn && !locked ? (
           <>
-            {txn.proofUrl && (
-              <RoundAction label="Buka link bukti" onClick={() => window.open(txn.proofUrl!, "_blank", "noopener,noreferrer")}>
-                <ExternalLink className="h-[18px] w-[18px]" />
-              </RoundAction>
-            )}
             <RoundAction label="Batalkan transaksi" tone="amber" data-sheet-cancel="" onClick={() => onCancelRequest(txn)}>
               <Ban className="h-[18px] w-[18px]" />
             </RoundAction>
@@ -274,6 +281,7 @@ export function TxnFormSheet({
               </div>
             ))}
           </dl>
+          <ProofButton url={txn.proofUrl} onOpen={setPreview} size="lg" className="w-full" />
           <BinSheetActions onArchive={() => onArchive(txn)} onDelete={() => onDeleteRequest(txn)} />
         </div>
       ) : (
@@ -342,13 +350,32 @@ export function TxnFormSheet({
               </select>
             </MField>
           </div>
-          <MField label="Link bukti (opsional)">
-            <input type="url" inputMode="url" value={form.proofUrl} onChange={(e) => set("proofUrl", e.target.value)} placeholder="https://…" className={M_INPUT} />
-          </MField>
+          <ProofUploader
+            value={form.proofUrl}
+            onChange={(url) => {
+              set("proofUrl", url);
+              setProofError(null);
+            }}
+            required={!txn && proofRequiredFor(form.type)}
+            error={proofError}
+            onPreview={setPreview}
+          />
+          {txn && (
+            <p className="rounded-xl bg-[#EEF5F2]/70 px-3 py-2 text-[12.5px] leading-snug text-[#0F4C3A]" data-txn-verification="">
+              {txnVerification(txn)}
+            </p>
+          )}
           {error && <p role="alert" className="rounded-xl bg-[#FEF6E7] px-3 py-2 text-[13px] font-medium text-[#92400E]">{error}</p>}
           {txn && <BinSheetActions onArchive={() => onArchive(txn)} onDelete={() => onDeleteRequest(txn)} />}
         </div>
       )}
+      <ProofLightbox
+        url={preview}
+        open={!!preview}
+        onOpenChange={(o) => !o && setPreview(null)}
+        title={txn ? `${txn.transactionCode} · ${txn.description}` : "Pratinjau bukti"}
+        meta={txn ? [`${rp(txn.amountIdr)} · Kanal ${CHANNEL_SHORT[txn.paymentMethod]}`, txnVerification(txn)] : []}
+      />
     </MobileSheet>
   );
 }

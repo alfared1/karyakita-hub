@@ -3,6 +3,7 @@ import { Prisma, Role, type FinanceTransaction, type ManagedLeaseContract } from
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { applyNoStore } from "@/lib/auth-session";
+import { isValidProofUrl, proofRequiredFor, PROOF_REQUIRED_MESSAGE, PROOF_URL_MESSAGE } from "@/lib/finance-proof-shared";
 import { forbiddenResponse, getActiveSession, unauthorizedResponse } from "@/lib/rbac";
 import {
   CASH_RESERVE_TARGET_IDR,
@@ -59,11 +60,11 @@ const optionalUrl = z
   .string()
   .trim()
   .max(500)
-  .refine((v) => v === "" || /^https?:\/\/\S+$/i.test(v), "Link bukti harus diawali http:// atau https://.")
+  .refine(isValidProofUrl, PROOF_URL_MESSAGE)
   .optional()
   .nullable();
 
-export const transactionCreateSchema = z.object({
+const transactionBase = z.object({
   date: ymd,
   type: z.enum(["PEMASUKAN", "PENGELUARAN"]),
   category: z.enum(["WEBTECH", "DESIGN", "ASSIST_DATA", "MEDIA_AFFILIATE", "AI_ACADEMY", "OPERASIONAL"]),
@@ -75,7 +76,12 @@ export const transactionCreateSchema = z.object({
   proofUrl: optionalUrl,
 });
 
-export const transactionPatchSchema = transactionCreateSchema
+/** Baris baru: Pengeluaran wajib berbukti (nota / bukti transfer). Edit baris historis tidak dipaksa. */
+export const transactionCreateSchema = transactionBase.superRefine((v, ctx) => {
+  if (proofRequiredFor(v.type) && !v.proofUrl) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["proofUrl"], message: PROOF_REQUIRED_MESSAGE });
+});
+
+export const transactionPatchSchema = transactionBase
   .partial()
   .extend({
     // Edit boleh mengirim ulang metode lama milik baris historis; rute menolak bila metode lama dipilih baru.
@@ -210,6 +216,7 @@ export const serializeTransaction = (t: FinanceTransaction) => ({
   ...t,
   archivedAt: iso(t.archivedAt),
   deletedAt: iso(t.deletedAt),
+  verifiedAt: iso(t.verifiedAt),
   date: t.date.toISOString(),
   createdAt: t.createdAt.toISOString(),
   updatedAt: t.updatedAt.toISOString(),

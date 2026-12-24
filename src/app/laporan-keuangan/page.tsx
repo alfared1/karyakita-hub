@@ -24,7 +24,7 @@ export default async function LaporanKeuanganPage({ searchParams }: { searchPara
   }
   return (
     <AppShell user={user} activeSprint={activeSprint} sprints={sprints} teamMembers={teamMembers} trashCount={trashCount} financePendingCount={financePendingCount}>
-      {summary ? <LaporanClient initial={summary} canOpenWorkspace={canWriteLedger(user.role)} initialMine={mine} initialTab={tab === "pengajuan" ? "pengajuan" : "ringkasan"} /> : <LedgerNotReady />}
+      {summary ? <LaporanClient initial={summary} canOpenWorkspace={canWriteLedger(user.role)} initialMine={mine} initialTab={tab === "pengajuan" ? "pengajuan" : tab === "rincian" && canWriteLedger(user.role) ? "rincian" : "ringkasan"} role={user.role} /> : <LedgerNotReady />}
     </AppShell>
   );
 }

@@ -1,11 +1,13 @@
 "use client";
 
 import React, { useEffect, useId, useState } from "react";
-import { ArrowDownLeft, ArrowUpRight, ExternalLink, HandHeart, Loader2 } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, ExternalLink, HandHeart, Loader2, ShieldCheck } from "lucide-react";
 import type { FinanceStatus, FinanceType } from "@prisma/client";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { MobilePrimaryButton, MobileSheet, useIsMobile } from "@/components/shared/mobile-sheet";
-import { CATEGORY_LABEL, CATEGORY_ORDER, PAYMENT_LABEL, PAYMENT_ORDER, REPORT_YEAR, rp } from "@/lib/finance-ledger";
+import { CATEGORY_LABEL, CATEGORY_ORDER, PAYMENT_ORDER, REPORT_YEAR, rp } from "@/lib/finance-ledger";
+import { CHANNEL_LABEL, isOfficialChannel, proofRequiredFor, PROOF_REQUIRED_MESSAGE } from "@/lib/finance-proof-shared";
+import { ProofLightbox, ProofUploader } from "@/components/finance-proof/proof-ui";
 import { submissionCreateSchema } from "@/lib/finance-submission-schema";
 import { todayWib } from "@/components/spreadsheets/txn-shared";
 import { cn } from "@/lib/utils";
@@ -104,28 +106,48 @@ const emptyForm = (): FormState => ({
  * Form pengajuan Maker-Checker. Desktop: dialog tengah. HP (< 768px): bottom sheet dengan tombol
  * Kirim menempel di bawah (aman dari safe-area) dan seluruh input 16px agar iOS tidak zoom.
  */
+export type SubmissionSeed = Partial<Pick<FormState, "type" | "amount" | "date" | "category" | "paymentMethod" | "description">>;
+
 export function SubmissionFormDialog({
   open,
   onOpenChange,
   onCreated,
+  role,
+  seed,
+  title = "Ajukan Transaksi",
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onCreated: (s: SubmissionDTO) => void;
+  /** Peran pengguna: CEO & Founder mendapat opsi Catat & Langsung Verifikasi (BSI/QRIS). */
+  role?: string;
+  /** Isi awal (mis. Ajukan Ulang dari pengajuan yang ditolak). */
+  seed?: SubmissionSeed | null;
+  title?: string;
 }) {
   const mobile = useIsMobile();
   const uid = useId();
   const formId = `submission-${uid}`;
   const [f, setF] = useState<FormState>(emptyForm);
   const [error, setError] = useState<string | null>(null);
+  const [proofError, setProofError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [verifyNow, setVerifyNow] = useState(false);
+  const [preview, setPreview] = useState<string | null>(null);
+  const ceo = role === "SUPER_ADMIN";
 
   useEffect(() => {
-    if (open) setError(null);
-  }, [open]);
+    if (!open) return;
+    setError(null);
+    setProofError(null);
+    setVerifyNow(false);
+    if (seed) setF({ ...emptyForm(), ...seed, proofUrl: "" });
+  }, [open, seed]);
 
   const set = <K extends keyof FormState>(k: K, v: FormState[K]) => setF((x) => ({ ...x, [k]: v }));
   const zakat = f.type === "ZAKAT_INFAQ";
+  const proofRequired = proofRequiredFor(f.type);
+  const canVerifyNow = ceo && isOfficialChannel(f.paymentMethod);
   const amountNum = Number(f.amount.replace(/\D/g, "")) || 0;
 
   async function submit(e: React.FormEvent) {
@@ -139,10 +161,13 @@ export function SubmissionFormDialog({
       paymentMethod: f.paymentMethod,
       description: f.description,
       proofUrl: f.proofUrl.trim() || null,
+      verifyNow: canVerifyNow && verifyNow,
     };
     const parsed = submissionCreateSchema.safeParse(payload);
     if (!parsed.success) {
-      setError(parsed.error.issues[0]?.message ?? "Data pengajuan belum lengkap.");
+      const issue = parsed.error.issues[0];
+      if (issue?.message === PROOF_REQUIRED_MESSAGE) setProofError(issue.message);
+      setError(issue?.message ?? "Data pengajuan belum lengkap.");
       return;
     }
     setSaving(true);
@@ -239,10 +264,10 @@ export function SubmissionFormDialog({
           )}
         </div>
         <div>
-          <label className={LABEL} htmlFor={`${formId}-pay`}>Metode Pembayaran</label>
-          <select id={`${formId}-pay`} value={f.paymentMethod} onChange={(e) => set("paymentMethod", e.target.value as FormState["paymentMethod"])} className={FIELD}>
+          <label className={LABEL} htmlFor={`${formId}-pay`}>Kanal Pembayaran</label>
+          <select id={`${formId}-pay`} value={f.paymentMethod} onChange={(e) => set("paymentMethod", e.target.value as FormState["paymentMethod"])} className={FIELD} data-submission-channel="">
             {PAYMENT_ORDER.map((p) => (
-              <option key={p} value={p}>{PAYMENT_LABEL[p]}</option>
+              <option key={p} value={p}>{CHANNEL_LABEL[p]}</option>
             ))}
           </select>
         </div>
@@ -262,21 +287,42 @@ export function SubmissionFormDialog({
         />
       </div>
 
-      <div>
-        <label className={LABEL} htmlFor={`${formId}-proof`}>Link Bukti (opsional)</label>
-        <input
-          id={`${formId}-proof`}
-          type="url"
-          inputMode="url"
-          value={f.proofUrl}
-          onChange={(e) => set("proofUrl", e.target.value)}
-          placeholder="https://drive.google.com/..."
-          className={FIELD}
-        />
-      </div>
+      <ProofUploader
+        value={f.proofUrl}
+        onChange={(url) => {
+          set("proofUrl", url);
+          setProofError(null);
+          if (url && error === PROOF_REQUIRED_MESSAGE) setError(null);
+        }}
+        required={proofRequired}
+        error={proofError}
+        onPreview={setPreview}
+      />
+
+      {canVerifyNow && (
+        <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-[#0F4C3A]/15 bg-[#EEF5F2]/60 p-3" data-verify-now-option="">
+          <input
+            type="checkbox"
+            checked={verifyNow}
+            onChange={(e) => setVerifyNow(e.target.checked)}
+            className="mt-0.5 h-5 w-5 shrink-0 accent-[#0F4C3A]"
+            data-verify-now=""
+          />
+          <span className="min-w-0">
+            <span className="flex items-center gap-1.5 text-[13.5px] font-semibold text-[#0F4C3A]">
+              <ShieldCheck className="h-4 w-4" /> Catat &amp; Langsung Verifikasi
+            </span>
+            <span className="mt-0.5 block text-[12.5px] leading-snug text-[#475569]">
+              Mutasi BSI/QRIS sudah terkonfirmasi di m-Banking. Langsung masuk Pembukuan dengan jejak audit CEO &amp; Founder.
+            </span>
+          </span>
+        </label>
+      )}
 
       <p className="rounded-xl bg-[#F8FAF9] px-3 py-2.5 text-[12.5px] leading-snug text-[#475569]">
-        Pengajuan baru masuk ke Pembukuan setelah disetujui CFO atau CEO. Sampai saat itu, angka di Laporan Keuangan belum berubah.
+        {canVerifyNow && verifyNow
+          ? "Transaksi langsung tercatat di Pembukuan sebagai terverifikasi oleh Anda (CEO & Founder)."
+          : "Pengajuan baru masuk ke Pembukuan setelah disetujui CFO atau CEO. Sampai saat itu, angka di Laporan Keuangan belum berubah."}
       </p>
 
       {!mobile && (
@@ -285,7 +331,7 @@ export function SubmissionFormDialog({
             Batal
           </button>
           <button type="submit" disabled={saving} data-submission-submit="" className="inline-flex h-10 items-center gap-1.5 rounded-[12px] bg-[#0F4C3A] px-4 text-[13.5px] font-semibold text-white hover:bg-[#0B3B2D] disabled:opacity-60">
-            {saving && <Loader2 className="h-4 w-4 animate-spin" />} Kirim Pengajuan
+            {saving && <Loader2 className="h-4 w-4 animate-spin" />} {canVerifyNow && verifyNow ? "Catat & Verifikasi" : "Kirim Pengajuan"}
           </button>
         </div>
       )}
@@ -297,17 +343,18 @@ export function SubmissionFormDialog({
       <MobileSheet
         open={open}
         onOpenChange={onOpenChange}
-        title="Ajukan Transaksi"
+        title={title}
         description="Diverifikasi CFO/CEO sebelum masuk Pembukuan"
         dataSheet="submission-create"
         footerClassName="pb-[calc(1rem+env(safe-area-inset-bottom))]"
         footer={
           <MobilePrimaryButton type="submit" form={formId} disabled={saving} className="min-h-[48px]" data-submission-submit="">
-            {saving && <Loader2 className="h-4 w-4 animate-spin" />} Kirim Pengajuan
+            {saving && <Loader2 className="h-4 w-4 animate-spin" />} {canVerifyNow && verifyNow ? "Catat & Verifikasi" : "Kirim Pengajuan"}
           </MobilePrimaryButton>
         }
       >
         {fields}
+        <ProofLightbox url={preview} open={!!preview} onOpenChange={(o) => !o && setPreview(null)} title="Pratinjau bukti" />
       </MobileSheet>
     );
   }
@@ -316,10 +363,11 @@ export function SubmissionFormDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-[560px]" data-submission-dialog="">
         <DialogHeader>
-          <DialogTitle>Ajukan Transaksi</DialogTitle>
+          <DialogTitle>{title}</DialogTitle>
           <DialogDescription>Catat pemasukan, pengeluaran operasional, atau zakat untuk diverifikasi CFO/CEO.</DialogDescription>
         </DialogHeader>
         {fields}
+        <ProofLightbox url={preview} open={!!preview} onOpenChange={(o) => !o && setPreview(null)} title="Pratinjau bukti" />
       </DialogContent>
     </Dialog>
   );

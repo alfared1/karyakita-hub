@@ -24,11 +24,12 @@ import {
   SyirkahFlow,
   UnderlineTabs,
 } from "@/components/finance-report/report-ui";
-import { SubmissionFormDialog, type SubmissionDTO } from "@/components/finance-submissions/submission-ui";
+import { SubmissionFormDialog, type SubmissionDTO, type SubmissionSeed } from "@/components/finance-submissions/submission-ui";
+import { VerifiedLedgerList } from "@/components/finance-proof/verified-ledger-list";
 import { MySubmissions } from "@/components/finance-submissions/my-submissions";
 import { notifyWorkspaceMutation } from "@/components/shared/auto-live-sync";
 
-type LaporanTab = "ringkasan" | "pengajuan";
+type LaporanTab = "ringkasan" | "pengajuan" | "rincian";
 const NO_SUBMISSIONS: SubmissionDTO[] = [];
 
 export function LaporanClient({
@@ -36,18 +37,22 @@ export function LaporanClient({
   canOpenWorkspace,
   initialMine = NO_SUBMISSIONS,
   initialTab = "ringkasan",
+  role,
 }: {
   initial: ExecutiveSummary;
   canOpenWorkspace: boolean;
   /** Pengajuan Maker-Checker milik pengguna yang login (tidak pernah milik anggota lain). */
   initialMine?: SubmissionDTO[];
   initialTab?: LaporanTab;
+  /** Peran pengguna: CEO & Founder mendapat opsi Catat & Langsung Verifikasi; CEO/CFO melihat Rincian Terverifikasi. */
+  role?: string;
 }) {
   const [data, setData] = useState(initial);
   const [month, setMonth] = useState<string>("");
   const [tab, setTab] = useState<LaporanTab>(initialTab);
   const [mine, setMine] = useState<SubmissionDTO[]>(initialMine);
   const [formOpen, setFormOpen] = useState(false);
+  const [seed, setSeed] = useState<SubmissionSeed | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const myPending = mine.filter((s) => s.status === "PENDING").length;
 
@@ -65,10 +70,12 @@ export function LaporanClient({
   function onCreated(s: SubmissionDTO) {
     setMine((list) => [s, ...list]);
     setFormOpen(false);
+    setSeed(null);
     setTab("pengajuan");
-    setToast("Pengajuan terkirim. Menunggu verifikasi CFO/CEO.");
+    setToast(s.status === "APPROVED" ? `Tercatat & terverifikasi${s.postedCode ? ` sebagai ${s.postedCode}` : ""}.` : "Pengajuan terkirim. Menunggu verifikasi CFO/CEO.");
     notifyWorkspaceMutation();
   }
+  const reviewer = role === "SUPER_ADMIN" || role === "FINANCE_ADMIN";
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [range, setRange] = useState<ChartRange>("year");
@@ -167,6 +174,7 @@ export function LaporanClient({
         tabs={[
           { id: "ringkasan", label: "Ringkasan Keuangan" },
           { id: "pengajuan", label: "Pengajuan Saya", badge: myPending || undefined, badgeTone: "amber" },
+          ...(reviewer ? [{ id: "rincian" as const, label: "Rincian Terverifikasi" }] : []),
         ]}
         value={tab}
         onChange={setTab}
@@ -174,7 +182,17 @@ export function LaporanClient({
 
       {/* Proxy FAB: tombol + di bottom bar mobile membuka form Ajukan Transaksi */}
       <button type="button" className="hidden" data-fab-action="" data-fab-label="Ajukan Transaksi" onClick={() => setFormOpen(true)} tabIndex={-1} aria-hidden />
-      <SubmissionFormDialog open={formOpen} onOpenChange={setFormOpen} onCreated={onCreated} />
+      <SubmissionFormDialog
+        open={formOpen}
+        onOpenChange={(o) => {
+          setFormOpen(o);
+          if (!o) setSeed(null);
+        }}
+        onCreated={onCreated}
+        role={role}
+        seed={seed}
+        title={seed ? "Ajukan Ulang Transaksi" : "Ajukan Transaksi"}
+      />
       {toast && (
         <div role="status" data-laporan-toast="" className="fixed bottom-28 left-1/2 z-50 flex max-w-[calc(100vw-24px)] -translate-x-1/2 items-center gap-2 rounded-[14px] border border-[rgba(15,76,58,0.10)] bg-white px-4 py-3 text-[13px] font-semibold text-[#0F4C3A] shadow-[0_12px_32px_-12px_rgba(15,31,26,0.3)] max-md:bottom-[calc(9.5rem+env(safe-area-inset-bottom))] lg:bottom-10 print:hidden">
           <CheckCircle2 className="h-4 w-4 shrink-0" /> {toast}
@@ -186,7 +204,25 @@ export function LaporanClient({
           <p className="text-[13px] leading-snug text-[#5F6B66]">
             Riwayat pengajuan kas milik Anda. Status berubah otomatis setelah CFO/CEO memverifikasi; pengajuan anggota lain tidak ditampilkan di sini.
           </p>
-          <MySubmissions items={mine} onCreate={() => setFormOpen(true)} />
+          <MySubmissions
+            items={mine}
+            onCreate={() => setFormOpen(true)}
+            onUpdated={(u) => {
+              setMine((list) => list.map((x) => (x.id === u.id ? u : x)));
+              setToast("Bukti tersimpan. CFO/CEO bisa langsung melihatnya.");
+            }}
+            onResubmit={(sd) => {
+              setSeed(sd);
+              setFormOpen(true);
+            }}
+          />
+        </section>
+      ) : tab === "rincian" && reviewer ? (
+        <section aria-label="Rincian Transaksi Terverifikasi" className="space-y-3 print:hidden" data-tab-panel="rincian">
+          <p className="text-[13px] leading-snug text-[#5F6B66]">
+            Khusus CEO &amp; CFO: transaksi Pembukuan yang sudah terverifikasi, lengkap dengan kanal, bukti, dan nama verifikator. Anggota lain hanya melihat ringkasan agregat.
+          </p>
+          <VerifiedLedgerList />
         </section>
       ) : (
       <div className="space-y-5 print:space-y-4" data-tab-panel="ringkasan">
@@ -275,7 +311,7 @@ export function LaporanClient({
       )}
 
       <p className="text-[11.5px] tabular-nums text-[#8A9792]">
-        Diperbarui {wibStamp(data.generatedAt)} · Angka bersumber dari Pembukuan Resmi 2026 (tanpa transaksi Dibatalkan) · Halaman ini tidak menampilkan baris transaksi, bukti, maupun data klien.
+        Diperbarui {wibStamp(data.generatedAt)} · Angka bersumber dari Pembukuan Resmi 2026 (tanpa transaksi Dibatalkan) · {reviewer ? "Baris transaksi & bukti hanya tampil di tab Rincian Terverifikasi (khusus CEO & CFO)." : "Halaman ini tidak menampilkan baris transaksi, bukti, maupun data klien."}
       </p>
     </div>
   );

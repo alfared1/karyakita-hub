@@ -5,11 +5,13 @@ import { CheckCircle2, Inbox, Loader2, XCircle } from "lucide-react";
 import type { FinanceStatus } from "@prisma/client";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { MobilePrimaryButton, MobileSheet, useIsMobile } from "@/components/shared/mobile-sheet";
-import { CATEGORY_LABEL, PAYMENT_LABEL, wibStamp } from "@/lib/finance-ledger";
+import { CATEGORY_LABEL, wibStamp } from "@/lib/finance-ledger";
+import { CHANNEL_FILTERS, CHANNEL_SHORT, verificationLine, wibLong, type ChannelFilter } from "@/lib/finance-proof-shared";
+import { ChannelBadge, ProofButton, ProofLightbox } from "@/components/finance-proof/proof-ui";
 import { emitFinancePending } from "@/lib/finance-events";
 import { notifyWorkspaceMutation } from "@/components/shared/auto-live-sync";
 import { cn } from "@/lib/utils";
-import { ProofLink, StatusBadge, SUBMISSION_TYPE_LABEL, TypeIcon, shortDate, signedAmount, type SubmissionDTO } from "@/components/finance-submissions/submission-ui";
+import { StatusBadge, SUBMISSION_TYPE_LABEL, TypeIcon, shortDate, signedAmount, type SubmissionDTO } from "@/components/finance-submissions/submission-ui";
 import type { TxnItem } from "@/components/spreadsheets/types";
 
 const FILTERS: { id: FinanceStatus; label: string }[] = [
@@ -28,17 +30,23 @@ export function SheetApprovals({
   items,
   onItems,
   currentUserId,
+  currentUserRole,
   onPosted,
   notify,
 }: {
   items: SubmissionDTO[];
   onItems: (next: SubmissionDTO[]) => void;
   currentUserId: string;
+  /** CEO & Founder (SUPER_ADMIN) boleh memverifikasi pengajuannya sendiri. */
+  currentUserRole?: string;
   onPosted: (t: TxnItem) => void;
   notify: (msg: string, tone?: "ok" | "error") => void;
 }) {
   const mobile = useIsMobile();
   const [filter, setFilter] = useState<FinanceStatus>("PENDING");
+  const [channel, setChannel] = useState<ChannelFilter>("ALL");
+  const [previewId, setPreviewId] = useState<string | null>(null);
+  const selfReviewAllowed = currentUserRole === "SUPER_ADMIN";
   const [busyId, setBusyId] = useState<string | null>(null);
   const [rejectTarget, setRejectTarget] = useState<SubmissionDTO | null>(null);
   const [note, setNote] = useState("");
@@ -49,7 +57,15 @@ export function SheetApprovals({
     for (const s of items) c[s.status] += 1;
     return c;
   }, [items]);
-  const visible = items.filter((s) => s.status === filter);
+  const byStatus = items.filter((s) => s.status === filter);
+  const channelCounts = useMemo(() => {
+    const c: Record<ChannelFilter, number> = { ALL: byStatus.length, BSI_7350300672: 0, QRIS: 0, KAS_TUNAI: 0 };
+    for (const s of byStatus) c[s.paymentMethod as ChannelFilter] = (c[s.paymentMethod as ChannelFilter] ?? 0) + 1;
+    return c;
+  }, [byStatus]);
+  const visible = byStatus.filter((s) => channel === "ALL" || s.paymentMethod === channel);
+  const preview = previewId ? items.find((s) => s.id === previewId) ?? null : null;
+  const blockedOwn = (s: SubmissionDTO) => s.submittedBy.id === currentUserId && !selfReviewAllowed;
 
   function replace(updated: SubmissionDTO) {
     const next = items.map((s) => (s.id === updated.id ? updated : s));
@@ -178,11 +194,30 @@ export function SheetApprovals({
         ))}
       </div>
 
+      <div role="group" aria-label="Filter kanal pembayaran" className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto whitespace-nowrap px-4 pb-1 [scrollbar-width:none] md:mx-0 md:px-0 [&::-webkit-scrollbar]:hidden" data-approval-channels="">
+        {CHANNEL_FILTERS.map((x) => (
+          <button
+            key={x.id}
+            type="button"
+            aria-pressed={channel === x.id}
+            data-approval-channel={x.id}
+            onClick={() => setChannel(x.id)}
+            className={cn(
+              "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[12.5px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/30",
+              channel === x.id ? "bg-[#EEF5F2] text-[#0F4C3A] ring-1 ring-inset ring-[#0F4C3A]/30" : "bg-[#F1F5F9]/80 text-[#475569] hover:bg-[#EEF5F2]"
+            )}
+          >
+            {x.label}
+            <span className="tabular-nums text-[11px] opacity-70">{channelCounts[x.id]}</span>
+          </button>
+        ))}
+      </div>
+
       {visible.length === 0 ? (
         <div className="flex flex-col items-center rounded-[18px] border border-dashed border-[#0F4C3A]/20 bg-white px-6 py-12 text-center" data-approvals-empty="">
           <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#EEF5F2] text-[#0F4C3A]"><Inbox className="h-6 w-6" strokeWidth={1.8} /></span>
           <p className="mt-3 font-heading text-[16px] font-bold text-[#0F172A]">
-            {filter === "PENDING" ? "Tidak ada pengajuan yang menunggu" : filter === "APPROVED" ? "Belum ada pengajuan disetujui" : "Belum ada pengajuan ditolak"}
+            {channel !== "ALL" ? `Tidak ada pengajuan kanal ${CHANNEL_SHORT[channel]}` : filter === "PENDING" ? "Tidak ada pengajuan yang menunggu" : filter === "APPROVED" ? "Belum ada pengajuan disetujui" : "Belum ada pengajuan ditolak"}
           </p>
           <p className="mt-1 max-w-sm text-[13px] text-[#64748B]">Anggota mengajukan transaksi dari halaman Laporan Keuangan. Pengajuan baru akan muncul di sini.</p>
         </div>
@@ -190,6 +225,7 @@ export function SheetApprovals({
         <ul className="space-y-2.5">
           {visible.map((s) => {
             const own = s.submittedBy.id === currentUserId;
+            const blocked = blockedOwn(s);
             const busy = busyId === s.id;
             return (
               <li key={s.id} data-approval-id={s.id} className="rounded-[18px] border border-[rgba(15,76,58,0.08)] bg-white p-4 shadow-[0_2px_10px_-6px_rgba(15,31,26,0.12)]">
@@ -202,14 +238,18 @@ export function SheetApprovals({
                         <StatusBadge status={s.status} view="checker" />
                       </div>
                       <p className="mt-0.5 text-[12.5px] leading-snug text-[#64748B]">
-                        <span className="font-semibold text-[#334155]">{s.submittedBy.name}</span> · {shortDate(s.date)} · {SUBMISSION_TYPE_LABEL[s.type]} · {CATEGORY_LABEL[s.category]} · {PAYMENT_LABEL[s.paymentMethod]}
+                        <span className="font-semibold text-[#334155]">{s.submittedBy.name}</span> · {shortDate(s.date)} · {SUBMISSION_TYPE_LABEL[s.type]} · {CATEGORY_LABEL[s.category]}
                       </p>
+                      <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                        <ChannelBadge method={s.paymentMethod} />
+                        {!s.proofUrl && <span className="text-[12px] text-[#94A3B8]" data-proof-none="">Tanpa lampiran</span>}
+                      </div>
                       <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px]">
                         <span className={cn("font-heading text-[16px] font-bold tabular-nums", s.type === "INCOME" ? "text-[#0F4C3A]" : "text-[#B45309]")}>{signedAmount(s)}</span>
-                        <ProofLink url={s.proofUrl} />
+                        {s.status !== "PENDING" && s.proofUrl && <ProofButton url={s.proofUrl} onOpen={() => setPreviewId(s.id)} />}
                         {s.status !== "PENDING" && s.reviewedAt && (
-                          <span className="text-[#94A3B8]">
-                            {s.status === "APPROVED" ? "Disetujui" : "Ditolak"} {s.reviewedBy ? `oleh ${s.reviewedBy.name} ` : ""}· {wibStamp(s.reviewedAt)}
+                          <span className="text-[#94A3B8]" data-review-audit="">
+                            {s.status === "APPROVED" ? (s.directVerified ? "Dicatat & diverifikasi langsung" : "Disetujui") : "Ditolak"} {s.reviewedBy ? `oleh ${s.reviewedBy.name}${s.reviewedBy.role ? ` (${s.reviewedBy.role})` : ""} ` : ""}· {wibLong(s.reviewedAt)}
                           </span>
                         )}
                       </div>
@@ -220,27 +260,36 @@ export function SheetApprovals({
                         <p className="mt-1.5 rounded-xl bg-[#FEF2F2] px-3 py-2 text-[12.5px] text-[#991B1B]">Alasan: {s.reviewNote}</p>
                       )}
                       {s.status === "PENDING" && own && (
-                        <p className="mt-1.5 text-[12px] text-[#64748B]" data-own-submission="">Pengajuan Anda sendiri: perlu diverifikasi CEO/CFO lain (prinsip Maker-Checker).</p>
+                        <p className="mt-1.5 text-[12px] text-[#64748B]" data-own-submission="">
+                          {blocked
+                            ? "Pengajuan Anda sendiri: perlu diverifikasi CEO/CFO lain (prinsip Maker-Checker)."
+                            : "Pengajuan Anda sendiri: sebagai CEO & Founder Anda boleh memverifikasinya langsung (rekonsiliasi mutasi BSI/QRIS)."}
+                        </p>
                       )}
                     </div>
                   </div>
                   {s.status === "PENDING" && (
-                    <div className="grid grid-cols-[1fr_auto] gap-2 lg:flex lg:shrink-0">
+                    <div className="grid grid-cols-2 gap-2 lg:flex lg:shrink-0" data-approval-actions="">
                       <button
                         type="button"
-                        disabled={own || !!busyId}
+                        disabled={blocked || !!busyId}
                         onClick={() => void review(s, { action: "APPROVE" })}
                         data-approve={s.id}
-                        className="inline-flex min-h-[44px] items-center justify-center gap-1.5 whitespace-nowrap rounded-[12px] bg-[#0F4C3A] px-4 text-[13.5px] font-semibold text-white transition hover:bg-[#0B3B2D] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/40 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 lg:min-h-[40px]"
+                        className="col-span-2 inline-flex min-h-[44px] items-center justify-center gap-1.5 whitespace-nowrap rounded-[12px] bg-[#0F4C3A] px-4 text-[13.5px] font-semibold text-white transition hover:bg-[#15634D] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/40 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 lg:order-2 lg:min-h-[40px]"
                       >
                         {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />} Setujui &amp; Masuk Pembukuan
                       </button>
+                      {s.proofUrl ? (
+                        <ProofButton url={s.proofUrl} onOpen={() => setPreviewId(s.id)} size="lg" className="lg:order-1" />
+                      ) : (
+                        <span className="inline-flex min-h-[44px] items-center justify-center rounded-[12px] bg-[#F8FAF9] px-3 text-[12.5px] font-medium text-[#94A3B8] lg:order-1 lg:min-h-[40px]">Tanpa lampiran</span>
+                      )}
                       <button
                         type="button"
-                        disabled={own || !!busyId}
+                        disabled={blocked || !!busyId}
                         onClick={() => openReject(s)}
                         data-reject={s.id}
-                        className="inline-flex min-h-[44px] items-center justify-center gap-1.5 whitespace-nowrap rounded-[12px] border border-[#B91C1C]/25 bg-white px-4 text-[13.5px] font-semibold text-[#B91C1C] transition hover:bg-[#FEF2F2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B91C1C]/30 disabled:cursor-not-allowed disabled:opacity-50 lg:min-h-[40px]"
+                        className="inline-flex min-h-[44px] items-center justify-center gap-1.5 whitespace-nowrap rounded-[12px] border border-[#B91C1C]/25 bg-white px-4 text-[13.5px] font-semibold text-[#B91C1C] transition hover:bg-[#FEF2F2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B91C1C]/30 disabled:cursor-not-allowed disabled:opacity-50 lg:order-3 lg:min-h-[40px]"
                       >
                         <XCircle className="h-4 w-4" /> Tolak
                       </button>
@@ -252,6 +301,35 @@ export function SheetApprovals({
           })}
         </ul>
       )}
+
+      <ProofLightbox
+        url={preview?.proofUrl ?? null}
+        open={!!preview}
+        onOpenChange={(o) => !o && setPreviewId(null)}
+        title={preview ? preview.description : ""}
+        meta={
+          preview
+            ? [
+                `${signedAmount(preview)} · ${preview.submittedBy.name} · ${shortDate(preview.date)} · Kanal ${CHANNEL_SHORT[preview.paymentMethod]}`,
+                preview.status === "APPROVED" && preview.reviewedBy
+                  ? verificationLine({ name: preview.reviewedBy.name, role: preview.reviewedBy.role, at: preview.reviewedAt, channel: preview.paymentMethod, direct: preview.directVerified })
+                  : preview.status === "REJECTED"
+                    ? `Ditolak${preview.reviewedBy ? ` oleh ${preview.reviewedBy.name}` : ""}${preview.reviewNote ? ` · ${preview.reviewNote}` : ""}`
+                    : "Menunggu verifikasi",
+              ]
+            : []
+        }
+        review={
+          preview && preview.status === "PENDING"
+            ? {
+                busy: busyId === preview.id,
+                disabledReason: blockedOwn(preview) ? "Pengajuan Anda sendiri perlu diverifikasi CEO/CFO lain." : null,
+                onApprove: () => review(preview, { action: "APPROVE" }),
+                onReject: (reviewNote) => review(preview, { action: "REJECT", reviewNote }),
+              }
+            : null
+        }
+      />
 
       {mobile ? (
         <MobileSheet

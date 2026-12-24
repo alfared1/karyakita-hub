@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Archive, Ban, ExternalLink, Loader2, Plus, Trash2, X } from "lucide-react";
+import { Archive, Ban, Loader2, Plus, Trash2, X } from "lucide-react";
 import type { FinanceCategory, FinanceTxnStatus, FinanceTxnType } from "@prisma/client";
 import { cn } from "@/lib/utils";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -22,6 +22,9 @@ import { TXN_COLUMNS } from "@/components/spreadsheets/sheet-data";
 import { MasterPicker, emptyDraft, type Draft } from "@/components/spreadsheets/txn-shared";
 import { TxnFormSheet, TxnMobileList, type TxnSheetMode } from "@/components/spreadsheets/sheet-mobile";
 import { ROW_ACTION } from "@/components/spreadsheets/bin-shared";
+import { ProofButton, ProofLightbox, ProofUploader } from "@/components/finance-proof/proof-ui";
+import { txnVerification } from "@/components/finance-proof/verified-ledger-list";
+import { CHANNEL_SHORT, proofRequiredFor } from "@/lib/finance-proof-shared";
 
 export { MasterPicker, emptyDraft, type Draft };
 
@@ -47,7 +50,8 @@ export function filterTxns(rows: TxnItem[], f: TxnFilters) {
 }
 
 type EditKey = "date" | "type" | "category" | "description" | "counterparty" | "paymentMethod" | "amountIdr" | "status" | "proofUrl";
-const COL_KEYS: (EditKey | null)[] = [null, "date", null, "type", "category", "description", "counterparty", "paymentMethod", "amountIdr", "status", "proofUrl", null, null];
+// Kolom Bukti (indeks 10) memakai tombol Lihat/Unggah, bukan editor teks.
+const COL_KEYS: (EditKey | null)[] = [null, "date", null, "type", "category", "description", "counterparty", "paymentMethod", "amountIdr", "status", null, null, null];
 const WRAP_COLS = new Set([5, 6, 10]);
 const COL_WIDTH = ["w-[118px]", "w-[124px]", "w-[84px]", "w-[118px]", "w-[150px]", "min-w-[280px]", "min-w-[180px]", "w-[150px]", "w-[136px]", "w-[112px]", "min-w-[170px]", "w-[150px]", "w-[150px]"];
 
@@ -98,6 +102,8 @@ export function SheetTransactions({
   const [cancelling, setCancelling] = useState(false);
   const committing = useRef(false);
   const [sheetMode, setSheetMode] = useState<TxnSheetMode>(null);
+  const [preview, setPreview] = useState<TxnItem | null>(null);
+  const [draftPreview, setDraftPreview] = useState<string | null>(null);
 
   useEffect(() => {
     if (!createRequest) return;
@@ -173,6 +179,10 @@ export function SheetTransactions({
 
   async function createRow() {
     if (!draft) return;
+    if (proofRequiredFor(draft.type) && !draft.proofUrl) {
+      setDraftError("Pengeluaran wajib disertai bukti (nota / bukti transfer). Unggah di kolom Bukti.");
+      return;
+    }
     setCreating(true);
     setDraftError(null);
     const res = await apiJson<{ transaction: TxnItem }>("/api/finance/transactions", {
@@ -262,12 +272,13 @@ export function SheetTransactions({
           </span>
         );
       case 10:
-        return t.proofUrl ? (
-          <a href={t.proofUrl} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className="inline-flex max-w-[160px] items-center gap-1 truncate text-[#0F4C3A] underline-offset-2 hover:underline">
-            <span className="truncate">{t.proofUrl.replace(/^https?:\/\//, "")}</span> <ExternalLink className="h-3 w-3 shrink-0" />
-          </a>
-        ) : (
-          <span className="text-[#B8C2BE]">—</span>
+        return (
+          <div className="flex items-center gap-1" data-proof-cell="" onClick={(e) => e.stopPropagation()}>
+            {t.proofUrl ? <ProofButton url={t.proofUrl} onOpen={() => setPreview(t)} /> : <span className="px-1 text-[#B8C2BE]">—</span>}
+            {t.status !== "DIBATALKAN" && (
+              <ProofUploader compact value="" onChange={(url) => url && void commit(t, "proofUrl", url)} disabled={savingCell === `${t.id}:proofUrl`} />
+            )}
+          </div>
         );
       case 11: return t.recordedByName;
       default: return <span className="tabular-nums text-[#5F6B66]">{wibStamp(t.updatedAt)}</span>;
@@ -461,7 +472,15 @@ export function SheetTransactions({
                     <option value="DP_50">DP 50%</option>
                   </select>
                 </td>
-                <td className="border-r border-[rgba(15,76,58,0.06)] p-1"><input aria-label="Link bukti" placeholder="https://… (opsional)" {...draftField("proofUrl")} /></td>
+                <td className="border-r border-[rgba(15,76,58,0.06)] p-1" data-draft-proof="">
+                  <ProofUploader
+                    compact
+                    value={draft.proofUrl}
+                    onChange={(url) => setDraft((d) => (d ? { ...d, proofUrl: url } : d))}
+                    required={proofRequiredFor(draft.type)}
+                    onPreview={setDraftPreview}
+                  />
+                </td>
                 <td className="border-r border-[rgba(15,76,58,0.06)] px-2.5 py-2 text-[12px] text-[#8A9792]">Dari sesi login</td>
                 <td className="border-r border-[rgba(15,76,58,0.06)] px-2.5 py-2 text-[12px] text-[#8A9792]">Otomatis</td>
                 <td className="p-1">
@@ -522,6 +541,15 @@ export function SheetTransactions({
           </div>
         </DialogContent>
       </Dialog>
+
+      <ProofLightbox
+        url={preview?.proofUrl ?? null}
+        open={!!preview}
+        onOpenChange={(o) => !o && setPreview(null)}
+        title={preview ? `${preview.transactionCode} · ${preview.description}` : ""}
+        meta={preview ? [`${preview.type === "PEMASUKAN" ? "+" : "−"} ${rp(preview.amountIdr)} · ${preview.counterparty} · Kanal ${CHANNEL_SHORT[preview.paymentMethod]}`, txnVerification(preview)] : []}
+      />
+      <ProofLightbox url={draftPreview} open={!!draftPreview} onOpenChange={(o) => !o && setDraftPreview(null)} title="Pratinjau bukti" />
     </div>
   );
 }

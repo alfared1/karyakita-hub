@@ -165,6 +165,11 @@ model FinanceRecord {
   status         FinanceStatus         @default(PENDING)
   reviewedAt     DateTime?
   reviewNote     String?
+  // Jejak audit verifikator (snapshot nama & jabatan saat memverifikasi)
+  reviewedByName String?
+  reviewedByRole String?
+  // true bila dicatat & langsung diverifikasi CEO & Founder (mutasi BSI/QRIS terkonfirmasi)
+  directVerified Boolean               @default(false)
   // ID baris FinanceTransaction hasil posting; unik agar satu pengajuan tidak mungkin diposting dua kali
   postedLedgerId String?               @unique
   createdAt      DateTime              @default(now())
@@ -458,32 +463,38 @@ enum IjarahStatus {
 }
 
 model FinanceTransaction {
-  id              String               @id @default(cuid())
-  transactionCode String               @unique // KK-2026-001
-  date            DateTime
-  month           String // "YYYY-MM"
-  type            FinanceTxnType
-  category        FinanceCategory
-  description     String
-  counterparty    String
-  paymentMethod   FinancePaymentMethod
-  amountIdr       Int
-  status          FinanceTxnStatus     @default(SELESAI)
-  proofUrl        String?
-  recordedById    String
-  recordedByName  String
-  cancelReason    String? // wajib saat status DIBATALKAN (soft cancel, tanpa hapus permanen)
-  updatedById     String?
-  createdAt       DateTime             @default(now())
-  updatedAt       DateTime             @updatedAt
+  id               String               @id @default(cuid())
+  transactionCode  String               @unique // KK-2026-001
+  date             DateTime
+  month            String // "YYYY-MM"
+  type             FinanceTxnType
+  category         FinanceCategory
+  description      String
+  counterparty     String
+  paymentMethod    FinancePaymentMethod
+  amountIdr        Int
+  status           FinanceTxnStatus     @default(SELESAI)
+  proofUrl         String?
+  recordedById     String
+  recordedByName   String
+  cancelReason     String? // wajib saat status DIBATALKAN (soft cancel, tanpa hapus permanen)
+  updatedById      String?
+  // Jejak audit verifikasi (aditif; baris lama: diverifikasi = pencatat CEO/CFO)
+  verifiedById     String?
+  verifiedByName   String?
+  verifiedByRole   String?
+  verifiedAt       DateTime?
+  verificationNote String?
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt
   // Sampah & Arsip (soft delete + archive) — kolom audit aditif, semua nullable
-  archivedAt      DateTime?
-  archivedById    String?
-  archivedByName  String?
-  deletedAt       DateTime?
-  deletedById     String?
-  deletedByName   String?
-  deleteReason    String?
+  archivedAt       DateTime?
+  archivedById     String?
+  archivedByName   String?
+  deletedAt        DateTime?
+  deletedById      String?
+  deletedByName    String?
+  deleteReason     String?
 
   @@index([month, status])
   @@index([type, category])
@@ -544,4 +555,21 @@ model TeamAuditLog {
 
   @@index([createdAt])
   @@index([targetId, createdAt])
+}
+
+/// Bukti transaksi keuangan (struk, mutasi BSI, screenshot QRIS, PDF). Disimpan di Postgres seperti
+/// gambar artikel & QRIS; disajikan hanya lewat /api/finance/proofs/[id] dengan cek sesi & hak akses.
+model FinanceProof {
+  id           String   @id @default(cuid())
+  name         String
+  mimeType     String
+  size         Int
+  width        Int?
+  height       Int?
+  sha256       String
+  data         Bytes
+  uploadedById String
+  createdAt    DateTime @default(now())
+
+  @@index([uploadedById, createdAt])
 }

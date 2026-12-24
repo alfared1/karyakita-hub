@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { dateFromInput } from "@/lib/finance-ledger";
+import { verifierRoleLabel } from "@/lib/finance-proof-shared";
 import {
   ACTIVE_ONLY,
   LEDGER_WRITER_ROLES,
@@ -55,6 +56,12 @@ export async function POST(req: NextRequest) {
           proofUrl: d.proofUrl || null,
           recordedById: g.user.id,
           recordedByName: g.user.fullName || g.user.name,
+          // Dicatat langsung oleh CEO/CFO (pemeriksa) = terverifikasi oleh pencatat.
+          verifiedById: g.user.id,
+          verifiedByName: g.user.fullName || g.user.name,
+          verifiedByRole: verifierRoleLabel(g.user.role),
+          verifiedAt: new Date(),
+          verificationNote: "Dicatat langsung di Pembukuan",
         },
       })
     )
