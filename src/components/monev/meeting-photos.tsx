@@ -217,7 +217,20 @@ export function MeetingPhotoStrip({ urls, onOpen, size = "sm" }: { urls: string[
 
 /* ───────────── Lightbox ───────────── */
 
-export function MeetingPhotoLightbox({ urls, index, onIndex, onClose }: { urls: string[]; index: number | null; onIndex: (i: number) => void; onClose: () => void }) {
+export function MeetingPhotoLightbox({
+  urls,
+  index,
+  onIndex,
+  onClose,
+  title = "Foto Bukti Meeting",
+}: {
+  urls: string[];
+  index: number | null;
+  onIndex: (i: number) => void;
+  onClose: () => void;
+  /** Judul lightbox (dipakai ulang oleh lampiran tugas). */
+  title?: string;
+}) {
   const open = index !== null && urls.length > 0;
   const i = index ?? 0;
   const touchX = useRef<number | null>(null);
@@ -247,9 +260,9 @@ export function MeetingPhotoLightbox({ urls, index, onIndex, onClose }: { urls: 
         >
           <div className="flex shrink-0 items-center justify-between gap-3 px-4 pb-2 pt-[calc(env(safe-area-inset-top)+12px)]">
             <DialogPrimitive.Title className="text-[14px] font-semibold text-white">
-              Foto Bukti Meeting{many ? ` · ${i + 1}/${urls.length}` : ""}
+              {title}{many ? ` · ${i + 1}/${urls.length}` : ""}
             </DialogPrimitive.Title>
-            <DialogPrimitive.Description className="sr-only">Pratinjau foto bukti meeting</DialogPrimitive.Description>
+            <DialogPrimitive.Description className="sr-only">Pratinjau {title.toLowerCase()}</DialogPrimitive.Description>
             <DialogPrimitive.Close aria-label="Tutup" className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-white/[0.12] text-white transition hover:bg-white/20" data-photo-close="">
               <X className="h-5 w-5" />
             </DialogPrimitive.Close>
@@ -257,7 +270,7 @@ export function MeetingPhotoLightbox({ urls, index, onIndex, onClose }: { urls: 
           <div className="relative flex min-h-0 flex-1 items-center justify-center px-3">
             {open && (
               // eslint-disable-next-line @next/next/no-img-element
-              <img key={urls[i]} src={urls[i]} alt={`Foto bukti meeting ${i + 1}`} className="max-h-full max-w-full rounded-xl object-contain" data-photo-image="" />
+              <img key={urls[i]} src={urls[i]} alt={`${title} ${i + 1}`} className="max-h-full max-w-full rounded-xl object-contain" data-photo-image="" />
             )}
             {many && (
               <>

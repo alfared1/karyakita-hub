@@ -103,26 +103,39 @@ model WeeklySprint {
 }
 
 model Task {
-  id           String       @id @default(cuid())
-  sprintId     String
-  sprint       WeeklySprint @relation(fields: [sprintId], references: [id], onDelete: Cascade)
+  id                    String       @id @default(cuid())
+  sprintId              String
+  sprint                WeeklySprint @relation(fields: [sprintId], references: [id], onDelete: Cascade)
   // Kosong bila assignScope = "ALL_TEAM" (1 kartu bersama untuk seluruh anggota tim)
-  assigneeId   String?
-  assignee     User?        @relation("TaskAssignee", fields: [assigneeId], references: [id], onDelete: Restrict)
-  assignScope  String       @default("INDIVIDUAL") // "INDIVIDUAL" | "ALL_TEAM"
-  title        String
-  description  String
-  status       TaskStatus   @default(TODO)
-  driveLink    String?
-  reviewNote   String?
-  reviewedById String?
-  reviewedBy   User?        @relation("TaskReviewer", fields: [reviewedById], references: [id])
-  dueDate      DateTime
-  deletedAt    DateTime?
-  deletedById  String?
-  deletedBy    User?        @relation("TaskDeleter", fields: [deletedById], references: [id])
-  createdAt    DateTime     @default(now())
-  updatedAt    DateTime     @updatedAt
+  assigneeId            String?
+  assignee              User?        @relation("TaskAssignee", fields: [assigneeId], references: [id], onDelete: Restrict)
+  assignScope           String       @default("INDIVIDUAL") // "INDIVIDUAL" | "ALL_TEAM"
+  title                 String
+  description           String
+  status                TaskStatus   @default(TODO)
+  driveLink             String?
+  reviewNote            String?
+  reviewedById          String?
+  reviewedBy            User?        @relation("TaskReviewer", fields: [reviewedById], references: [id])
+  /// Pengumpulan hasil kerja (aditif, opsional) — terpisah dari description agar arahan tidak tertimpa.
+  submissionNote        String?
+  submissionAttachments Json?        @default("[]")
+  submissionLinks       Json?        @default("[]")
+  submittedAt           DateTime?
+  submittedByName       String?
+  /// Penanda "Terkendala / Butuh Bantuan" — melengkapi status tanpa mengubah enum TaskStatus.
+  isBlocked             Boolean      @default(false)
+  blockedAt             DateTime?
+  reviewedByName        String?
+  reviewedAt            DateTime?
+  /// Pembuat tugas (dari sesi). Null untuk tugas lama.
+  createdById           String?
+  dueDate               DateTime
+  deletedAt             DateTime?
+  deletedById           String?
+  deletedBy             User?        @relation("TaskDeleter", fields: [deletedById], references: [id])
+  createdAt             DateTime     @default(now())
+  updatedAt             DateTime     @updatedAt
 
   @@index([deletedAt])
 }
@@ -566,6 +579,22 @@ model TeamAuditLog {
 
 /// Bukti transaksi keuangan (struk, mutasi BSI, screenshot QRIS, PDF). Disimpan di Postgres seperti
 /// gambar artikel & QRIS; disajikan hanya lewat /api/finance/proofs/[id] dengan cek sesi & hak akses.
+/// Lampiran hasil kerja tugas (gambar terkompresi / PDF), disajikan lewat rute berotorisasi.
+model TaskAttachment {
+  id           String   @id @default(cuid())
+  name         String
+  mimeType     String
+  size         Int
+  width        Int?
+  height       Int?
+  sha256       String
+  data         Bytes
+  uploadedById String
+  createdAt    DateTime @default(now())
+
+  @@index([uploadedById, createdAt])
+}
+
 model FinanceProof {
   id           String   @id @default(cuid())
   name         String

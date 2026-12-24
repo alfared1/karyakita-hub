@@ -79,6 +79,7 @@ export function MobileSheet({
   floating,
   dataSheet,
   footerClassName,
+  contentClassName,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -90,6 +91,8 @@ export function MobileSheet({
   dataSheet?: string;
   /** Override padding kaki sheet (mis. jarak safe-area lebih lega). */
   footerClassName?: string;
+  /** Tambahan kelas panel (mis. tinggi penuh `h-[92dvh]`). */
+  contentClassName?: string;
 }) {
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
@@ -102,7 +105,10 @@ export function MobileSheet({
             e.preventDefault();
             (e.currentTarget as HTMLElement).focus();
           }}
-          className="fixed inset-x-0 bottom-0 z-50 flex max-h-[90dvh] flex-col rounded-t-[24px] bg-white shadow-[0_-12px_40px_-12px_rgba(15,23,42,0.25)] outline-none duration-300 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom motion-reduce:animate-none"
+          className={cn(
+            "fixed inset-x-0 bottom-0 z-50 flex max-h-[90dvh] flex-col rounded-t-[24px] bg-white shadow-[0_-12px_40px_-12px_rgba(15,23,42,0.25)] outline-none duration-300 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom motion-reduce:animate-none",
+            contentClassName
+          )}
           style={{ transitionTimingFunction: "cubic-bezier(0.22, 1, 0.36, 1)" }}
         >
           <div aria-hidden className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-[#0F4C3A]/15" />

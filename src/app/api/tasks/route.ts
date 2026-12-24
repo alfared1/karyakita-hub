@@ -81,6 +81,7 @@ export async function POST(req: NextRequest) {
 
   const task = await prisma.task.create({
     data: {
+      createdById: session.user.id,
       sprintId: sprintId!,
       assignScope: allTeam ? ALL_TEAM : "INDIVIDUAL",
       assigneeId: allTeam ? null : data.assigneeId!,

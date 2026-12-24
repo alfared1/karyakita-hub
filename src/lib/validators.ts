@@ -1,4 +1,14 @@
 import { z } from "zod";
+import {
+  EVIDENCE_REQUIRED,
+  TASK_ATTACH_MAX,
+  TASK_LINK_MAX,
+  TASK_NOTE_MAX,
+  TASK_REVIEW_MAX,
+  attachmentItemSchema,
+  hasEvidence,
+  linkItemSchema,
+} from "@/lib/task-submission-shared";
 import { LeadStage, Role, TaskStatus } from "@prisma/client";
 
 const optionalUrlSchema = z
@@ -78,16 +88,21 @@ export const updateTaskSchema = z
     sprintWeek: sprintWeekSchema.optional(),
     status: z.nativeEnum(TaskStatus).optional(),
     driveLink: optionalUrlSchema,
-    reviewNote: z.string().trim().max(1000).optional().nullable(),
+    reviewNote: z.string().trim().max(TASK_REVIEW_MAX, `Catatan review maksimal ${TASK_REVIEW_MAX} karakter.`).optional().nullable(),
     dueDate: dueDateSchema.optional(),
+    // Pengumpulan hasil kerja
+    submissionNote: z.string().trim().max(TASK_NOTE_MAX, `Catatan hasil maksimal ${TASK_NOTE_MAX} karakter.`).optional().nullable(),
+    submissionAttachments: z.array(attachmentItemSchema).max(TASK_ATTACH_MAX, `Maksimal ${TASK_ATTACH_MAX} lampiran.`).optional(),
+    submissionLinks: z.array(linkItemSchema).max(TASK_LINK_MAX, `Maksimal ${TASK_LINK_MAX} link hasil.`).optional(),
+    isBlocked: z.boolean().optional(),
   })
   .superRefine((data, ctx) => {
-    if ((data.status === TaskStatus.IN_REVIEW || data.status === TaskStatus.DONE) && !data.driveLink?.trim()) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ["driveLink"],
-        message: "Link Google Drive wajib diisi sebelum status diubah ke Menunggu Cek atau Selesai.",
-      });
+    // Bukti boleh berupa link Drive lama, link hasil, atau lampiran langsung (nilai tersimpan digabung oleh API).
+    if (
+      (data.status === TaskStatus.IN_REVIEW || data.status === TaskStatus.DONE) &&
+      !hasEvidence(data.driveLink, data.submissionLinks ?? [], data.submissionAttachments ?? [])
+    ) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["driveLink"], message: EVIDENCE_REQUIRED });
     }
   });
 

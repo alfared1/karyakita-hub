@@ -4,10 +4,10 @@ import React, { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   AlertCircle,
+  AlertTriangle,
   Calendar,
   CheckCircle2,
   Columns3,
-  ExternalLink,
   FolderCheck,
   LayoutGrid,
   List,
@@ -31,6 +31,26 @@ import { TaskCreateDialog } from "@/components/tugas/task-create-dialog";
 import { TaskShareActionButton, TaskShareIconButton, useTaskShare } from "@/components/tugas/task-share";
 import { announceTaskCreated } from "@/components/tugas/task-created-toast";
 import {
+  BLOCKED_BADGE,
+  TaskAttachmentField,
+  TaskCardIndicators,
+  TaskLinksField,
+  TaskReviewCard,
+  attachSlotsFrom,
+  type AttachSlot,
+} from "@/components/tugas/task-submission";
+import { MeetingPhotoLightbox } from "@/components/monev/meeting-photos";
+import {
+  EVIDENCE_REQUIRED,
+  TASK_NOTE_MAX,
+  mergedLinks,
+  primaryLink,
+  readAttachments,
+  wibDateTime,
+  wibTime,
+  type TaskLinkItem,
+} from "@/lib/task-submission-shared";
+import {
   AllTeamBadge,
   AllTeamInfoPill,
   AssignScopeControl,
@@ -52,11 +72,10 @@ import {
 } from "@/lib/sprint-week";
 import {
   ContextualEmptyGuide,
-  ContextualTipBanner,
 } from "@/components/shared/contextual-guide";
 import { notifyWorkspaceMutation } from "@/components/shared/auto-live-sync";
 import { DIVISIONS, TASK_STATUS_META } from "@/lib/constants";
-import { cn, formatTanggalSingkat, isValidHttpUrl } from "@/lib/utils";
+import { cn, formatTanggalSingkat } from "@/lib/utils";
 import { updateTaskSchema } from "@/lib/validators";
 
 export interface TaskItem {
@@ -71,6 +90,15 @@ export interface TaskItem {
   reviewNote: string | null;
   reviewedById: string | null;
   dueDate: string;
+  submissionNote?: string | null;
+  submissionAttachments?: unknown;
+  submissionLinks?: unknown;
+  submittedAt?: string | null;
+  submittedByName?: string | null;
+  isBlocked?: boolean;
+  reviewedByName?: string | null;
+  reviewedAt?: string | null;
+  createdById?: string | null;
   assignee: {
     id: string;
     name: string;
@@ -125,12 +153,46 @@ const STATUS_COLUMNS: TaskStatus[] = [
   TaskStatus.DONE,
 ];
 
-type ScopeFilter = "TEAM" | "MINE" | "ALL_TEAM";
+type ScopeFilter = "TEAM" | "MINE" | "ALL_TEAM" | "BLOCKED";
 const SCOPE_FILTERS: Array<{ value: ScopeFilter; label: string }> = [
   { value: "TEAM", label: "Semua" },
   { value: "MINE", label: "Tugas Saya" },
   { value: "ALL_TEAM", label: "Seluruh Tim" },
+  { value: "BLOCKED", label: "Terkendala" },
 ];
+/** Desktop: segmen cakupan tetap 3 opsi (toolbar lama utuh); Terkendala jadi tombol terpisah. */
+const DESKTOP_SCOPE_FILTERS = SCOPE_FILTERS.filter((f) => f.value !== "BLOCKED");
+
+/** Ringkasan bukti untuk kartu: jumlah lampiran & link (termasuk driveLink lama). */
+const evidenceOf = (t: TaskItem) => {
+  const attachments = readAttachments(t.submissionAttachments).length;
+  const links = mergedLinks(t).length;
+  return { attachments, links, any: attachments + links > 0, note: !!t.submissionNote?.trim() };
+};
+
+/** Textarea yang tumbuh mengikuti isi (min. 110px). */
+function AutoGrowTextarea({ id, value, onChange, placeholder, readOnly, maxLength }: { id: string; value: string; onChange: (v: string) => void; placeholder: string; readOnly?: boolean; maxLength?: number }) {
+  const ref = React.useRef<HTMLTextAreaElement>(null);
+  React.useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(Math.max(el.scrollHeight + 2, 110), 420)}px`;
+  }, [value]);
+  return (
+    <textarea
+      ref={ref}
+      id={id}
+      value={value}
+      readOnly={readOnly}
+      maxLength={maxLength}
+      onChange={(e) => onChange(e.target.value)}
+      placeholder={placeholder}
+      className="block min-h-[110px] w-full resize-none rounded-[12px] border border-transparent bg-[#F5F5F7]/90 px-3.5 py-2.5 text-base leading-relaxed text-[#1D1D1F] outline-none transition placeholder:text-slate-400 focus:border-[#0F4C3A]/35 focus:bg-white focus:ring-2 focus:ring-[#0F4C3A]/15 read-only:cursor-default read-only:focus:ring-0 md:text-[14px] dark:bg-white/[0.06] dark:text-white dark:placeholder:text-slate-500"
+      data-task-submission-note=""
+    />
+  );
+}
 
 const isAllTeam = (t: Pick<TaskItem, "assignScope">) => t.assignScope === "ALL_TEAM";
 const weekOfTask = (t: TaskItem): SprintWeek => taskSprintSlot(t)?.week ?? getSprintWeekFromDate(t.dueDate.slice(0, 10));
@@ -147,8 +209,6 @@ function AssigneeInline({ task, showDivision = false }: { task: TaskItem; showDi
   );
 }
 
-const DRIVE_HELPER_TEXT =
-  "Wajib diisi sebelum memindahkan status ke Menunggu Cek atau Selesai. Pastikan akses link sudah dibuka.";
 
 export function TaskBoardClient({
   initialTasks,
@@ -189,8 +249,16 @@ export function TaskBoardClient({
   const [editStatus, setEditStatus] = useState<TaskStatus>(
     initialSelected?.status ?? TaskStatus.TODO
   );
-  const [editDriveLink, setEditDriveLink] = useState(initialSelected?.driveLink ?? "");
   const [editReviewNote, setEditReviewNote] = useState(initialSelected?.reviewNote ?? "");
+  const [editNote, setEditNote] = useState(initialSelected?.submissionNote ?? "");
+  const [editSlots, setEditSlots] = useState<AttachSlot[]>(() => attachSlotsFrom(readAttachments(initialSelected?.submissionAttachments)));
+  const [editLinks, setEditLinks] = useState<TaskLinkItem[]>(() => (initialSelected ? mergedLinks(initialSelected) : []));
+  const [editBlocked, setEditBlocked] = useState(Boolean(initialSelected?.isBlocked));
+  const [savingReview, setSavingReview] = useState(false);
+  const [reviewError, setReviewError] = useState<string | null>(null);
+  const [lightbox, setLightbox] = useState<{ urls: string[]; index: number } | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+  const keepDrafts = React.useRef(false);
   const [editAssigneeId, setEditAssigneeId] = useState(
     initialSelected?.assigneeId ?? currentUser.id
   );
@@ -263,10 +331,26 @@ export function TaskBoardClient({
   }, [initialCreateOpen]);
 
   useEffect(() => {
+    if (!toast) return;
+    const t = window.setTimeout(() => setToast(null), 3200);
+    return () => window.clearTimeout(t);
+  }, [toast]);
+
+  useEffect(() => {
+    if (selectedTask && keepDrafts.current) {
+      // Setelah Simpan Review: perbarui review saja, draf pengumpulan hasil yang belum disimpan tetap utuh.
+      keepDrafts.current = false;
+      setEditReviewNote(selectedTask.reviewNote ?? "");
+      return;
+    }
     if (selectedTask) {
       setEditStatus(selectedTask.status);
-      setEditDriveLink(selectedTask.driveLink ?? "");
       setEditReviewNote(selectedTask.reviewNote ?? "");
+      setEditNote(selectedTask.submissionNote ?? "");
+      setEditSlots(attachSlotsFrom(readAttachments(selectedTask.submissionAttachments)));
+      setEditLinks(mergedLinks(selectedTask));
+      setEditBlocked(Boolean(selectedTask.isBlocked));
+      setReviewError(null);
       setEditAssigneeId(selectedTask.assigneeId ?? currentUser.id);
       setEditScope(isAllTeam(selectedTask) ? "ALL_TEAM" : "INDIVIDUAL");
       resetEditSync(selectedTask.dueDate.slice(0, 10), weekOfTask(selectedTask));
@@ -276,6 +360,8 @@ export function TaskBoardClient({
       setSavedNotice(false);
     }
   }, [selectedTask, currentUser.id, resetEditSync]);
+
+  const blockedCount = useMemo(() => tasks.filter((t) => t.isBlocked).length, [tasks]);
 
   const filteredTasks = useMemo(() => {
     return tasks.filter((task) => {
@@ -290,6 +376,7 @@ export function TaskBoardClient({
       if (!shared && selectedDivision !== "SEMUA" && task.assignee?.division !== selectedDivision)
         return false;
       if (onlyMine && !shared && task.assigneeId !== currentUser.id) return false;
+      if (scopeFilter === "BLOCKED" && !task.isBlocked) return false;
       if (scopeFilter === "TEAM" && selectedAssigneeId !== "SEMUA" && !shared && task.assigneeId !== selectedAssigneeId)
         return false;
       return true;
@@ -313,17 +400,21 @@ export function TaskBoardClient({
     });
   }
 
-  function handleStatusButtonClick(nextStatus: TaskStatus) {
-    if (
-      (nextStatus === TaskStatus.IN_REVIEW || nextStatus === TaskStatus.DONE) &&
-      !isValidHttpUrl(editDriveLink)
-    ) {
-      triggerDriveShake(
-        "Link Google Drive wajib diisi dengan URL https:// yang valid sebelum mengubah status ke Menunggu Cek atau Selesai."
-      );
+  const editHasEvidence = () => editLinks.length > 0 || editSlots.some((x) => x.item);
+
+  function handleStatusButtonClick(nextStatus: TaskStatus | "BLOCKED") {
+    if (nextStatus === "BLOCKED") {
+      setEditBlocked(true);
+      if (editStatus === TaskStatus.IN_REVIEW || editStatus === TaskStatus.DONE) setEditStatus(TaskStatus.IN_PROGRESS);
+      setDriveError(null);
+      return;
+    }
+    if ((nextStatus === TaskStatus.IN_REVIEW || nextStatus === TaskStatus.DONE) && !editHasEvidence()) {
+      triggerDriveShake(EVIDENCE_REQUIRED);
       return;
     }
     setDriveError(null);
+    setEditBlocked(false);
     setEditStatus(nextStatus);
   }
 
@@ -331,13 +422,12 @@ export function TaskBoardClient({
     e.preventDefault();
     if (!selectedTask) return;
 
-    if (
-      (editStatus === TaskStatus.IN_REVIEW || editStatus === TaskStatus.DONE) &&
-      !isValidHttpUrl(editDriveLink)
-    ) {
-      triggerDriveShake(
-        "Link Google Drive wajib diisi dengan URL https:// yang valid sebelum status diubah ke Menunggu Cek atau Selesai."
-      );
+    if (editSlots.some((x) => !x.item && !x.error)) {
+      setSheetError("Tunggu unggahan lampiran selesai sebelum menyimpan.");
+      return;
+    }
+    if ((editStatus === TaskStatus.IN_REVIEW || editStatus === TaskStatus.DONE) && !editHasEvidence()) {
+      triggerDriveShake(EVIDENCE_REQUIRED);
       return;
     }
 
@@ -351,16 +441,36 @@ export function TaskBoardClient({
       : wasShared
       ? {}
       : { assigneeId: editAssigneeId };
+    // Kirim hanya bagian pengumpulan yang berubah (stempel "Dikumpulkan oleh" hanya saat hasil benar-benar diperbarui).
+    const initialLinks = mergedLinks(selectedTask);
+    const initialAttachments = readAttachments(selectedTask.submissionAttachments);
+    const nextAttachments = editSlots.filter((x) => x.item).map((x) => x.item!);
+    const submission = isExecutor(selectedTask)
+      ? {
+          ...(editNote.trim() !== (selectedTask.submissionNote ?? "").trim() ? { submissionNote: editNote.trim() || null } : {}),
+          ...(JSON.stringify(nextAttachments.map((a) => a.url)) !== JSON.stringify(initialAttachments.map((a) => a.url))
+            ? { submissionAttachments: nextAttachments }
+            : {}),
+          ...(JSON.stringify(editLinks) !== JSON.stringify(initialLinks)
+            ? { submissionLinks: editLinks, driveLink: primaryLink(editLinks) }
+            : {}),
+          ...(editBlocked !== Boolean(selectedTask.isBlocked) ? { isBlocked: editBlocked } : {}),
+        }
+      : {};
     const payload = {
       status: editStatus,
-      driveLink: editDriveLink.trim() || null,
       ...assignment,
       dueDate: editSync.dueDate,
       ...(editSync.touched ? { sprintWeek: editSync.week } : {}),
-      ...(canReview ? { reviewNote: editReviewNote.trim() || null } : {}),
+      ...submission,
     };
 
-    const parsed = updateTaskSchema.safeParse(payload);
+    const parsed = updateTaskSchema.safeParse({
+      ...payload,
+      driveLink: primaryLink(editLinks),
+      submissionLinks: editLinks,
+      submissionAttachments: nextAttachments,
+    });
     if (!parsed.success) {
       const firstIssue = parsed.error.issues[0];
       if (firstIssue?.path.includes("driveLink")) {
@@ -391,9 +501,15 @@ export function TaskBoardClient({
       }
 
       const updated: TaskItem = data.task;
+      const freshSubmit = !!updated.submittedAt && updated.submittedAt !== selectedTask.submittedAt;
       setTasks((prev) => prev.map((t) => (t.id === updated.id ? updated : t)));
       setSelectedTask(updated);
       setPoppedTaskId(updated.id);
+      setToast(
+        freshSubmit
+          ? `Hasil kerja terkumpul · Dikumpulkan oleh ${updated.submittedByName ?? "Anda"} · ${wibTime(updated.submittedAt!)}`
+          : "Perubahan tugas tersimpan."
+      );
       setSavedNotice(true);
       setTimeout(() => {
         setPoppedTaskId(null);
@@ -432,6 +548,35 @@ export function TaskBoardClient({
     }
   }
 
+  async function handleSaveReview() {
+    if (!selectedTask) return;
+    setSavingReview(true);
+    setReviewError(null);
+    try {
+      const res = await fetch(`/api/tasks/${selectedTask.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reviewNote: editReviewNote.trim() || null }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        setReviewError(data?.error ?? "Catatan review gagal disimpan.");
+        return;
+      }
+      const updated: TaskItem = data.task;
+      setTasks((prev) => prev.map((t) => (t.id === updated.id ? updated : t)));
+      keepDrafts.current = true;
+      setSelectedTask(updated);
+      setToast(updated.reviewNote ? `Catatan review tersimpan · ${updated.reviewedAt ? wibTime(updated.reviewedAt) : ""}`.replace(/ · $/, "") : "Catatan review dihapus.");
+      notifyWorkspaceMutation();
+      router.refresh();
+    } catch {
+      setReviewError("Terjadi gangguan jaringan saat menyimpan review.");
+    } finally {
+      setSavingReview(false);
+    }
+  }
+
   function changeScope(next: ScopeFilter) {
     setScopeFilter(next);
     if (next !== "TEAM") setSelectedAssigneeId("SEMUA");
@@ -460,125 +605,188 @@ export function TaskBoardClient({
     router.refresh();
   }
 
-  const InspectorForm = (
-    formId: string
-  ) =>
-    selectedTask ? (
-      <form id={formId} onSubmit={handleSaveTask} className="space-y-5">
-        <div className="rounded-2xl bg-[#F5F5F7] p-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <Badge shape="square" className="bg-white text-[#3A3A3C] ring-1 ring-inset ring-black/[0.08]">
-              {selectedTask.sprint.title}
-            </Badge>
-            <Badge
-              pop={poppedTaskId === selectedTask.id}
-              className={TASK_STATUS_META[selectedTask.status].badgeClass}
-            >
+  const isExecutor = (t: TaskItem) => t.assigneeId === currentUser.id || isAllTeam(t) || canReview;
+  const canReviewThis = (t: TaskItem) => canReview || (!!t.createdById && t.createdById === currentUser.id);
+
+  const InspectorForm = (formId: string, wide = false) => {
+    if (!selectedTask) {
+      return (
+        <div className="py-16 text-center text-[14px] text-[#6E6E73]">
+          Pilih salah satu tugas di sebelah kiri untuk melihat detail dan mengumpulkan hasil kerja.
+        </div>
+      );
+    }
+    const executor = isExecutor(selectedTask);
+    const reviewer = canReviewThis(selectedTask);
+    // Status & jadwal: pelaksana, CEO/COO, atau pembuat tugas (selaras dengan aturan API).
+    const canEditMeta = executor || (!!selectedTask.createdById && selectedTask.createdById === currentUser.id);
+    const submitLabel = savedNotice ? "Tersimpan ✓" : savingEdit ? "Menyimpan..." : executor ? "Simpan & Kumpulkan Hasil" : "Simpan Perubahan";
+    const reviewBy = selectedTask.reviewedByName ?? selectedTask.reviewedBy?.name ?? null;
+
+    const block1 = (
+      <section className="rounded-2xl bg-[#F5F5F7] p-4 dark:bg-white/[0.04]" data-task-brief="">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <Badge shape="square" className="bg-white text-[#3A3A3C] ring-1 ring-inset ring-black/[0.08]">
+            {selectedTask.sprint.title}
+          </Badge>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {selectedTask.isBlocked && (
+              <Badge className={BLOCKED_BADGE} data-task-detail-blocked="">
+                Terkendala
+              </Badge>
+            )}
+            <Badge pop={poppedTaskId === selectedTask.id} className={TASK_STATUS_META[selectedTask.status].badgeClass}>
               {TASK_STATUS_META[selectedTask.status].label}
             </Badge>
           </div>
-          <h3 className="mt-3 break-words font-heading text-[17px] font-semibold leading-snug text-[#1D1D1F]">
-            {selectedTask.title}
-          </h3>
-          <p className="mt-1.5 whitespace-pre-line break-words text-[14px] leading-relaxed text-[#475569]" data-task-detail-desc="">
-            {selectedTask.description}
-          </p>
-          {canEditContent(selectedTask) && (
-            <button
-              type="button"
-              onClick={() => setComposerEditOpen(true)}
-              className="mt-3 inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-2xl border border-[#0F4C3A]/15 bg-white px-4 text-[13px] font-semibold text-[#0F4C3A] transition hover:bg-[#F2F7F5] active:scale-[0.98] md:h-9 md:w-auto md:rounded-xl"
-              data-task-edit-content=""
-            >
-              <Pencil className="h-3.5 w-3.5" strokeWidth={2} />
-              Edit Judul &amp; Deskripsi
-            </button>
-          )}
         </div>
-
-        {sheetError && (
-          <div className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-[13px] text-rose-700">
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} />
-            <span>{sheetError}</span>
-          </div>
+        <h3 className="mt-3 break-words font-heading text-[17px] font-semibold leading-snug text-[#1D1D1F] dark:text-white">
+          {selectedTask.title}
+        </h3>
+        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[12.5px] text-[#6E6E73]">
+          <AssigneeInline task={selectedTask} showDivision />
+          <span className="inline-flex items-center gap-1 tabular-nums">
+            <Calendar className="h-3.5 w-3.5" strokeWidth={1.75} /> Tenggat {formatTanggalSingkat(selectedTask.dueDate)}
+          </span>
+        </div>
+        <p className="mt-3 text-[11.5px] font-semibold uppercase tracking-wide text-[#6E6E73]">Deskripsi &amp; Panduan Tugas</p>
+        <p className="mt-1 whitespace-pre-line break-words text-[14px] leading-relaxed text-[#475569] dark:text-slate-300" data-task-detail-desc="">
+          {selectedTask.description}
+        </p>
+        {canEditContent(selectedTask) && (
+          <button
+            type="button"
+            onClick={() => setComposerEditOpen(true)}
+            className="mt-3 inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-2xl border border-[#0F4C3A]/15 bg-white px-4 text-[13px] font-semibold text-[#0F4C3A] transition hover:bg-[#F2F7F5] active:scale-[0.98] md:h-9 md:w-auto md:rounded-xl"
+            data-task-edit-content=""
+          >
+            <Pencil className="h-3.5 w-3.5" strokeWidth={2} />
+            Edit Judul &amp; Deskripsi
+          </button>
         )}
+      </section>
+    );
 
-        <div>
-          <Label>Status Pengerjaan</Label>
-          <div className="grid grid-cols-2 gap-2">
-            {STATUS_COLUMNS.map((status) => {
-              const meta = TASK_STATUS_META[status];
-              const selected = editStatus === status;
-              return (
-                <button
-                  key={status}
-                  type="button"
-                  onClick={() => handleStatusButtonClick(status)}
-                  className={cn(
-                    "flex min-h-[44px] sm:min-h-0 items-center gap-2 rounded-[12px] px-3 py-2.5 text-left text-[13px] font-medium transition-all active:scale-[0.97]",
-                    selected
-                      ? "bg-[#0F4C3A]/[0.12] text-[#0F4C3A] ring-2 ring-[#0F4C3A]/20 animate-pill-pop"
-                      : "bg-[#F5F5F7]/90 text-[#1D1D1F] hover:bg-[#ECECF0]"
-                  )}
-                >
-                  <span className={cn("h-2 w-2 shrink-0 rounded-full", meta.dotClass)} />
-                  <span className="truncate">{meta.label}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
+    const errorBox = sheetError && (
+      <div className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-[13px] text-rose-700" data-task-sheet-error="">
+        <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} />
+        <span>{sheetError}</span>
+      </div>
+    );
 
-        <div>
-          {(selectedTask.status === TaskStatus.TODO ||
-            selectedTask.status === TaskStatus.IN_PROGRESS) &&
-            !isValidHttpUrl(editDriveLink) && (
-              <ContextualTipBanner
-                tipId="tugas-drive-gate"
-                tone="emerald"
-                icon={<FolderCheck className="h-4 w-4" strokeWidth={1.75} />}
-                title="Siapkan Link Google Drive Sebelum Mengajukan Cek"
-                description="Status Menunggu Cek dan Selesai hanya dapat disimpan setelah link Google Drive diisi dan aksesnya dibuka."
-                className="mb-3"
-              />
-            )}
-          <div className="flex items-center justify-between gap-2">
-            <Label htmlFor={`${formId}-drive`}>Link Bukti Google Drive</Label>
-            {isValidHttpUrl(editDriveLink) && (
-              <a
-                href={editDriveLink}
-                target="_blank"
-                rel="noreferrer"
-                className="mb-1.5 inline-flex items-center gap-1 text-[12px] font-medium text-[#0F4C3A] hover:underline"
+    const statusBlock = (
+      <div>
+        <Label>Status Pengerjaan</Label>
+        {!canEditMeta && (
+          <p className="mb-2 text-[12px] text-[#6E6E73]" data-task-readonly-note="">Hanya penanggung jawab, pembuat tugas, CEO, atau COO yang dapat mengubah status tugas ini.</p>
+        )}
+        <div className="grid grid-cols-2 gap-2" data-task-status-pills="">
+          {STATUS_COLUMNS.map((status) => {
+            const meta = TASK_STATUS_META[status];
+            const selected = editStatus === status && !editBlocked;
+            return (
+              <button
+                key={status}
+                type="button"
+                onClick={() => handleStatusButtonClick(status)}
+                aria-pressed={selected}
+                disabled={!canEditMeta}
+                className={cn(
+                  "flex min-h-[44px] items-center gap-2 rounded-[12px] px-3 py-2.5 text-left text-[13px] font-medium transition-all active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-60 md:min-h-0",
+                  selected
+                    ? "bg-[#0F4C3A]/[0.12] text-[#0F4C3A] ring-2 ring-[#0F4C3A]/20 animate-pill-pop"
+                    : "bg-[#F5F5F7]/90 text-[#1D1D1F] hover:bg-[#ECECF0]"
+                )}
+                data-task-status-pill={status}
               >
-                Buka Tautan
-                <ExternalLink className="h-3 w-3" strokeWidth={1.75} />
-              </a>
-            )}
-          </div>
-          <Input
-            id={`${formId}-drive`}
-            type="url"
-            value={editDriveLink}
-            onChange={(e) => {
-              setEditDriveLink(e.target.value);
-              if (driveError) setDriveError(null);
-            }}
-            placeholder="https://drive.google.com/drive/folders/..."
+                <span className={cn("h-2 w-2 shrink-0 rounded-full", meta.dotClass)} />
+                <span className="truncate">{meta.label}</span>
+              </button>
+            );
+          })}
+          <button
+            type="button"
+            onClick={() => handleStatusButtonClick("BLOCKED")}
+            aria-pressed={editBlocked}
+            disabled={!executor}
             className={cn(
-              MOBILE_TEXT,
-              driveError &&
-                "border-rose-400 bg-rose-50/40 focus-visible:border-rose-500 focus-visible:ring-rose-200",
-              shakeDrive && "animate-apple-shake"
+              "col-span-2 flex min-h-[44px] items-center justify-center gap-2 rounded-[12px] px-3 py-2.5 text-[13px] font-semibold transition-all active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-60 md:min-h-0",
+              editBlocked
+                ? "bg-[#B45309] text-white ring-2 ring-[#B45309]/30 animate-pill-pop"
+                : "bg-[#FEF3C7]/70 text-[#B45309] hover:bg-[#FEF3C7]"
             )}
-          />
-          {driveError ? (
-            <p className="mt-1.5 text-[12.5px] font-medium text-rose-600">{driveError}</p>
+            data-task-status-pill="BLOCKED"
+          >
+            <AlertTriangle className="h-4 w-4 shrink-0" strokeWidth={2} />
+            Terkendala / Butuh Bantuan
+          </button>
+        </div>
+      </div>
+    );
+
+    const block2 = (
+      <section
+        className={cn(
+          "space-y-4 rounded-2xl border bg-white p-4 dark:bg-white/[0.02]",
+          driveError ? "border-rose-300" : "border-[#0F4C3A]/10 dark:border-white/10",
+          shakeDrive && "animate-apple-shake"
+        )}
+        data-task-submission-box=""
+      >
+        <div>
+          <h4 className="font-heading text-[15px] font-semibold text-[#0F172A] dark:text-white">Pengumpulan Hasil Kerja</h4>
+          {selectedTask.submittedAt ? (
+            <p className="mt-0.5 text-[12px] text-[#6E6E73]" data-task-submitted-stamp="">
+              Terakhir dikumpulkan oleh <span className="font-semibold text-[#1D1D1F] dark:text-white">{selectedTask.submittedByName ?? "anggota tim"}</span> · {wibDateTime(selectedTask.submittedAt)}
+            </p>
           ) : (
-            <p className="mt-1.5 text-[12px] text-[#6E6E73]">{DRIVE_HELPER_TEXT}</p>
+            <p className="mt-0.5 text-[12px] text-[#6E6E73]">
+              {executor ? "Kumpulkan catatan, lampiran, dan link hasil. Arahan tugas di atas tidak akan tertimpa." : "Belum ada hasil yang dikumpulkan."}
+            </p>
           )}
         </div>
+        <div>
+          <Label htmlFor={`${formId}-note`}>Catatan Hasil &amp; Kendala</Label>
+          <AutoGrowTextarea
+            id={`${formId}-note`}
+            value={editNote}
+            onChange={setEditNote}
+            readOnly={!executor}
+            maxLength={TASK_NOTE_MAX}
+            placeholder={
+              executor
+                ? "Tulis ringkasan hasil pengerjaan, atau jelaskan secara jujur bagian/alat mana yang belum bisa dikerjakan beserta kendalanya..."
+                : "Belum ada catatan hasil."
+            }
+          />
+        </div>
+        <TaskAttachmentField
+          slots={editSlots}
+          onChange={setEditSlots}
+          mobile={mobile}
+          disabled={!executor}
+          onOpenImage={(url) => {
+            const urls = editSlots.filter((s) => s.item && !s.isPdf).map((s) => s.item!.url);
+            setLightbox({ urls, index: Math.max(0, urls.indexOf(url)) });
+          }}
+        />
+        <TaskLinksField links={editLinks} onChange={(v) => { setEditLinks(v); if (driveError) setDriveError(null); }} disabled={!executor} />
+        {driveError && <p className="text-[12.5px] font-medium text-rose-600" data-task-evidence-error="">{driveError}</p>}
+        {!mobile && (
+          <button
+            type="submit"
+            disabled={savingEdit}
+            className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-2xl bg-[#0F4C3A] px-5 text-[14px] font-semibold text-white transition hover:bg-[#15634D] active:scale-[0.99] disabled:opacity-60 md:w-auto"
+            data-task-submit=""
+          >
+            {submitLabel}
+          </button>
+        )}
+      </section>
+    );
 
+    const metaBlock = (
+      <div className="space-y-5">
         <div className="space-y-2">
           <Label>Penanggung Jawab</Label>
           {canAllTeam && <AssignScopeControl value={editScope} onChange={setEditScope} />}
@@ -616,66 +824,106 @@ export function TaskBoardClient({
           <SprintWeekPicker value={editSync.week} onChange={editSync.setWeek} dueYmd={editSync.dueDate} name={formId} />
           <p className="mt-1.5 text-[12px] text-[#6E6E73]">{WEEK_AUTO_HINT}</p>
         </div>
+      </div>
+    );
 
-        <div>
-          <Label htmlFor={`${formId}-review`}>
-            Catatan Peninjauan {canReview ? "(PIC / Manajemen)" : "(Hanya baca)"}
-          </Label>
-          <Textarea
-            id={`${formId}-review`}
-            value={editReviewNote}
-            disabled={!canReview}
-            className={MOBILE_TEXT}
-            onChange={(e) => setEditReviewNote(e.target.value)}
-            placeholder={
-              canReview
-                ? "Tulis masukan hasil pemeriksaan tugas..."
-                : "Belum ada catatan peninjauan."
-            }
-          />
-          {selectedTask.reviewedBy && (
-            <p className="mt-1.5 text-[12px] text-[#6E6E73]">
-              Terakhir ditinjau oleh {selectedTask.reviewedBy.fullName}
-            </p>
-          )}
-        </div>
+    const block3 = (
+      <section className="space-y-3" data-task-review-block="">
+        <h4 className="font-heading text-[15px] font-semibold text-[#0F172A] dark:text-white">Catatan Review &amp; Umpan Balik</h4>
+        {selectedTask.reviewNote ? (
+          <TaskReviewCard note={selectedTask.reviewNote} by={reviewBy} at={selectedTask.reviewedAt ?? null} />
+        ) : (
+          <p className="text-[12.5px] text-[#6E6E73]" data-task-review-empty="">Belum ada catatan review dari CEO / Lead.</p>
+        )}
+        {reviewer && (
+          <div className="space-y-2" data-task-review-form="">
+            <Label htmlFor={`${formId}-review`}>{selectedTask.reviewNote ? "Perbarui Catatan Review" : "Tulis Catatan Review"}</Label>
+            <Textarea
+              id={`${formId}-review`}
+              value={editReviewNote}
+              maxLength={1000}
+              className={cn(MOBILE_TEXT, "min-h-[88px]")}
+              onChange={(e) => setEditReviewNote(e.target.value)}
+              placeholder="Tulis umpan balik, apresiasi, atau arahan lanjutan untuk pelaksana tugas..."
+              data-task-review-input=""
+            />
+            {reviewError && <p className="text-[12.5px] font-medium text-rose-600" data-task-review-error="">{reviewError}</p>}
+            <button
+              type="button"
+              onClick={handleSaveReview}
+              disabled={savingReview || editReviewNote.trim() === (selectedTask.reviewNote ?? "").trim()}
+              className="inline-flex h-10 w-full items-center justify-center rounded-2xl border border-[#0F4C3A]/20 bg-[#F2F7F5] px-4 text-[13px] font-semibold text-[#0F4C3A] transition hover:bg-[#E6F0EC] active:scale-[0.99] disabled:opacity-50 md:w-auto"
+              data-task-review-save=""
+            >
+              {savingReview ? "Menyimpan..." : "Simpan Review"}
+            </button>
+          </div>
+        )}
+      </section>
+    );
+
+    const mobileActions = mobile && (
+      <div className="grid grid-cols-2 gap-2.5 border-t border-[var(--ios-hairline)] pt-4" data-task-mobile-actions="">
+        <TaskShareActionButton onShare={() => shareTask(selectedTask)} className="h-11 w-full rounded-2xl" />
+        {canReview || selectedTask.assigneeId === currentUser.id ? (
+          <button
+            type="button"
+            disabled={savingEdit}
+            onClick={handleDeleteTask}
+            className="inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-2xl border border-rose-200 bg-white text-[13px] font-semibold text-rose-600 transition active:scale-[0.98] disabled:opacity-50"
+            data-task-mobile-delete=""
+          >
+            <Trash2 className="h-4 w-4" strokeWidth={1.8} /> Pindah ke Sampah
+          </button>
+        ) : (
+          <div />
+        )}
+      </div>
+    );
+
+    return (
+      <form id={formId} onSubmit={handleSaveTask} className="space-y-5" data-task-inspector={wide ? "wide" : "stack"}>
+        {wide ? (
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
+            <div className="min-w-0 space-y-5" data-task-col="left">
+              {block1}
+              {errorBox}
+              {block2}
+            </div>
+            <div className="min-w-0 space-y-5" data-task-col="right">
+              {statusBlock}
+              {metaBlock}
+              {block3}
+            </div>
+          </div>
+        ) : (
+          <>
+            {block1}
+            {errorBox}
+            {statusBlock}
+            {block2}
+            {metaBlock}
+            {block3}
+          </>
+        )}
+        {mobileActions}
 
         {formId === "split-inspector-form" && (
           <div className="flex items-center justify-between gap-3 border-t border-[var(--ios-hairline)] pt-4">
-            {(canReview || selectedTask.assigneeId === currentUser.id) ? (
-              <Button
-                type="button"
-                variant="destructive"
-                shape="roundedRect"
-                size="sm"
-                disabled={savingEdit}
-                onClick={handleDeleteTask}
-              >
+            {canReview || selectedTask.assigneeId === currentUser.id ? (
+              <Button type="button" variant="destructive" shape="roundedRect" size="sm" disabled={savingEdit} onClick={handleDeleteTask}>
                 <Trash2 className="h-4 w-4" strokeWidth={1.75} />
                 Pindah ke Sampah
               </Button>
             ) : (
               <div />
             )}
-
-            <div className="flex items-center gap-2">
             <TaskShareActionButton onShare={() => shareTask(selectedTask)} />
-            <Button type="submit" variant="filled" shape="roundedRect" disabled={savingEdit}>
-              {savedNotice
-                ? "Tersimpan ✓"
-                : savingEdit
-                ? "Menyimpan..."
-                : "Simpan Perubahan"}
-            </Button>
-            </div>
           </div>
         )}
       </form>
-    ) : (
-      <div className="py-16 text-center text-[14px] text-[#6E6E73]">
-        Pilih salah satu tugas di sebelah kiri untuk melihat detail dan menempel bukti Google Drive.
-      </div>
     );
+  };
 
   return (
     <div className="space-y-5">
@@ -706,7 +954,7 @@ export function TaskBoardClient({
               className="hidden md:inline-flex"
               value={scopeFilter}
               onChange={changeScope}
-              options={SCOPE_FILTERS}
+              options={DESKTOP_SCOPE_FILTERS}
             />
 
             <PopUpSelect
@@ -762,6 +1010,23 @@ export function TaskBoardClient({
                 })),
               ]}
             />
+
+            <button
+              type="button"
+              aria-pressed={scopeFilter === "BLOCKED"}
+              onClick={() => changeScope(scopeFilter === "BLOCKED" ? "TEAM" : "BLOCKED")}
+              className={cn(
+                "hidden h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold transition active:scale-[0.97] md:inline-flex",
+                scopeFilter === "BLOCKED"
+                  ? "bg-[#B45309] text-white"
+                  : "bg-[#FEF3C7]/70 text-[#B45309] hover:bg-[#FEF3C7]"
+              )}
+              data-task-blocked-filter=""
+            >
+              <AlertTriangle className="h-3.5 w-3.5" strokeWidth={2.2} />
+              Terkendala
+              <span className="tabular-nums">({blockedCount})</span>
+            </button>
           </div>
 
           <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-center md:justify-between md:gap-2.5 xl:shrink-0 xl:justify-end">
@@ -846,7 +1111,8 @@ export function TaskBoardClient({
                 {filteredTasks.map((task) => {
                   const meta = TASK_STATUS_META[task.status];
                   const isActive = selectedTask?.id === task.id;
-                  const hasDrive = isValidHttpUrl(task.driveLink);
+                  const ev = evidenceOf(task);
+                  const hasDrive = ev.any;
 
                   return (
                     <div key={task.id} className="relative" data-task-row={task.id}>
@@ -875,6 +1141,7 @@ export function TaskBoardClient({
                         </Badge>
                       </div>
 
+                      <TaskCardIndicators blocked={!!task.isBlocked} attachments={ev.attachments} links={ev.links} hasNote={ev.note} className="mt-2" />
                       <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 pr-11 text-[12.5px]">
                         <AssigneeInline task={task} showDivision />
 
@@ -887,7 +1154,7 @@ export function TaskBoardClient({
                                 : "bg-[#767680]/[0.1] text-[#6E6E73]"
                             )}
                           >
-                            {hasDrive ? "Drive ✓" : "Belum ada bukti"}
+                            {hasDrive ? "Bukti ✓" : "Belum ada bukti"}
                           </span>
                           <span className="text-[12px] text-[#6E6E73] tabular-nums">
                             {formatTanggalSingkat(task.dueDate)}
@@ -915,7 +1182,10 @@ export function TaskBoardClient({
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
           {STATUS_COLUMNS.map((status) => {
             const meta = TASK_STATUS_META[status];
-            const columnTasks = filteredTasks.filter((t) => t.status === status);
+            // Kartu Terkendala naik ke atas kolom agar CEO/COO langsung melihat siapa yang butuh bantuan.
+            const columnTasks = filteredTasks
+              .filter((t) => t.status === status)
+              .sort((a, b) => Number(!!b.isBlocked) - Number(!!a.isBlocked));
             return (
               <div
                 key={status}
@@ -940,7 +1210,8 @@ export function TaskBoardClient({
                     </div>
                   ) : (
                     columnTasks.map((task) => {
-                      const hasDrive = isValidHttpUrl(task.driveLink);
+                      const ev = evidenceOf(task);
+                      const hasDrive = ev.any;
                       return (
                         <div key={task.id} className="relative" data-task-row={task.id}>
                         <button
@@ -967,8 +1238,8 @@ export function TaskBoardClient({
                             </span>
                           </div>
 
-                          {/* 4. Chip bukti Drive */}
-                          <div className="mt-2.5">
+                          {/* 4. Chip bukti + indikator pengumpulan */}
+                          <div className="mt-2.5 flex flex-wrap items-center gap-2">
                             <span
                               className={cn(
                                 "inline-flex shrink-0 items-center whitespace-nowrap rounded-[8px] px-2.5 py-1 text-[11.5px] font-semibold",
@@ -977,8 +1248,9 @@ export function TaskBoardClient({
                                   : "bg-[#767680]/[0.1] text-[#6E6E73]"
                               )}
                             >
-                              {hasDrive ? "Drive ✓" : "Belum ada bukti"}
+                              {hasDrive ? "Bukti ✓" : "Belum ada bukti"}
                             </span>
+                            <TaskCardIndicators blocked={!!task.isBlocked} attachments={ev.attachments} links={ev.links} hasNote={ev.note} />
                           </div>
                         </button>
                         <TaskShareIconButton taskTitle={task.title} onShare={() => shareTask(task)} className="absolute right-1.5 top-1.5" />
@@ -1002,6 +1274,7 @@ export function TaskBoardClient({
           ) : (
             filteredTasks.map((task) => {
               const meta = TASK_STATUS_META[task.status];
+              const ev = evidenceOf(task);
               return (
                 <li key={task.id} className="flex items-center pr-1.5" data-task-row={task.id}>
                   <button type="button" className={cn(M_ROW, "min-w-0 flex-1 pr-1")} onClick={() => openTask(task, true)} data-task-card={task.id}>
@@ -1011,9 +1284,9 @@ export function TaskBoardClient({
                         {isAllTeam(task) && <AllTeamBadge />}
                         <span className="truncate">
                           {isAllTeam(task) ? "" : `${task.assignee?.name ?? "-"} · `}tenggat {formatTanggalSingkat(task.dueDate)}
-                          {isValidHttpUrl(task.driveLink) ? " · Drive ✓" : ""}
                         </span>
                       </span>
+                      <TaskCardIndicators blocked={!!task.isBlocked} attachments={ev.attachments} links={ev.links} hasNote={ev.note} className="mt-1" />
                     </span>
                     <Badge pop={poppedTaskId === task.id} className={cn("shrink-0 whitespace-nowrap", meta.badgeClass)}>{meta.label}</Badge>
                   </button>
@@ -1032,7 +1305,7 @@ export function TaskBoardClient({
                   <th className="px-4 py-3.5">Penanggung Jawab</th>
                   <th className="px-4 py-3.5">Status</th>
                   <th className="px-4 py-3.5">Tenggat</th>
-                  <th className="px-4 py-3.5">Bukti Drive</th>
+                  <th className="px-4 py-3.5">Bukti Hasil</th>
                   <th className="w-14 px-2 py-3.5"><span className="sr-only">Bagikan</span></th>
                 </tr>
               </thead>
@@ -1046,7 +1319,8 @@ export function TaskBoardClient({
                 ) : (
                   filteredTasks.map((task) => {
                     const meta = TASK_STATUS_META[task.status];
-                    const hasDrive = isValidHttpUrl(task.driveLink);
+                    const ev = evidenceOf(task);
+                    const hasDrive = ev.any;
                     return (
                       <tr
                         key={task.id}
@@ -1087,16 +1361,19 @@ export function TaskBoardClient({
                           {formatTanggalSingkat(task.dueDate)}
                         </td>
                         <td className="px-4 py-3.5">
+                          <div className="flex flex-wrap items-center gap-2">
                           {hasDrive ? (
                             <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-[8px] bg-[#0F4C3A]/[0.1] px-2.5 py-1 text-[11.5px] font-semibold text-[#0F4C3A]">
                               <CheckCircle2 className="h-3.5 w-3.5" strokeWidth={1.75} />
-                              Drive ✓
+                              Bukti ✓
                             </span>
                           ) : (
                             <span className="whitespace-nowrap text-[12.5px] text-[#6E6E73]">
                               Belum ada bukti
                             </span>
                           )}
+                          <TaskCardIndicators blocked={!!task.isBlocked} attachments={ev.attachments} links={ev.links} hasNote={ev.note} />
+                          </div>
                         </td>
                         <td className="px-2 py-2">
                           <TaskShareIconButton taskTitle={task.title} onShare={() => shareTask(task)} />
@@ -1126,26 +1403,12 @@ export function TaskBoardClient({
               : undefined
           }
           dataSheet="task-edit"
+          contentClassName="h-[92dvh] max-h-[92dvh] rounded-t-3xl"
           footer={
             selectedTask && (
-              <div className="flex items-center gap-2">
-                {(canReview || selectedTask.assigneeId === currentUser.id) && (
-                  <button
-                    type="button"
-                    aria-label="Pindah ke Sampah"
-                    title="Pindah ke Sampah"
-                    disabled={savingEdit}
-                    onClick={handleDeleteTask}
-                    className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-rose-200 bg-white text-rose-600 transition active:scale-95 disabled:opacity-50"
-                  >
-                    <Trash2 className="h-5 w-5" strokeWidth={1.8} />
-                  </button>
-                )}
-                <TaskShareActionButton compact onShare={() => shareTask(selectedTask)} />
-                <MobilePrimaryButton type="submit" form="sheet-task-form" disabled={savingEdit} className="min-h-[48px] flex-1" data-task-edit-submit="">
-                  {savingEdit ? "Menyimpan..." : "Simpan Perubahan"}
-                </MobilePrimaryButton>
-              </div>
+              <MobilePrimaryButton type="submit" form="sheet-task-form" disabled={savingEdit} className="min-h-[48px] w-full" data-task-edit-submit="">
+                {savingEdit ? "Menyimpan..." : isExecutor(selectedTask) ? "Simpan & Kumpulkan Hasil" : "Simpan Perubahan"}
+              </MobilePrimaryButton>
             )
           }
         >
@@ -1154,7 +1417,9 @@ export function TaskBoardClient({
       ) : (
       <SlideOverSheet
         open={sheetOpen && Boolean(selectedTask)}
-        onOpenChange={setSheetOpen}
+        onOpenChange={(v) => !savingEdit && setSheetOpen(v)}
+        className="max-w-4xl"
+        dataSheet="task-detail"
         title={selectedTask?.title ?? "Detail Tugas"}
         subtitle={
           selectedTask
@@ -1187,17 +1452,14 @@ export function TaskBoardClient({
                   shape="roundedRect"
                   onClick={() => setSheetOpen(false)}
                 >
-                  Batal
-                </Button>
-                <Button type="submit" variant="filled" shape="roundedRect" form="sheet-task-form" disabled={savingEdit}>
-                  {savingEdit ? "Menyimpan..." : "Simpan Perubahan"}
+                  Tutup
                 </Button>
               </div>
             </div>
           )
         }
       >
-        {InspectorForm("sheet-task-form")}
+        {InspectorForm("sheet-task-form", true)}
       </SlideOverSheet>
       )}
 
@@ -1231,6 +1493,24 @@ export function TaskBoardClient({
         }
         onSaved={handleComposerSaved}
       />
+      <MeetingPhotoLightbox
+        title="Lampiran Hasil Kerja"
+        urls={lightbox?.urls ?? []}
+        index={lightbox ? lightbox.index : null}
+        onIndex={(i) => setLightbox((l) => (l ? { ...l, index: i } : l))}
+        onClose={() => setLightbox(null)}
+      />
+      {toast && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="pointer-events-none fixed inset-x-4 bottom-[calc(env(safe-area-inset-bottom)+96px)] z-[80] mx-auto flex max-w-md items-center justify-center gap-2 rounded-2xl bg-[#0F4C3A] px-4 py-3 text-center text-[13px] font-semibold text-white shadow-[0_12px_32px_-12px_rgba(15,76,58,0.55)] md:bottom-8"
+          data-task-toast=""
+        >
+          <CheckCircle2 className="h-4 w-4 shrink-0" strokeWidth={2} />
+          <span>{toast}</span>
+        </div>
+      )}
       {shareDialog}
     </div>
   );

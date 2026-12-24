@@ -61,6 +61,9 @@ export default async function TugasPage({ searchParams }: TugasPageProps) {
   const serializedTasks = tasks.map((t) => ({
     ...t,
     dueDate: t.dueDate.toISOString(),
+    submittedAt: t.submittedAt ? t.submittedAt.toISOString() : null,
+    reviewedAt: t.reviewedAt ? t.reviewedAt.toISOString() : null,
+    blockedAt: t.blockedAt ? t.blockedAt.toISOString() : null,
   }));
 
   return (

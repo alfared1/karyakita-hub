@@ -12,6 +12,9 @@ interface SlideOverSheetProps {
   subtitle?: string;
   children: React.ReactNode;
   footer?: React.ReactNode;
+  /** Tambahan kelas panel (mis. lebar `max-w-4xl`). */
+  className?: string;
+  dataSheet?: string;
 }
 
 export function SlideOverSheet({
@@ -21,6 +24,8 @@ export function SlideOverSheet({
   subtitle,
   children,
   footer,
+  className,
+  dataSheet,
 }: SlideOverSheetProps) {
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
@@ -29,8 +34,10 @@ export function SlideOverSheet({
         <DialogPrimitive.Content
           className={cn(
             "slide-over-panel fixed inset-y-0 right-0 z-50 flex h-full w-full max-w-[480px] flex-col border-l border-black/[0.08] bg-white shadow-sheet focus:outline-none",
-            "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right duration-300"
+            "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right duration-300",
+            className
           )}
+          data-slide-sheet={dataSheet}
           style={{ transitionTimingFunction: "cubic-bezier(0.22, 1, 0.36, 1)" }}
         >
           <div className="flex items-start justify-between gap-3 border-b border-black/[0.06] px-6 py-5">
