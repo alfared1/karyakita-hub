@@ -45,6 +45,8 @@ export interface MeetingDTO {
   agendaSummary: string;
   decisions: string;
   actionItems: MeetingActionItem[];
+  /** URL internal foto bukti (maks. 3). */
+  proofPhotos: string[];
   createdById: string;
   createdByName: string;
   createdAt: string;
@@ -65,6 +67,13 @@ export const canEditMeeting = (user: { id: string; role: string }, m: { createdB
 
 export const MEETING_FORBIDDEN = "Hanya CEO, COO, atau pembuat catatan yang dapat mengubah notulensi meeting.";
 export const MEETING_CREATE_FORBIDDEN = "Hanya CEO atau COO yang dapat mencatat meeting Monev baru.";
+
+/* Foto bukti meeting */
+export const MEETING_PHOTO_MAX = 3;
+export const MEETING_PHOTO_RE = /^\/api\/monev\/meetings\/photos\/[\w-]{10,64}$/;
+export const meetingPhotoPath = (id: string) => `/api/monev/meetings/photos/${id}`;
+export const MEETING_PHOTO_MAX_ORIGINAL = 5 * 1024 * 1024;
+export const MEETING_PHOTO_MAX_UPLOAD = 4 * 1024 * 1024;
 
 const ymd = /^\d{4}-\d{2}-\d{2}$/;
 const validYmd = (v: string) => ymd.test(v) && !Number.isNaN(Date.parse(`${v}T00:00:00Z`)) && new Date(`${v}T00:00:00Z`).toISOString().startsWith(v);
@@ -103,6 +112,10 @@ export const meetingInputSchema = z.object({
   agendaSummary: z.string().trim().max(20000, "Ringkasan pembahasan terlalu panjang.").default(""),
   decisions: z.string().trim().max(10000, "Keputusan terlalu panjang.").default(""),
   actionItems: z.array(actionItemInput).max(50, "Maksimal 50 tindak lanjut per meeting.").default([]),
+  proofPhotos: z
+    .array(z.string().trim().regex(MEETING_PHOTO_RE, "Foto bukti harus diunggah lewat Hub."))
+    .max(MEETING_PHOTO_MAX, `Maksimal ${MEETING_PHOTO_MAX} foto bukti per meeting.`)
+    .default([]),
 });
 export type MeetingInput = z.input<typeof meetingInputSchema>;
 
@@ -122,36 +135,53 @@ const SHORT_DATE = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "sh
 export const meetingWhen = (iso: string) => `${WIB_DATE.format(new Date(iso))} · ${WIB_TIME.format(new Date(iso)).replace(":", ".")} WIB`;
 export const shortYmd = (v: string) => SHORT_DATE.format(new Date(`${v}T00:00:00Z`));
 
+const WA_PARTS = new Intl.DateTimeFormat("id-ID", { weekday: "long", day: "2-digit", month: "short", year: "numeric", timeZone: "Asia/Jakarta" });
+/** "Kamis, 24 Des 2026 · 19.30 WIB" (format pesan WhatsApp). */
+export function meetingWhenShort(iso: string) {
+  const p = Object.fromEntries(WA_PARTS.formatToParts(new Date(iso)).map((x) => [x.type, x.value]));
+  return `${p.weekday}, ${p.day} ${String(p.month).replace(".", "")} ${p.year} · ${WIB_TIME.format(new Date(iso)).replace(":", ".")} WIB`;
+}
+
 export const actionProgress = (items: MeetingActionItem[]) => ({ done: items.filter((i) => i.done).length, total: items.length });
 
-/** Ringkasan notulensi untuk Grup WhatsApp (wa.me/?text=). Tautan menuju Hub (hanya anggota yang login). */
+/**
+ * Notulensi resmi untuk Grup WA Tim KaryaKita (wa.me/?text=). Bagian kosong dihilangkan agar
+ * pesan tetap bersih. Tautan menuju Hub (hanya anggota yang login bisa membuka).
+ */
 export function formatMeetingWhatsApp(m: MeetingDTO, origin: string): string {
-  const p = actionProgress(m.actionItems);
   const clip = (t: string, max: number) => {
-    const clean = t.trim();
+    const clean = t.trim().replace(/\n{3,}/g, "\n\n");
     return clean.length > max ? `${clean.slice(0, max - 1).trimEnd()}…` : clean;
   };
-  const lines = [
-    "*Notulensi Meeting Monev — KaryaKita Hub*",
-    "",
-    `*${m.title.replace(/\s+/g, " ").trim()}*`,
-    `${MEETING_TYPE_LABEL[m.meetingType]} · ${meetingWhen(m.meetingDate)}`,
-    ...(m.locationOrLink ? [`Lokasi/Link: ${m.locationOrLink}`] : []),
-    ...(m.attendees.length ? [`Peserta (${m.attendees.length}): ${m.attendees.map((a) => a.name).join(", ")}`] : []),
-    ...(m.agendaSummary.trim() ? ["", "*Pembahasan:*", clip(m.agendaSummary, 700)] : []),
-    ...(m.decisions.trim() ? ["", "*Keputusan Utama:*", clip(m.decisions, 700)] : []),
-    ...(m.actionItems.length
-      ? [
-          "",
-          `*Tindak Lanjut (${p.done}/${p.total} selesai):*`,
-          ...m.actionItems.map(
-            (a, i) => `${i + 1}. ${a.done ? "[Selesai]" : "[  ]"} ${a.task}${a.picName ? ` — PIC: ${a.picName}` : ""}${a.dueDate ? ` · Tenggat ${shortYmd(a.dueDate)}` : ""}`
-          ),
-        ]
-      : []),
-    "",
-    "Buka di KaryaKita Hub:",
-    `${origin.replace(/\/+$/, "")}/monev?tab=meeting&meetingId=${encodeURIComponent(m.id)}`,
+  const one = (t: string) => t.replace(/\s+/g, " ").trim();
+  const link = isMeetingLink(m.locationOrLink) ? m.locationOrLink : null;
+  const place = !link && m.locationOrLink?.trim() ? one(m.locationOrLink) : null;
+  const photos = m.proofPhotos?.length ?? 0;
+  const sections: string[][] = [
+    ["*NOTULENSI MEETING MONEV — KARYAKITA*"],
+    [
+      `*Agenda:* ${one(m.title)}`,
+      `*Tipe:* ${MEETING_TYPE_LABEL[m.meetingType]}`,
+      `*Waktu:* ${meetingWhenShort(m.meetingDate)}`,
+      ...(place ? [`*Lokasi:* ${place}`] : []),
+      ...(m.attendees.length ? [`*Peserta Hadir:* ${m.attendees.map((a) => a.name).join(", ")}`] : []),
+    ],
   ];
-  return lines.join("\n");
+  if (m.agendaSummary.trim()) sections.push(["*Ringkasan Pembahasan:*", clip(m.agendaSummary, 900)]);
+  if (m.decisions.trim()) sections.push(["*Keputusan Utama:*", clip(m.decisions, 900)]);
+  if (m.actionItems.length) {
+    sections.push([
+      "*Tindak Lanjut (Action Items):*",
+      ...m.actionItems.map(
+        (a) => `- [${a.done ? "x" : " "}] ${one(a.task)}${a.picName ? ` — PIC: ${a.picName}` : ""}${a.dueDate ? ` (Tenggat: ${shortYmd(a.dueDate)})` : ""}`
+      ),
+    ]);
+  }
+  sections.push([
+    "*Dokumentasi & Detail:*",
+    ...(photos ? [`Foto bukti meeting tersimpan di Hub (${photos} foto)`] : []),
+    ...(link ? [`Link Meet/Rekaman: ${link}`] : []),
+    `Buka di KaryaKita Hub: ${origin.replace(/\/+$/, "")}/monev?tab=meeting&meetingId=${encodeURIComponent(m.id)}`,
+  ]);
+  return sections.map((s) => s.join("\n")).join("\n\n");
 }

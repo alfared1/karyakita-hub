@@ -586,6 +586,7 @@ model MonevMeetingNote {
   agendaSummary  String
   decisions      String
   actionItems    Json // [{ id, task, picId?, picName, dueDate?, done }]
+  proofPhotos    Json?    @default("[]") // ["/api/monev/meetings/photos/<id>"] maks. 3
   createdById    String
   createdByName  String
   createdAt      DateTime @default(now())
@@ -593,4 +594,20 @@ model MonevMeetingNote {
 
   @@index([meetingDate])
   @@index([meetingType, meetingDate])
+}
+
+// Foto bukti meeting (screenshot Meet/Zoom, foto rapat). Disimpan di Postgres seperti bukti
+// transaksi, disajikan lewat rute berotorisasi; terbaca semua anggota yang login.
+model MonevMeetingPhoto {
+  id           String   @id
+  mimeType     String
+  size         Int
+  width        Int?
+  height       Int?
+  sha256       String
+  data         Bytes
+  uploadedById String
+  createdAt    DateTime @default(now())
+
+  @@index([uploadedById, createdAt])
 }

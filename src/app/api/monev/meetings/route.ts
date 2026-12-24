@@ -45,6 +45,7 @@ export async function POST(req: NextRequest) {
       decisions: parsed.data.decisions,
       attendees: (data.attendees ?? []) as Prisma.InputJsonValue,
       actionItems: (data.actionItems ?? []) as Prisma.InputJsonValue,
+      proofPhotos: (data.proofPhotos ?? []) as Prisma.InputJsonValue,
       createdById: session.user.id,
       createdByName: session.user.name ?? "Anggota Tim",
     },

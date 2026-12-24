@@ -1,12 +1,13 @@
 "use client";
 
 import React, { useEffect, useId, useMemo, useState } from "react";
-import { CalendarClock, Check, ChevronDown, ClipboardList, Copy, ExternalLink, Loader2, MapPin, Pencil, Plus, Search, Share2, Trash2, Users, X } from "lucide-react";
+import { CalendarClock, Check, ChevronDown, ClipboardList, Copy, Download, ExternalLink, Loader2, MapPin, Pencil, Plus, Search, Share2, Trash2, Users, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { MobileSheet, useIsMobile } from "@/components/shared/mobile-sheet";
 import { UserAvatar } from "@/components/shared/user-avatar";
 import { whatsAppShareUrl } from "@/lib/shareTaskToWhatsApp";
+import { MeetingPhotoField, MeetingPhotoLightbox, MeetingPhotoStrip, downloadPhotos, photoSlotsFrom, type PhotoSlot } from "@/components/monev/meeting-photos";
 import {
   MEETING_FILTERS,
   MEETING_TYPES,
@@ -87,6 +88,8 @@ export function MeetingNotes({
   const [form, setForm] = useState<null | { meeting: MeetingDTO | null }>(null);
   const [detailId, setDetailId] = useState<string | null>(initialOpenId && initialMeetings.some((m) => m.id === initialOpenId) ? initialOpenId : null);
   const [toast, setToast] = useState<{ msg: string; tone: "ok" | "error" } | null>(null);
+  const [lightbox, setLightbox] = useState<{ urls: string[]; index: number } | null>(null);
+  const [shareFor, setShareFor] = useState<MeetingDTO | null>(null);
   const canCreate = canCreateMeeting(currentUser.role);
 
   useEffect(() => {
@@ -202,7 +205,7 @@ export function MeetingNotes({
       ) : (
         <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4" data-meeting-list="">
           {visible.map((m) => (
-            <MeetingCard key={m.id} meeting={m} members={members} onOpen={() => setDetailId(m.id)} onToggle={(i) => void toggle(m, i)} onShare={() => share(m)} />
+            <MeetingCard key={m.id} meeting={m} members={members} onOpen={() => setDetailId(m.id)} onToggle={(i) => void toggle(m, i)} onShare={() => share(m)} onPhoto={(index) => setLightbox({ urls: m.proofPhotos, index })} />
           ))}
         </ul>
       )}
@@ -215,6 +218,7 @@ export function MeetingNotes({
         onToggle={(m, i) => void toggle(m, i)}
         onShare={share}
         onCopy={(m) => void copy(m)}
+        onPhoto={(m, index) => setLightbox({ urls: m.proofPhotos, index })}
         onEdit={(m) => {
           setDetailId(null);
           setForm({ meeting: m });
@@ -232,12 +236,22 @@ export function MeetingNotes({
         members={members}
         currentUserId={currentUser.id}
         onClose={() => setForm(null)}
-        onSaved={(m, created) => {
+        onSaved={(m) => {
           upsert(m);
           setForm(null);
           setFilter("ALL");
-          setToast({ msg: created ? "Catatan meeting tersimpan." : "Perubahan notulensi tersimpan.", tone: "ok" });
+          // Langsung tawarkan bagikan notulensi ke Grup WA Tim KaryaKita.
+          setShareFor(m);
         }}
+      />
+
+      <SharePrompt meeting={shareFor} onClose={() => setShareFor(null)} onShare={share} />
+
+      <MeetingPhotoLightbox
+        urls={lightbox?.urls ?? []}
+        index={lightbox?.index ?? null}
+        onIndex={(index) => setLightbox((l) => (l ? { ...l, index } : l))}
+        onClose={() => setLightbox(null)}
       />
 
       {toast && (
@@ -324,12 +338,14 @@ function MeetingCard({
   onOpen,
   onToggle,
   onShare,
+  onPhoto,
 }: {
   meeting: MeetingDTO;
   members: MeetingMember[];
   onOpen: () => void;
   onToggle: (i: MeetingActionItem) => void;
   onShare: () => void;
+  onPhoto: (index: number) => void;
 }) {
   const [expanded, setExpanded] = useState(false);
   return (
@@ -350,6 +366,11 @@ function MeetingCard({
             <span className="font-semibold text-[#0F4C3A]">Keputusan: </span>
             {m.decisions}
           </p>
+        )}
+        {m.proofPhotos.length > 0 && (
+          <div className="mt-3">
+            <MeetingPhotoStrip urls={m.proofPhotos} onOpen={onPhoto} />
+          </div>
         )}
       </div>
       <button
@@ -385,6 +406,7 @@ function MeetingDetail({
   onToggle,
   onShare,
   onCopy,
+  onPhoto,
   onEdit,
   onDeleted,
 }: {
@@ -395,6 +417,7 @@ function MeetingDetail({
   onToggle: (m: MeetingDTO, i: MeetingActionItem) => void;
   onShare: (m: MeetingDTO) => void;
   onCopy: (m: MeetingDTO) => void;
+  onPhoto: (m: MeetingDTO, index: number) => void;
   onEdit: (m: MeetingDTO) => void;
   onDeleted: (m: MeetingDTO) => void;
 }) {
@@ -469,6 +492,12 @@ function MeetingDetail({
         </div>
         <ActionChecklist items={m.actionItems} onToggle={(i) => onToggle(m, i)} />
       </div>
+      {m.proofPhotos.length > 0 && (
+        <div data-meeting-detail-photos="">
+          <p className={LABEL}>Foto Bukti Meeting ({m.proofPhotos.length})</p>
+          <MeetingPhotoStrip urls={m.proofPhotos} onOpen={(i) => onPhoto(m, i)} size="lg" />
+        </div>
+      )}
       <p className="text-[12px] text-[#94A3B8]">Dicatat oleh {m.createdByName}</p>
       {error && <p role="alert" className="rounded-xl bg-[#FEF6E7] px-3 py-2 text-[13px] font-medium text-[#92400E]">{error}</p>}
       {editable && confirming && (
@@ -532,13 +561,13 @@ function MeetingDetail({
 /* ───────────────────────── Form ───────────────────────── */
 
 type DraftItem = { key: string; id?: string; task: string; picId: string; dueDate: string; done: boolean };
-type Draft = { title: string; meetingDate: string; meetingType: MeetingType; locationOrLink: string; attendeeIds: string[]; agendaSummary: string; decisions: string; items: DraftItem[] };
+type Draft = { title: string; meetingDate: string; meetingType: MeetingType; locationOrLink: string; attendeeIds: string[]; agendaSummary: string; decisions: string; items: DraftItem[]; photos: PhotoSlot[] };
 
 let keySeq = 0;
 const newItem = (): DraftItem => ({ key: `n${++keySeq}`, task: "", picId: "", dueDate: "", done: false });
 
 function draftFrom(m: MeetingDTO | null, currentUserId: string): Draft {
-  if (!m) return { title: "", meetingDate: nowWibInput(), meetingType: "MINGGUAN", locationOrLink: "", attendeeIds: [currentUserId], agendaSummary: "", decisions: "", items: [newItem()] };
+  if (!m) return { title: "", meetingDate: nowWibInput(), meetingType: "MINGGUAN", locationOrLink: "", attendeeIds: [currentUserId], agendaSummary: "", decisions: "", items: [newItem()], photos: [] };
   return {
     title: m.title,
     meetingDate: toWibInput(m.meetingDate),
@@ -548,6 +577,7 @@ function draftFrom(m: MeetingDTO | null, currentUserId: string): Draft {
     agendaSummary: m.agendaSummary,
     decisions: m.decisions,
     items: m.actionItems.map((a) => ({ key: a.id, id: a.id, task: a.task, picId: a.picId ?? "", dueDate: a.dueDate ?? "", done: a.done })),
+    photos: photoSlotsFrom(m.proofPhotos),
   };
 }
 
@@ -564,7 +594,7 @@ function MeetingForm({
   members: MeetingMember[];
   currentUserId: string;
   onClose: () => void;
-  onSaved: (m: MeetingDTO, created: boolean) => void;
+  onSaved: (m: MeetingDTO) => void;
 }) {
   const mobile = useIsMobile();
   const uid = useId();
@@ -587,6 +617,10 @@ function MeetingForm({
     e?.preventDefault();
     if (saving) return;
     setError(null);
+    if (d.photos.some((p) => !p.url && !p.error)) {
+      setError("Tunggu unggahan foto bukti selesai sebelum menyimpan.");
+      return;
+    }
     const payload = {
       title: d.title,
       meetingDate: d.meetingDate ? fromWibInput(d.meetingDate) : "",
@@ -598,6 +632,7 @@ function MeetingForm({
       actionItems: d.items
         .filter((i) => i.task.trim())
         .map((i) => ({ id: i.id, task: i.task, picId: i.picId || null, picName: i.picId ? null : "Seluruh Tim", dueDate: i.dueDate || null, done: i.done })),
+      proofPhotos: d.photos.filter((p) => p.url).map((p) => p.url as string),
     };
     const parsed = meetingInputSchema.safeParse(payload);
     if (!parsed.success) {
@@ -613,7 +648,7 @@ function MeetingForm({
       setError(r.error);
       return;
     }
-    onSaved(r.data.meeting, !meeting);
+    onSaved(r.data.meeting);
   }
 
   const left = (
@@ -725,6 +760,7 @@ function MeetingForm({
         <label className={LABEL} htmlFor={`${formId}-loc`}>Lokasi / Link Meet atau Rekaman (opsional)</label>
         <input id={`${formId}-loc`} value={d.locationOrLink} onChange={(e) => set("locationOrLink", e.target.value)} placeholder="Ruang rapat, atau https://meet.google.com/…" className={FIELD} data-meeting-field="location" />
       </div>
+      <MeetingPhotoField slots={d.photos} onChange={(update) => setD((x) => ({ ...x, photos: update(x.photos) }))} mobile={mobile} />
       {error && <p role="alert" className="rounded-xl bg-[#FEF6E7] px-3 py-2 text-[13px] font-medium text-[#92400E]" data-meeting-error="">{error}</p>}
     </div>
   );
@@ -770,6 +806,96 @@ function MeetingForm({
             {saving && <Loader2 className="h-4 w-4 animate-spin" />} Simpan Catatan Meeting
           </button>
         </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/* ───────────────────────── Bagikan setelah simpan ───────────────────────── */
+
+function SharePrompt({ meeting: m, onClose, onShare }: { meeting: MeetingDTO | null; onClose: () => void; onShare: (m: MeetingDTO) => void }) {
+  const mobile = useIsMobile();
+  const [copied, setCopied] = useState(false);
+  const [copyError, setCopyError] = useState(false);
+  const [text, setText] = useState("");
+  useEffect(() => {
+    setCopied(false);
+    setCopyError(false);
+    if (m) setText(formatMeetingWhatsApp(m, window.location.origin));
+  }, [m]);
+  useEffect(() => {
+    if (!copied) return;
+    const t = window.setTimeout(() => setCopied(false), 2000);
+    return () => window.clearTimeout(t);
+  }, [copied]);
+  if (!m) return null;
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      setCopyError(false);
+    } catch {
+      setCopyError(true);
+    }
+  }
+
+  const photos = m.proofPhotos.length;
+  const body = (
+    <div className="space-y-3" data-meeting-share-prompt={m.id}>
+      <div className="flex items-center gap-2.5 rounded-2xl bg-[#EEF5F2] px-3.5 py-3 text-[13px] font-semibold text-[#0F4C3A]">
+        <Check className="h-4 w-4 shrink-0" /> <span className="min-w-0 break-words">{m.title}</span>
+      </div>
+      <div>
+        <p className={LABEL}>Pratinjau pesan WhatsApp</p>
+        <pre className="kk-thin-scroll max-h-56 overflow-y-auto whitespace-pre-wrap break-words rounded-2xl border border-[#0F4C3A]/10 bg-[#F8FAF9] p-3.5 font-sans text-[12.5px] leading-relaxed text-[#1E293B] dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-200" data-share-preview="">
+          {text}
+        </pre>
+      </div>
+      {photos > 0 && (
+        <button type="button" onClick={() => downloadPhotos(m.proofPhotos)} className="inline-flex items-start gap-1.5 text-left text-[13px] font-semibold leading-snug text-[#0F4C3A] underline-offset-2 hover:underline" data-share-download-photos="">
+          <Download className="h-4 w-4" /> Unduh Foto Bukti ({photos}) untuk dilampirkan di WhatsApp
+        </button>
+      )}
+      {copyError && <p role="alert" className="text-[12.5px] font-medium text-[#B45309]">Browser menolak akses clipboard. Gunakan tombol Bagikan.</p>}
+    </div>
+  );
+
+  const actions = (
+    <div className="grid w-full grid-cols-2 gap-2.5" data-share-actions="">
+      <button type="button" onClick={() => void copy()} className={cn(BTN_SECONDARY, "h-11 md:h-11")} data-share-copy="">
+        {copied ? (
+          <>
+            <Check className="h-4 w-4" /> Tersalin ✓
+          </>
+        ) : (
+          <>
+            <Copy className="h-4 w-4" /> {mobile ? "Salin Teks" : "Salin Ringkasan"}
+          </>
+        )}
+      </button>
+      <button type="button" onClick={() => onShare(m)} className={cn(BTN_PRIMARY, "h-11 md:h-11")} data-share-wa="">
+        <Share2 className="h-4 w-4" /> {mobile ? "Bagikan ke WA" : "Bagikan ke WhatsApp"}
+      </button>
+    </div>
+  );
+
+  if (mobile) {
+    return (
+      <MobileSheet open onOpenChange={(o) => !o && onClose()} title="Catatan Meeting Monev berhasil disimpan!" description="Bagikan notulensi ke Grup WA Tim KaryaKita" dataSheet="meeting-share" footer={actions}>
+        {body}
+      </MobileSheet>
+    );
+  }
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="flex max-h-[88vh] max-w-lg flex-col overflow-hidden rounded-3xl p-0" data-meeting-share-dialog="">
+        <DialogHeader className="mb-0 shrink-0 px-6 pb-2 pr-14 pt-6">
+          <DialogTitle>Catatan Meeting Monev berhasil disimpan!</DialogTitle>
+          <DialogDescription>Bagikan notulensi ke Grup WA Tim KaryaKita sekarang, atau nanti dari kartu riwayat.</DialogDescription>
+        </DialogHeader>
+        <div className="min-h-0 flex-1 overflow-y-auto px-6 py-3">{body}</div>
+        <div className="shrink-0 border-t border-black/[0.06] px-6 py-4">{actions}</div>
       </DialogContent>
     </Dialog>
   );

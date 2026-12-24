@@ -10,6 +10,7 @@ import {
   type MeetingDTO,
   type MeetingMember,
   type MeetingType,
+  MEETING_PHOTO_RE,
   meetingInputSchema,
 } from "@/lib/monev-meeting-shared";
 import type { z } from "zod";
@@ -50,6 +51,7 @@ export function serializeMeeting(m: MonevMeetingNote): MeetingDTO {
       dueDate: a.dueDate ?? null,
       done: Boolean(a.done),
     })),
+    proofPhotos: asArray<string>(m.proofPhotos ?? []).filter((u) => typeof u === "string" && MEETING_PHOTO_RE.test(u)).slice(0, 3),
     createdById: m.createdById,
     createdByName: m.createdByName,
     createdAt: m.createdAt.toISOString(),
@@ -101,6 +103,15 @@ export async function buildMeetingData(input: Partial<Input>, previousItems: Mee
         done: Boolean(a.done),
       } satisfies MeetingActionItem;
     }) as unknown as Prisma.InputJsonValue;
+  }
+  if (input.proofPhotos !== undefined) {
+    // Hanya foto yang benar-benar tersimpan di Hub; urutan dipertahankan, tanpa duplikat.
+    const uniq = [...new Set(input.proofPhotos)];
+    const ids = uniq.map((u) => u.split("/").pop()!);
+    const found = ids.length
+      ? new Set((await prisma.monevMeetingPhoto.findMany({ where: { id: { in: ids } }, select: { id: true } })).map((p) => p.id))
+      : new Set<string>();
+    data.proofPhotos = uniq.filter((u) => found.has(u.split("/").pop()!)) as unknown as Prisma.InputJsonValue;
   }
   return data;
 }
