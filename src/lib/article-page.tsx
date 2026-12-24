@@ -16,10 +16,13 @@ export function articlePermissions(actor: ArticleActor): ArticlePermissions {
 }
 
 /** Pilihan penulis di editor: Co-Founder aktif beserta jabatan publiknya. */
-export function articleAuthors(team: Array<{ name: string; fullName: string; division: string }>): AuthorOption[] {
+export function articleAuthors(
+  team: Array<{ name: string; fullName: string; division: string; isCoFounder?: boolean; title?: string | null }>,
+): AuthorOption[] {
   return team.map((m) => {
-    const profile = getCoFounderProfile(m.name, m.division);
-    return { name: m.fullName || m.name, role: profile ? `${profile.shortTitle} KaryaKita` : "Co-Founder KaryaKita" };
+    const profile = m.isCoFounder === false ? null : getCoFounderProfile(m.name, m.division);
+    const fallback = m.title ? `${m.title} KaryaKita` : m.isCoFounder === false ? "Tim KaryaKita" : "Co-Founder KaryaKita";
+    return { name: m.fullName || m.name, role: profile ? `${profile.shortTitle} KaryaKita` : fallback };
   });
 }
 

@@ -27,6 +27,7 @@ export default async function OnboardingPage() {
       fullName: true,
       role: true,
       division: true,
+      title: true,
       avatarColor: true,
     },
   });

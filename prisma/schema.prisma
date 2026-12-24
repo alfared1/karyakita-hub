@@ -55,33 +55,39 @@ enum FinanceStatus {
 }
 
 model User {
-  id               String          @id @default(cuid())
-  name             String
-  fullName         String
-  email            String?         @unique
-  role             Role            @default(MEMBER)
-  division         String // PIC, Manajemen, Dashboard, Keuangan, Affiliate, Media Sosial, Editing
-  avatarColor            String          @default("#0F4C3A")
-  isActive               Boolean         @default(true)
-  hasCompletedOnboarding Boolean         @default(false)
-  sessionVersion         Int             @default(1)
+  id                           String               @id @default(cuid())
+  name                         String
+  fullName                     String
+  email                        String?              @unique
+  role                         Role                 @default(MEMBER)
+  division                     String // PIC, Manajemen, Dashboard, Keuangan, Affiliate, Media Sosial, Editing
+  avatarColor                  String               @default("#0F4C3A")
+  isActive                     Boolean              @default(true)
+  // Mitra Pendiri Syirkah 'Abdan (7 orang). Anggota/kontributor baru selalu false.
+  isCoFounder                  Boolean              @default(false)
+  title                        String? // Jabatan, mis. "Kontributor Desain"
+  unit                         String? // Unit layanan: WebTech, Design, Assist & Data, Media & Affiliate, AI Academy, Operasional
+  hasCompletedOnboarding       Boolean              @default(false)
+  sessionVersion               Int                  @default(1)
   // Panduan wajib editor artikel (Gated Onboarding). Naikkan CURRENT_ARTICLE_ONBOARDING_VERSION untuk meminta ulang.
   articleOnboardingCompletedAt DateTime?
-  articleOnboardingVersion     Int       @default(0)
-  tasks            Task[]          @relation("TaskAssignee")
-  reviewedTasks    Task[]          @relation("TaskReviewer")
-  createdFinances  FinanceRecord[] @relation("FinanceMaker")
-  approvedFinances FinanceRecord[] @relation("FinanceChecker")
-  assignedLeads          ClientLead[]    @relation("LeadPic")
-  mediaMetrics           MediaMetric[]   @relation("MediaRecorder")
-  deletedTasks           Task[]          @relation("TaskDeleter")
-  deletedLeads           ClientLead[]    @relation("LeadDeleter")
-  verifiedAcademyParticipants AcademyParticipant[] @relation("AcademyVerifier")
-  createdAcademyPrompts       AcademyPrompt[]      @relation("AcademyPromptCreator")
-  createdAcademyVideos        AcademyVideo[]       @relation("AcademyVideoCreator")
-  uploadedQris                PaymentQris[]        @relation("QrisUploader")
-  qrisAuditActions            PaymentQrisAudit[]   @relation("QrisActor")
-  createdAt              DateTime        @default(now())
+  articleOnboardingVersion     Int                  @default(0)
+  tasks                        Task[]               @relation("TaskAssignee")
+  reviewedTasks                Task[]               @relation("TaskReviewer")
+  createdFinances              FinanceRecord[]      @relation("FinanceMaker")
+  approvedFinances             FinanceRecord[]      @relation("FinanceChecker")
+  assignedLeads                ClientLead[]         @relation("LeadPic")
+  mediaMetrics                 MediaMetric[]        @relation("MediaRecorder")
+  deletedTasks                 Task[]               @relation("TaskDeleter")
+  deletedLeads                 ClientLead[]         @relation("LeadDeleter")
+  verifiedAcademyParticipants  AcademyParticipant[] @relation("AcademyVerifier")
+  createdAcademyPrompts        AcademyPrompt[]      @relation("AcademyPromptCreator")
+  createdAcademyVideos         AcademyVideo[]       @relation("AcademyVideoCreator")
+  uploadedQris                 PaymentQris[]        @relation("QrisUploader")
+  qrisAuditActions             PaymentQrisAudit[]   @relation("QrisActor")
+  teamAuditActions             TeamAuditLog[]       @relation("TeamAuditActor")
+  teamAuditTargets             TeamAuditLog[]       @relation("TeamAuditTarget")
+  createdAt                    DateTime             @default(now())
 }
 
 model WeeklySprint {
@@ -261,29 +267,29 @@ enum ArticleStatus {
 }
 
 model Article {
-  id                String          @id @default(cuid())
+  id                String           @id @default(cuid())
   title             String
-  slug              String          @unique
-  category          ArticleCategory @default(PRESS_RELEASE)
-  excerpt           String          @db.Text
-  contentMarkdown   String          @db.Text
+  slug              String           @unique
+  category          ArticleCategory  @default(PRESS_RELEASE)
+  excerpt           String           @db.Text
+  contentMarkdown   String           @db.Text
   coverImageUrl     String?
   coverAlt          String? // Alt text gambar sampul (SEO)
-  coverPosition     String          @default("center") // object-position: top | center | bottom
-  tags              String[]        @default([])
+  coverPosition     String           @default("center") // object-position: top | center | bottom
+  tags              String[]         @default([])
   softCta           String? // STUDIO | WHATSAPP | ACADEMY (CTA bawah artikel publik)
   authorName        String
   authorRole        String
   externalMediaName String? // Contoh: "DetikZone" (opsional untuk Liputan Media)
   externalMediaUrl  String? // URL berita asli jika ada
-  readTimeMinutes   Int             @default(3)
-  isFeatured        Boolean         @default(false)
-  status            ArticleStatus   @default(DRAFT)
+  readTimeMinutes   Int              @default(3)
+  isFeatured        Boolean          @default(false)
+  status            ArticleStatus    @default(DRAFT)
   publishedAt       DateTime?
   scheduledAt       DateTime?
   comments          ArticleComment[]
-  createdAt         DateTime        @default(now())
-  updatedAt         DateTime        @updatedAt
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
 
   @@index([status, publishedAt])
   @@index([category, status])
@@ -292,17 +298,17 @@ model Article {
 // ── Catatan Review Tim pada Draf Artikel ───────────────────────────────────
 
 model ArticleComment {
-  id        String   @id @default(cuid())
-  articleId String
-  article   Article  @relation(fields: [articleId], references: [id], onDelete: Cascade)
-  authorId  String?
-  authorName String
-  authorRole String?
-  body      String   @db.Text
-  resolved  Boolean  @default(false)
-  resolvedAt DateTime?
+  id             String    @id @default(cuid())
+  articleId      String
+  article        Article   @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  authorId       String?
+  authorName     String
+  authorRole     String?
+  body           String    @db.Text
+  resolved       Boolean   @default(false)
+  resolvedAt     DateTime?
   resolvedByName String?
-  createdAt DateTime @default(now())
+  createdAt      DateTime  @default(now())
 
   @@index([articleId, createdAt])
 }
@@ -310,17 +316,17 @@ model ArticleComment {
 // ── Aset Media CMS Artikel (disimpan langsung di Postgres) ──────────────────
 
 model ArticleAsset {
-  id        String   @id @default(cuid())
-  url       String
-  name      String
-  mimeType  String
-  size      Int
-  width     Int?
-  height    Int?
-  data      Bytes
+  id           String   @id @default(cuid())
+  url          String
+  name         String
+  mimeType     String
+  size         Int
+  width        Int?
+  height       Int?
+  data         Bytes
   uploadedById String?
-  articleId String?
-  createdAt DateTime @default(now())
+  articleId    String?
+  createdAt    DateTime @default(now())
 
   @@index([createdAt])
 }
@@ -329,21 +335,21 @@ model ArticleAsset {
 // Setiap unggahan disimpan permanen (tidak pernah dihapus) agar riwayat audit tetap utuh.
 // Maksimal satu baris isActive = true; dijaga advisory lock di dalam transaksi.
 model PaymentQris {
-  id             String    @id @default(cuid())
-  mimeType       String
-  size           Int
-  width          Int?
-  height         Int?
-  sha256         String
-  data           Bytes
-  merchantName   String
-  nmid           String?
-  isActive       Boolean   @default(false)
-  uploadedById   String
-  uploadedBy     User      @relation("QrisUploader", fields: [uploadedById], references: [id], onDelete: Restrict)
-  createdAt      DateTime  @default(now())
-  deactivatedAt  DateTime?
-  auditEntries   PaymentQrisAudit[]
+  id            String             @id @default(cuid())
+  mimeType      String
+  size          Int
+  width         Int?
+  height        Int?
+  sha256        String
+  data          Bytes
+  merchantName  String
+  nmid          String?
+  isActive      Boolean            @default(false)
+  uploadedById  String
+  uploadedBy    User               @relation("QrisUploader", fields: [uploadedById], references: [id], onDelete: Restrict)
+  createdAt     DateTime           @default(now())
+  deactivatedAt DateTime?
+  auditEntries  PaymentQrisAudit[]
 
   @@index([isActive, createdAt])
 }
@@ -380,12 +386,12 @@ enum AuthAuditEvent {
 }
 
 model AuthAuditLog {
-  id        String          @id @default(cuid())
+  id        String         @id @default(cuid())
   userId    String?
   email     String?
   event     AuthAuditEvent
   userAgent String?
-  createdAt DateTime        @default(now())
+  createdAt DateTime       @default(now())
 
   @@index([createdAt])
   @@index([userId, createdAt])
@@ -513,4 +519,31 @@ model ManagedLeaseContract {
 
   @@index([status, nextDueDate])
   @@index([deletedAt, archivedAt])
+}
+
+// ── Riwayat Manajemen Tim (khusus SUPER_ADMIN, permanen) ───────────────────
+
+enum TeamAuditAction {
+  MEMBER_CREATED
+  MEMBER_UPDATED
+  MEMBER_DEACTIVATED
+  MEMBER_REACTIVATED
+  GMAIL_UNBOUND
+}
+
+model TeamAuditLog {
+  id        String          @id @default(cuid())
+  action    TeamAuditAction
+  actorId   String
+  actor     User            @relation("TeamAuditActor", fields: [actorId], references: [id], onDelete: Restrict)
+  targetId  String
+  target    User            @relation("TeamAuditTarget", fields: [targetId], references: [id], onDelete: Restrict)
+  // Email Google yang dilepas (GMAIL_UNBOUND) atau email awal (MEMBER_CREATED).
+  email     String?
+  // Ringkasan perubahan dalam bahasa Indonesia, mis. "Peran: Anggota → Admin Operasional".
+  summary   String
+  createdAt DateTime        @default(now())
+
+  @@index([createdAt])
+  @@index([targetId, createdAt])
 }

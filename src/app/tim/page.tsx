@@ -5,6 +5,7 @@ import { TeamClient } from "@/components/tim/team-client";
 import { prisma } from "@/lib/prisma";
 import { requirePageContext } from "@/lib/server-shell";
 import { isArticleOnboardingDone } from "@/lib/onboarding";
+import { listTeamAudit } from "@/lib/team-admin";
 
 export const dynamic = "force-dynamic";
 
@@ -35,6 +36,9 @@ export default async function TimPage() {
     division: u.division,
     avatarColor: u.avatarColor,
     isActive: u.isActive,
+    isCoFounder: u.isCoFounder,
+    title: u.title,
+    unit: u.unit,
     activeTaskCount: u.tasks.filter((t) => t.status !== TaskStatus.DONE).length,
     doneTaskCount: u.tasks.filter((t) => t.status === TaskStatus.DONE).length,
     leadCount: u._count.assignedLeads,
@@ -58,6 +62,7 @@ export default async function TimPage() {
           },
         })
       : [];
+  const teamAudit = user.role === Role.SUPER_ADMIN ? await listTeamAudit() : [];
 
   return (
     <AppShell
@@ -73,13 +78,15 @@ export default async function TimPage() {
             Program Kerja Tim
           </h2>
           <p className="mt-1 text-[14px] text-[#6E6E73]">
-            Pantau rasio penyelesaian tugas dan pembagian peran 7 Co-Founder KaryaKita.
+            Pantau rasio penyelesaian tugas dan pembagian peran 7 Co-Founder serta anggota tim KaryaKita.
           </p>
         </div>
 
         <TeamClient
           initialUsers={rows}
           currentUserRole={user.role}
+          currentUserId={user.id}
+          initialTeamAudit={teamAudit}
           initialAuditLogs={auditLogs.map((l) => ({ ...l, createdAt: l.createdAt.toISOString() }))}
         />
       </div>

@@ -30,6 +30,8 @@ import {
 import { Role } from "@prisma/client";
 import { ScrollFadeArea } from "@/components/shared/scroll-fade";
 import { MobileAccountSheet, MobileBottomNav, MobileFab, MobileTopBar } from "@/components/shared/mobile-chrome";
+import { TaskCreatedToast, announceTaskCreated } from "@/components/tugas/task-created-toast";
+import type { ShareableTask } from "@/lib/shareTaskToWhatsApp";
 import { KaryaLogo } from "@/components/shared/karya-logo";
 import { FirstRunOnboarding } from "@/components/FirstRunOnboarding";
 import { LogoutConfirmDialog } from "@/components/auth/logout-dialog";
@@ -188,9 +190,11 @@ export function AppShell({
     }
   }
 
-  function handleQuickCreated(task: { id: string }) {
+  function handleQuickCreated(task: ShareableTask) {
     setQuickTaskOpen(false);
     notifyWorkspaceMutation();
+    // Toast "Tugas dibuat · Bagikan ke WA": ikut pindah halaman lewat sessionStorage bila perlu.
+    announceTaskCreated(task, { persist: pathname !== "/tugas" });
     if (pathname !== "/tugas") {
       router.push(`/tugas?taskId=${task.id}`);
     } else {
@@ -463,12 +467,16 @@ export function AppShell({
       {/* Main Content Area */}
       <div className="flex min-h-screen flex-col lg:pl-60 print:pl-0">
         <MobileTopBar
-          title={currentNav.label}
+          title={("mobileLabel" in currentNav && currentNav.mobileLabel) || currentNav.label}
           user={user}
           loading={Boolean(navigatingHref)}
           onSearch={() => setSearchOpen(true)}
           onAccount={() => setAccountOpen(true)}
         />
+
+        {/* Mobile: Top Bar kaca melayang (fixed). Ruang ini + pt-6 main = 4.75rem + safe-area,
+            sehingga kartu teratas & banner Mode Ujian tidak tertutup saat posisi scroll di atas. */}
+        <div aria-hidden data-topbar-spacer="" className="h-[calc(3.25rem+env(safe-area-inset-top))] shrink-0 md:hidden print:hidden" />
 
         {/* Sticky Header h-14, frosted glass (tablet & desktop) */}
         <header className="apple-glass sticky top-0 z-20 hidden h-14 items-center justify-between gap-2.5 border-b border-black/[0.06] px-4 sm:px-6 md:flex lg:px-8 print:hidden">
@@ -561,7 +569,7 @@ export function AppShell({
           </div>
         )}
 
-        <main ref={mainRef} className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 pb-[calc(7rem+env(safe-area-inset-bottom))] sm:px-6 md:pb-24 lg:px-8 lg:pb-10 print:max-w-none print:p-0">
+        <main ref={mainRef} className="mx-auto w-full max-w-6xl flex-1 px-4 pb-[calc(6.5rem+env(safe-area-inset-bottom))] pt-6 sm:px-6 md:pb-24 lg:px-8 lg:pb-10 print:max-w-none print:p-0">
           {children}
         </main>
       </div>
@@ -575,6 +583,7 @@ export function AppShell({
         navigatingHref={navigatingHref}
         onNavigate={startRouteFeedback}
       />
+      <TaskCreatedToast />
       <MobileFab mainRef={mainRef} onDefault={pathname === "/" ? openQuickTask : null} onPresenceChange={setFabVisible} />
       <MobileAccountSheet
         open={accountOpen}

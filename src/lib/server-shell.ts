@@ -41,6 +41,8 @@ export async function requirePageContext() {
         division: true,
         avatarColor: true,
         hasCompletedOnboarding: true,
+        isCoFounder: true,
+        title: true,
       },
     }),
     prisma.task.count({ where: { deletedAt: { not: null } } }),

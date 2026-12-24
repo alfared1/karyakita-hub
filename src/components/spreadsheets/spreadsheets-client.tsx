@@ -240,10 +240,9 @@ export function SpreadsheetsClient({
       <style>{`@media print { @page { size: A4 landscape; margin: 10mm; } body { background: #fff !important; } }`}</style>
       <PrintLetterhead title={`Spreadsheets Keuangan & Operasional 2026 · ${SHEET_TITLE[sheet]}`} subtitle={`Dicetak ${wibStamp(new Date())} · Dokumen internal CEO & CFO`} />
 
-      {/* Mobile: pita emerald menyambung Top App Bar + Quick Action Grid 4 kolom */}
-      <div className="-mx-4 !-mt-6 md:hidden print:hidden" data-quick-grid="">
-        <div aria-hidden className="h-10 bg-gradient-to-r from-[#0F4C3A] to-[#15634D]" />
-        <nav aria-label="Pintasan pembukuan" className="mx-4 -mt-7 grid grid-cols-4 gap-2 rounded-2xl border border-[#0F4C3A]/10 bg-white p-3 shadow-sm">
+      {/* Mobile: Quick Action Grid 4 kolom (kanvas mengalir di bawah Top Bar kaca) */}
+      <div className="md:hidden print:hidden" data-quick-grid="">
+        <nav aria-label="Pintasan pembukuan" className="grid grid-cols-4 gap-2 rounded-2xl border border-[#0F4C3A]/10 bg-white p-3 shadow-sm">
           {QUICK.map((q) => {
             const Icon = q.icon;
             const on = sheet === q.id;

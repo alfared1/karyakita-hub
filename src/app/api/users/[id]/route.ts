@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
+import { teamErrorResponse, updateMember } from "@/lib/team-admin";
 import {
   canManageUsers,
   forbiddenResponse,
@@ -29,24 +29,12 @@ export async function PATCH(
     );
   }
 
-  const user = await prisma.user.update({
-    where: { id },
-    data: {
-      ...(parsed.data.role !== undefined ? { role: parsed.data.role } : {}),
-      ...(parsed.data.division !== undefined ? { division: parsed.data.division } : {}),
-      ...(parsed.data.isActive !== undefined ? { isActive: parsed.data.isActive } : {}),
-    },
-    select: {
-      id: true,
-      name: true,
-      fullName: true,
-      email: true,
-      role: true,
-      division: true,
-      avatarColor: true,
-      isActive: true,
-    },
-  });
-
-  return NextResponse.json({ user });
+  // Aturan sama dengan /api/admin/team/[id]: pengaman diri sendiri + riwayat permanen.
+  try {
+    const user = await updateMember(session.user.id, id, parsed.data);
+    return NextResponse.json({ user });
+  } catch (err) {
+    const r = teamErrorResponse(err);
+    return NextResponse.json(r.body, { status: r.status });
+  }
 }

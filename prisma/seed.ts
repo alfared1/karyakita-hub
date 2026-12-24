@@ -77,6 +77,7 @@ async function main() {
           division: cf.division,
           avatarColor: cf.avatarColor,
           isActive: true,
+          isCoFounder: true,
         },
       });
     } else {
@@ -89,6 +90,7 @@ async function main() {
           division: cf.division,
           avatarColor: cf.avatarColor,
           isActive: true,
+          isCoFounder: true,
         },
       });
     }

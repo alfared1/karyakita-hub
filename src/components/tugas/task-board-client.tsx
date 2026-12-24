@@ -3,7 +3,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
-  ChevronRight,
   AlertCircle,
   Calendar,
   CheckCircle2,
@@ -28,6 +27,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { UserAvatar } from "@/components/shared/user-avatar";
 import { Chip, ChipRow, M_ROW, MobilePrimaryButton, MobileSheet, useIsMobile } from "@/components/shared/mobile-sheet";
 import { TaskCreateDialog } from "@/components/tugas/task-create-dialog";
+import { TaskShareActionButton, TaskShareIconButton, useTaskShare } from "@/components/tugas/task-share";
+import { announceTaskCreated } from "@/components/tugas/task-created-toast";
 import {
   AllTeamBadge,
   AllTeamInfoPill,
@@ -171,6 +172,8 @@ export function TaskBoardClient({
   const onlyMine = scopeFilter === "MINE";
   const mobile = useIsMobile();
   const [viewMode, setViewMode] = useState<"SPLIT" | "KANBAN" | "LIST">("SPLIT");
+  // Bagikan ke Grup WhatsApp: semua anggota yang login bisa membagikan tugas yang mereka lihat.
+  const { share: shareTask, dialog: shareDialog } = useTaskShare();
 
   // Selected task (Split Inspector & Mobile/Kanban Slide-Over Sheet)
   const initialSelected =
@@ -434,6 +437,7 @@ export function TaskBoardClient({
     setTasks((prev) => [task, ...prev.filter((t) => t.id !== task.id)]);
     setSelectedTask(task);
     setCreateOpen(false);
+    announceTaskCreated(task);
     notifyWorkspaceMutation();
     router.refresh();
   }
@@ -625,6 +629,8 @@ export function TaskBoardClient({
               <div />
             )}
 
+            <div className="flex items-center gap-2">
+            <TaskShareActionButton onShare={() => shareTask(selectedTask)} />
             <Button type="submit" variant="filled" shape="roundedRect" disabled={savingEdit}>
               {savedNotice
                 ? "Tersimpan ✓"
@@ -632,6 +638,7 @@ export function TaskBoardClient({
                 ? "Menyimpan..."
                 : "Simpan Perubahan"}
             </Button>
+            </div>
           </div>
         )}
       </form>
@@ -663,8 +670,9 @@ export function TaskBoardClient({
             ))}
           </ChipRow>
         </div>
+        {/* HP (< 768px): semua kontrol menumpuk selebar kartu; md+ kembali ke toolbar horizontal semula */}
         <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
-          <div className="flex min-w-0 flex-wrap items-center gap-2.5">
+          <div className="flex min-w-0 flex-col gap-3 md:flex-row md:flex-wrap md:items-center md:gap-2.5" data-task-filter-stack="">
             <SegmentedControl
               className="hidden md:inline-flex"
               value={scopeFilter}
@@ -678,6 +686,7 @@ export function TaskBoardClient({
               onValueChange={setSelectedMonth}
               shape="capsule"
               variant="gray"
+              className="h-11 w-full px-4 sm:h-11 md:h-9 md:w-auto md:px-3.5 dark:bg-white/10 dark:text-emerald-50"
               options={[{ value: "ALL", label: "Semua Bulan" }, ...monthOptions]}
             />
 
@@ -698,6 +707,7 @@ export function TaskBoardClient({
                 onValueChange={setSelectedAssigneeId}
                 shape="capsule"
                 variant="gray"
+                className="h-11 w-full px-4 sm:h-11 md:h-9 md:w-auto md:px-3.5 dark:bg-white/10 dark:text-emerald-50"
                 options={[
                   { value: "SEMUA", label: "Semua Co-Founder" },
                   ...members.map((m) => ({
@@ -714,6 +724,7 @@ export function TaskBoardClient({
               onValueChange={setSelectedDivision}
               shape="capsule"
               variant="gray"
+              className="h-11 w-full px-4 sm:h-11 md:h-9 md:w-auto md:px-3.5 dark:bg-white/10 dark:text-emerald-50"
               options={[
                 { value: "SEMUA", label: "Semua Divisi" },
                 ...DIVISIONS.map((div) => ({
@@ -724,15 +735,17 @@ export function TaskBoardClient({
             />
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2.5 xl:shrink-0 xl:justify-end">
+          <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-center md:justify-between md:gap-2.5 xl:shrink-0 xl:justify-end">
             <SegmentedControl
-              className="flex-nowrap"
+              className="w-full flex-nowrap md:w-auto dark:bg-white/10"
+              itemClassName="min-w-0 flex-1 justify-center whitespace-nowrap px-2 text-xs sm:text-sm md:flex-none md:px-3.5 md:text-[13px]"
               value={viewMode}
               onChange={setViewMode}
               options={[
                 {
                   value: "SPLIT",
                   label: "Split Screen",
+                  shortLabel: "Split",
                   icon: <Columns3 className="h-3.5 w-3.5" strokeWidth={1.75} />,
                 },
                 {
@@ -748,7 +761,16 @@ export function TaskBoardClient({
               ]}
             />
 
-            <Button data-fab-action="" data-fab-label="Tugas Baru" type="button" variant="filled" shape="capsule" onClick={() => setCreateOpen(true)}>
+            <Button
+              data-fab-action=""
+              data-fab-label="Tugas Baru"
+              data-task-new=""
+              type="button"
+              variant="filled"
+              shape="capsule"
+              onClick={() => setCreateOpen(true)}
+              className="h-11 w-full justify-center gap-2 px-5 font-semibold max-md:hover:bg-[#15634D] sm:h-11 md:h-10 md:w-auto"
+            >
               <Plus className="h-4 w-4" strokeWidth={1.75} />
               Tugas Baru
             </Button>
@@ -798,8 +820,8 @@ export function TaskBoardClient({
                   const hasDrive = isValidHttpUrl(task.driveLink);
 
                   return (
+                    <div key={task.id} className="relative" data-task-row={task.id}>
                     <button
-                      key={task.id}
                       type="button"
                       onClick={() => openTask(task)}
                       className={cn(
@@ -819,7 +841,7 @@ export function TaskBoardClient({
                         </Badge>
                       </div>
 
-                      <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-[12.5px]">
+                      <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 pr-11 text-[12.5px]">
                         <AssigneeInline task={task} showDivision />
 
                         <div className="flex items-center gap-2.5 shrink-0">
@@ -839,6 +861,9 @@ export function TaskBoardClient({
                         </div>
                       </div>
                     </button>
+                    {/* Saudara tombol kartu (bukan di dalamnya) agar tidak ada tombol bersarang */}
+                    <TaskShareIconButton taskTitle={task.title} onShare={() => shareTask(task)} className="absolute bottom-2.5 right-3" />
+                    </div>
                   );
                 })}
               </div>
@@ -883,14 +908,14 @@ export function TaskBoardClient({
                     columnTasks.map((task) => {
                       const hasDrive = isValidHttpUrl(task.driveLink);
                       return (
+                        <div key={task.id} className="relative" data-task-row={task.id}>
                         <button
-                          key={task.id}
                           type="button"
                           onClick={() => openTask(task, true)}
                           className="w-full rounded-[14px] bg-[#F5F5F7]/75 p-3.5 text-left transition-all hover:bg-[#0F4C3A]/[0.06] active:scale-[0.985]"
                         >
                           {/* 1. Judul maks 2 baris */}
-                          <p className="font-heading text-[14px] font-semibold leading-snug text-[#1D1D1F] line-clamp-2">
+                          <p className="pr-9 font-heading text-[14px] font-semibold leading-snug text-[#1D1D1F] line-clamp-2">
                             {task.title}
                           </p>
 
@@ -919,6 +944,8 @@ export function TaskBoardClient({
                             </span>
                           </div>
                         </button>
+                        <TaskShareIconButton taskTitle={task.title} onShare={() => shareTask(task)} className="absolute right-1.5 top-1.5" />
+                        </div>
                       );
                     })
                   )}
@@ -939,8 +966,8 @@ export function TaskBoardClient({
             filteredTasks.map((task) => {
               const meta = TASK_STATUS_META[task.status];
               return (
-                <li key={task.id}>
-                  <button type="button" className={M_ROW} onClick={() => openTask(task, true)} data-task-card={task.id}>
+                <li key={task.id} className="flex items-center pr-1.5" data-task-row={task.id}>
+                  <button type="button" className={cn(M_ROW, "min-w-0 flex-1 pr-1")} onClick={() => openTask(task, true)} data-task-card={task.id}>
                     <span className="min-w-0 flex-1">
                       <span className="line-clamp-2 text-[14px] font-semibold leading-snug text-[#0F172A]">{task.title}</span>
                       <span className="mt-1 flex min-w-0 items-center gap-1.5 text-xs tabular-nums text-[#64748B]">
@@ -952,8 +979,8 @@ export function TaskBoardClient({
                       </span>
                     </span>
                     <Badge pop={poppedTaskId === task.id} className={cn("shrink-0 whitespace-nowrap", meta.badgeClass)}>{meta.label}</Badge>
-                    <ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-slate-400" />
                   </button>
+                  <TaskShareIconButton taskTitle={task.title} onShare={() => shareTask(task)} />
                 </li>
               );
             })
@@ -969,12 +996,13 @@ export function TaskBoardClient({
                   <th className="px-4 py-3.5">Status</th>
                   <th className="px-4 py-3.5">Tenggat</th>
                   <th className="px-4 py-3.5">Bukti Drive</th>
+                  <th className="w-14 px-2 py-3.5"><span className="sr-only">Bagikan</span></th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-black/[0.06] text-[14px]">
                 {filteredTasks.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="px-5 py-10 text-center text-[#6E6E73]">
+                    <td colSpan={6} className="px-5 py-10 text-center text-[#6E6E73]">
                       Tidak ada tugas yang sesuai filter.
                     </td>
                   </tr>
@@ -1033,6 +1061,9 @@ export function TaskBoardClient({
                             </span>
                           )}
                         </td>
+                        <td className="px-2 py-2">
+                          <TaskShareIconButton taskTitle={task.title} onShare={() => shareTask(task)} />
+                        </td>
                       </tr>
                     );
                   })
@@ -1073,6 +1104,7 @@ export function TaskBoardClient({
                     <Trash2 className="h-5 w-5" strokeWidth={1.8} />
                   </button>
                 )}
+                <TaskShareActionButton compact onShare={() => shareTask(selectedTask)} />
                 <MobilePrimaryButton type="submit" form="sheet-task-form" disabled={savingEdit} className="min-h-[48px] flex-1" data-task-edit-submit="">
                   {savingEdit ? "Menyimpan..." : "Simpan Perubahan"}
                 </MobilePrimaryButton>
@@ -1111,6 +1143,7 @@ export function TaskBoardClient({
                 <div />
               )}
               <div className="flex items-center gap-2">
+                <TaskShareActionButton onShare={() => shareTask(selectedTask)} />
                 <Button
                   type="button"
                   variant="plain"
@@ -1140,6 +1173,7 @@ export function TaskBoardClient({
         description="Tambahkan pekerjaan baru ke papan sprint."
         onCreated={handleCreated}
       />
+      {shareDialog}
     </div>
   );
 }

@@ -222,6 +222,11 @@ export const FOUNDER_ASSET_VALUATION_IDR = 21_000_000;
 export const POOL_EXECUTOR_RATE = 0.4;
 export const POOL_FOUNDER_RATE = 0.6;
 
+/**
+ * Daftar akad Syirkah 'Abdan (tetap). Sengaja TIDAK dibaca dari tabel User: anggota tim,
+ * kontributor, atau intern baru (isCoFounder = false) tidak pernah menggeser porsi 1/7.
+ * Selaras dengan User.isCoFounder (7 baris true) dan CO_FOUNDER_QUOTA di team-admin-shared.
+ */
 export const FOUNDERS = [
   { name: "Syauqi Muhammad Al Fatih", title: "CEO & CTO", role: "SUPER_ADMIN" },
   { name: "Hilwa Mufida", title: "COO & Head of PM", role: "OPS_ADMIN" },

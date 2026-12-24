@@ -59,9 +59,12 @@ export function PopUpSelect({
           className
         )}
       >
-        <SelectPrimitive.Value placeholder={placeholder}>
-          <span className="truncate">{activeOption?.label ?? placeholder}</span>
-        </SelectPrimitive.Value>
+        {/* Label kiri (terpotong rapi bila sempit), chevron menempel di sisi kanan saat tombol melebar */}
+        <span className="min-w-0 flex-1 truncate text-left">
+          <SelectPrimitive.Value placeholder={placeholder}>
+            <span className="truncate">{activeOption?.label ?? placeholder}</span>
+          </SelectPrimitive.Value>
+        </span>
         <SelectPrimitive.Icon asChild>
           <ChevronsUpDown
             className="h-3.5 w-3.5 shrink-0 opacity-65"

@@ -31,6 +31,7 @@ export interface UnclaimedSlot {
   fullName: string;
   role: Role;
   division: string;
+  title?: string | null;
   avatarColor: string;
 }
 
@@ -149,7 +150,7 @@ export function OnboardingCard({ userEmail, initialSlots }: OnboardingCardProps)
         <div className="mt-6 rounded-2xl border border-[#B45309]/20 bg-[#FEF3C7]/70 p-5 text-center">
           <Users className="mx-auto h-7 w-7 text-[#B45309]" strokeWidth={1.75} />
           <p className="mt-2 font-heading text-[15px] font-semibold text-[#1D1D1F]">
-            Semua 7 Profil Co-Founder Sudah Diklaim
+            Semua Slot Tim Sudah Diklaim
           </p>
           <p className="mt-1 text-[13px] text-[#6E6E73]">
             Tidak ada slot tersisa. Hubungi PIC / Super Admin jika Anda masuk menggunakan alamat Gmail yang berbeda.
@@ -233,7 +234,7 @@ export function OnboardingCard({ userEmail, initialSlots }: OnboardingCardProps)
                           {profile?.displayName ?? slot.name}
                         </p>
                         <p className="truncate text-[12px] font-medium text-[#0F4C3A]">
-                          {profile?.shortTitle ?? slot.division}
+                          {profile?.shortTitle ?? slot.title ?? slot.division}
                         </p>
                         <Badge shape="square" className={cn("mt-1.5 text-[10.5px] px-2 py-1", roleMeta.badgeClass)}>
                           {roleMeta.label}

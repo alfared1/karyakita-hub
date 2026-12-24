@@ -65,32 +65,37 @@ export function MobileTopBar({
   const pathname = usePathname();
   const router = useRouter();
   const sub = pathname === "/sampah" || pathname.split("/").filter(Boolean).length > 1;
-  const btn = "inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-white transition active:scale-95 active:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60";
+  // Lingkaran kaca terpisah: kanvas halaman tetap terlihat di sela-selanya saat di-scroll.
+  const orb =
+    "pointer-events-auto inline-flex h-11 w-11 items-center justify-center rounded-full liquid-glass text-[#0F4C3A] transition active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/35 dark:text-emerald-200";
 
   return (
     <header
       data-mobile-topbar=""
-      className="sticky top-0 z-30 grid grid-cols-[1fr_auto_1fr] items-center gap-1 bg-gradient-to-r from-[#0F4C3A] to-[#15634D] px-3 pb-2 pt-[calc(0.5rem+env(safe-area-inset-top))] text-white md:hidden print:hidden"
+      className="pointer-events-none fixed inset-x-0 top-0 z-40 grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 pt-[calc(0.65rem+env(safe-area-inset-top))] md:hidden print:hidden"
     >
       {sub ? (
         <button
           type="button"
           aria-label="Kembali"
           onClick={() => (window.history.length > 1 ? router.back() : router.push("/"))}
-          className={cn(btn, "justify-self-start")}
+          className={cn(orb, "justify-self-start")}
         >
-          <ArrowLeft className="h-[18px] w-[18px]" strokeWidth={2} />
+          <ArrowLeft className="h-[19px] w-[19px]" strokeWidth={2} />
         </button>
       ) : (
-        <button type="button" aria-label="Pencarian Cepat" onClick={onSearch} className={cn(btn, "justify-self-start")}>
-          <Search className="h-[18px] w-[18px]" strokeWidth={2} />
+        <button type="button" aria-label="Pencarian Cepat" onClick={onSearch} className={cn(orb, "justify-self-start")}>
+          <Search className="h-[19px] w-[19px]" strokeWidth={2} />
         </button>
       )}
-      <h1 data-topbar-title="" className="flex min-w-0 max-w-[48vw] items-center justify-center gap-1.5 text-center font-heading text-[16px] font-semibold tracking-[-0.01em] !text-white">
+      <h1
+        data-topbar-title=""
+        className="liquid-glass pointer-events-auto flex min-w-0 max-w-[44vw] items-center justify-center gap-1.5 justify-self-center rounded-full px-4 py-2 text-center font-heading text-[15px] font-semibold tracking-tight !text-[#0F4C3A] dark:!text-emerald-50"
+      >
         <span className="truncate">{title}</span>
-        {loading && <Loader2 aria-label="Memuat" className="h-3.5 w-3.5 shrink-0 animate-spin text-white/80" strokeWidth={2} />}
+        {loading && <Loader2 aria-label="Memuat" className="h-3.5 w-3.5 shrink-0 animate-spin" strokeWidth={2} />}
       </h1>
-      <div className="flex items-center justify-end gap-2">
+      <div className="pointer-events-auto flex items-center gap-2 justify-self-end">
         {!pathname.startsWith("/asisten") && (
           <button
             type="button"
@@ -98,13 +103,20 @@ export function MobileTopBar({
             aria-haspopup="dialog"
             onClick={toggleAIAssistant}
             data-topbar-ai=""
-            className="inline-flex h-10 min-h-[40px] w-10 min-w-[40px] items-center justify-center rounded-full bg-white/15 transition hover:bg-white/25 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+            className={orb}
           >
-            <KaryaKitaAIIcon size={26} variant="inverse" />
+            <KaryaKitaAIIcon size={28} className="dark:hidden" />
+            <KaryaKitaAIIcon size={28} variant="inverse" className="hidden dark:block" />
           </button>
         )}
-        <button type="button" aria-label="Buka akun & menu lainnya" onClick={onAccount} className="rounded-full ring-2 ring-white/30 transition active:scale-95 focus-visible:outline-none focus-visible:ring-white/70">
-          <UserAvatar name={user.name} avatarColor={user.avatarColor} size="sm" />
+        <button
+          type="button"
+          aria-label="Buka akun & menu lainnya"
+          onClick={onAccount}
+          data-topbar-avatar=""
+          className="liquid-glass pointer-events-auto h-11 w-11 overflow-hidden rounded-full p-0.5 transition active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/35"
+        >
+          <UserAvatar name={user.name} avatarColor={user.avatarColor} size="sm" className="h-full w-full text-[13px] ring-0" />
         </button>
       </div>
     </header>
@@ -130,62 +142,70 @@ export function MobileBottomNav({
   const pathname = usePathname();
   const tabs = mobileTabsFor(role);
   const anyTab = tabs.some((t) => isActive(pathname, t.href));
-  const cell = "relative flex h-14 flex-col items-center justify-center gap-0.5 text-[11px] transition-colors active:bg-[#F8FAF9] focus-visible:outline-none focus-visible:bg-[#F8FAF9]";
-  const bar = (on: boolean) => <span aria-hidden className={cn("absolute inset-x-4 top-0 h-[2px] rounded-full", on ? "bg-[#0F4C3A]" : "bg-transparent")} />;
+  // Tab = pil fleksibel (tidak pernah lebih sempit dari labelnya); tab aktif dibungkus pil kaca Deep Emerald selebar tabnya sendiri.
+  const cell = (on: boolean) =>
+    cn(
+      "relative flex min-h-[48px] min-w-fit flex-1 flex-col items-center justify-center gap-0.5 rounded-full px-1.5 text-[11px] leading-none transition-all duration-300 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/35 active:scale-[0.96]",
+      on
+        ? "bg-[#0F4C3A]/[0.14] font-semibold text-[#0F4C3A] shadow-[inset_0_1px_1px_rgba(255,255,255,0.65)] dark:bg-emerald-400/20 dark:text-emerald-200"
+        : "font-medium text-slate-600 dark:text-slate-300/80",
+    );
 
   return (
     <nav
       aria-label="Navigasi Bawah Seluler"
       data-mobile-bottom-nav=""
-      className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-[#0F4C3A]/10 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden print:hidden"
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3 pb-[calc(0.65rem+env(safe-area-inset-bottom))] md:hidden print:hidden"
     >
-      {tabs.map((t) => {
-        const Icon = t.icon;
-        const on = !accountOpen && isActive(pathname, t.href);
-        const pending = navigatingHref === t.href;
-        return (
-          <Link
-            key={t.href}
-            href={t.href}
-            aria-current={on ? "page" : undefined}
-            onClick={() => onNavigate(t.href)}
-            className={cn(cell, on || pending ? "font-semibold text-[#0F4C3A]" : "font-medium text-[#64748B]")}
-          >
-            {bar(on)}
-            <span className="relative">
-              {pending ? <Loader2 className="h-5 w-5 animate-spin" strokeWidth={2} /> : <Icon className="h-5 w-5" strokeWidth={on ? 2.2 : 1.8} />}
-              {(badges?.[t.href] ?? 0) > 0 && (
-                <span
-                  data-nav-badge={t.href}
-                  className="absolute -right-2.5 -top-1.5 inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#B45309] px-1 text-[10px] font-bold leading-none tabular-nums text-white ring-2 ring-white"
-                >
-                  {badges![t.href] > 99 ? "99+" : badges![t.href]}
-                  <span className="sr-only"> pengajuan menunggu verifikasi</span>
-                </span>
-              )}
-            </span>
-            <span>{t.label}</span>
-          </Link>
-        );
-      })}
-      <button
-        type="button"
-        onClick={onAccount}
-        aria-haspopup="dialog"
-        aria-expanded={accountOpen}
-        data-mobile-account-tab=""
-        className={cn(cell, accountOpen || !anyTab ? "font-semibold text-[#0F4C3A]" : "font-medium text-[#64748B]")}
-      >
-        {bar(accountOpen || !anyTab)}
-        <CircleUserRound className="h-5 w-5" strokeWidth={accountOpen || !anyTab ? 2.2 : 1.8} />
-        <span>Akun</span>
-      </button>
+      <div data-tab-capsule="" className="liquid-glass pointer-events-auto mx-auto flex max-w-md items-center justify-between gap-1 rounded-full px-1.5 py-1.5">
+        {tabs.map((t) => {
+          const Icon = t.icon;
+          const on = !accountOpen && isActive(pathname, t.href);
+          const pending = navigatingHref === t.href;
+          return (
+            <Link
+              key={t.href}
+              href={t.href}
+              aria-current={on ? "page" : undefined}
+              data-tab-active={on ? "true" : undefined}
+              onClick={() => onNavigate(t.href)}
+              className={cn(cell(on), pending && !on && "text-[#0F4C3A]")}
+            >
+              <span className="relative">
+                {pending ? <Loader2 className="h-5 w-5 animate-spin" strokeWidth={2} /> : <Icon className="h-5 w-5" strokeWidth={on ? 2.2 : 1.8} />}
+                {(badges?.[t.href] ?? 0) > 0 && (
+                  <span
+                    data-nav-badge={t.href}
+                    className="absolute -right-2.5 -top-1.5 inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#B45309] px-1 text-[10px] font-bold leading-none tabular-nums text-white ring-2 ring-white dark:ring-[#0B1C16]"
+                  >
+                    {badges![t.href] > 99 ? "99+" : badges![t.href]}
+                    <span className="sr-only"> pengajuan menunggu verifikasi</span>
+                  </span>
+                )}
+              </span>
+              <span className="max-w-full truncate">{t.label}</span>
+            </Link>
+          );
+        })}
+        <button
+          type="button"
+          onClick={onAccount}
+          aria-haspopup="dialog"
+          aria-expanded={accountOpen}
+          data-mobile-account-tab=""
+          data-tab-active={accountOpen || !anyTab ? "true" : undefined}
+          className={cell(accountOpen || !anyTab)}
+        >
+          <CircleUserRound className="h-5 w-5" strokeWidth={accountOpen || !anyTab ? 2.2 : 1.8} />
+          <span className="max-w-full truncate">Akun</span>
+        </button>
+      </div>
     </nav>
   );
 }
 
-/** Halaman baca saja atau tanpa aksi tambah: FAB disembunyikan. */
-const FAB_HIDDEN = ["/tim", "/sampah"];
+/** Halaman tanpa aksi tambah: FAB disembunyikan. (/tim: FAB hanya muncul untuk Super Admin lewat `data-fab-action`.) */
+const FAB_HIDDEN = ["/sampah"];
 
 /**
  * FAB `+` kontekstual: memicu tombol tambah utama halaman aktif (penanda `data-fab-action`).
@@ -245,7 +265,7 @@ export function MobileFab({
         if (el) el.click();
         else onDefault?.();
       }}
-      className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] right-4 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-[#0F4C3A] to-[#15634D] text-white shadow-[0_8px_24px_-6px_rgba(15,76,58,0.45)] transition active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/40 focus-visible:ring-offset-2 md:hidden print:hidden"
+      className="fixed bottom-[calc(5.75rem+env(safe-area-inset-bottom))] right-4 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-[#0F4C3A] to-[#15634D] text-white shadow-[0_8px_24px_-6px_rgba(15,76,58,0.45)] transition active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/40 focus-visible:ring-offset-2 md:hidden print:hidden"
     >
       <Plus className="h-6 w-6" strokeWidth={2.2} />
     </button>
