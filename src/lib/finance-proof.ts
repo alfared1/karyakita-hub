@@ -3,6 +3,7 @@ import { Role } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { sniffImage } from "@/lib/media-shared";
 import { PROOF_MAX_UPLOAD } from "@/lib/finance-proof-shared";
+import { withUploadQuota } from "@/lib/upload-guard";
 
 /** Bukti transaksi: gambar (pengenal isi yang sama dengan artikel/QRIS, tanpa GIF) atau PDF. */
 export function sniffProof(b: Buffer): string | null {
@@ -26,7 +27,7 @@ export async function storeProof(input: { data: Buffer<ArrayBuffer>; name: strin
   const mimeType = sniffProof(input.data);
   if (!mimeType) throw new ProofError(415, "Format bukti harus JPG, PNG, WebP, atau PDF.");
   const id = randomUUID();
-  const row = await prisma.financeProof.create({
+  const row = await withUploadQuota(input.uploadedById, input.data.length, (tx) => tx.financeProof.create({
     data: {
       id,
       name: input.name.slice(0, 120) || "bukti",
@@ -39,7 +40,7 @@ export async function storeProof(input: { data: Buffer<ArrayBuffer>; name: strin
       uploadedById: input.uploadedById,
     },
     select: { id: true, mimeType: true, size: true, width: true, height: true, name: true },
-  });
+  }));
   return { ...row, url: proofPath(row.id) };
 }
 

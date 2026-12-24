@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import { prisma } from "@/lib/prisma";
+import { withUploadQuota } from "@/lib/upload-guard";
 import { sniffProof } from "@/lib/finance-proof";
 import { TASK_ATTACH_MAX_UPLOAD, taskAttachmentPath, type TaskAttachmentItem } from "@/lib/task-submission-shared";
 
@@ -24,7 +24,7 @@ export async function storeTaskAttachment(input: {
   const mimeType = sniffProof(input.data);
   if (!mimeType) throw new TaskAttachmentError(415, "Format lampiran harus JPG, PNG, WebP, atau PDF.");
   const pdf = mimeType === "application/pdf";
-  const row = await prisma.taskAttachment.create({
+  const row = await withUploadQuota(input.uploadedById, input.data.length, (tx) => tx.taskAttachment.create({
     data: {
       id: randomUUID(),
       name: input.name.slice(0, 120) || (pdf ? "lampiran.pdf" : "lampiran"),
@@ -37,6 +37,6 @@ export async function storeTaskAttachment(input: {
       uploadedById: input.uploadedById,
     },
     select: { id: true, name: true, mimeType: true, size: true },
-  });
+  }));
   return { ...row, url: taskAttachmentPath(row.id) };
 }

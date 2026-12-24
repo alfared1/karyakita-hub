@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import { prisma } from "@/lib/prisma";
+import { withUploadQuota } from "@/lib/upload-guard";
 import { sniffImage } from "@/lib/media-shared";
 import { MEETING_PHOTO_MAX_UPLOAD, meetingPhotoPath } from "@/lib/monev-meeting-shared";
 
@@ -15,7 +15,7 @@ export async function storeMeetingPhoto(input: { data: Buffer<ArrayBuffer>; widt
   if (input.data.length > MEETING_PHOTO_MAX_UPLOAD) throw new MeetingPhotoError(413, "Ukuran foto maksimal 4 MB setelah dikompresi.");
   const mimeType = sniffImage(input.data);
   if (!mimeType || mimeType === "image/gif") throw new MeetingPhotoError(415, "Format foto harus JPG, PNG, atau WebP.");
-  const row = await prisma.monevMeetingPhoto.create({
+  const row = await withUploadQuota(input.uploadedById, input.data.length, (tx) => tx.monevMeetingPhoto.create({
     data: {
       id: randomUUID(),
       mimeType,
@@ -27,6 +27,6 @@ export async function storeMeetingPhoto(input: { data: Buffer<ArrayBuffer>; widt
       uploadedById: input.uploadedById,
     },
     select: { id: true, mimeType: true, size: true, width: true, height: true },
-  });
+  }));
   return { ...row, url: meetingPhotoPath(row.id) };
 }

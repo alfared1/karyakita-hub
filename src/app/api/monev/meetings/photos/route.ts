@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getActiveSession, unauthorizedResponse } from "@/lib/rbac";
 import { dimensionFrom } from "@/lib/media-shared";
 import { MeetingPhotoError, storeMeetingPhoto } from "@/lib/monev-meeting-photo";
+import { UploadQuotaError } from "@/lib/upload-guard";
 
 export const dynamic = "force-dynamic";
 const NO_STORE = { "Cache-Control": "no-store, private" };
@@ -22,7 +23,7 @@ export async function POST(req: NextRequest) {
     });
     return NextResponse.json({ photo }, { status: 201, headers: NO_STORE });
   } catch (err) {
-    if (err instanceof MeetingPhotoError) return NextResponse.json({ error: err.message }, { status: err.status, headers: NO_STORE });
+    if (err instanceof MeetingPhotoError || err instanceof UploadQuotaError) return NextResponse.json({ error: err.message }, { status: err.status, headers: NO_STORE });
     throw err;
   }
 }

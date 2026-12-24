@@ -3,6 +3,7 @@ import type { Role } from "@prisma/client";
 import { dimensionFrom } from "@/lib/media-shared";
 import { guardLedger, json, LEDGER_REPORT_ROLES } from "@/lib/finance-server";
 import { ProofError, storeProof } from "@/lib/finance-proof";
+import { UploadQuotaError } from "@/lib/upload-guard";
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +24,7 @@ export async function POST(req: NextRequest) {
     });
     return json({ proof }, 201);
   } catch (err) {
-    if (err instanceof ProofError) return json({ error: err.message }, err.status);
+    if (err instanceof ProofError || err instanceof UploadQuotaError) return json({ error: err.message }, err.status);
     throw err;
   }
 }
