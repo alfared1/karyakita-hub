@@ -1,6 +1,8 @@
 export interface CoFounderProfileMeta {
   key: string;
   displayName: string;
+  /** Pendiri utama (Founder) — selain itu Mitra Pendiri (Co-Founder). */
+  isFounder?: boolean;
   shortTitle: string;
   fullTitle: string;
   businessLines: string[];
@@ -49,8 +51,9 @@ export const CO_FOUNDER_PROFILES: Record<string, CoFounderProfileMeta> = {
   Alfatih: {
     key: "Alfatih",
     displayName: "Alfatih",
-    shortTitle: "CEO & CTO",
-    fullTitle: "Chief Executive Officer (CEO) & Chief Technology/AI Officer (CTO)",
+    isFounder: true,
+    shortTitle: "Founder, CEO & CTO",
+    fullTitle: "Founder · Chief Executive Officer (CEO) & Chief Technology/AI Officer (CTO)",
     businessLines: ["WebTech", "AI Academy"],
     interests: "Pendidikan, Teknologi, Keuangan, Manajemen",
     passion:

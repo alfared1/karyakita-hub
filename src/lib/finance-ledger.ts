@@ -228,7 +228,7 @@ export const POOL_FOUNDER_RATE = 0.6;
  * Selaras dengan User.isCoFounder (7 baris true) dan CO_FOUNDER_QUOTA di team-admin-shared.
  */
 export const FOUNDERS = [
-  { name: "Syauqi Muhammad Al Fatih", title: "CEO & CTO", role: "SUPER_ADMIN" },
+  { name: "Syauqi Muhammad Al Fatih", title: "Founder, CEO & CTO", role: "SUPER_ADMIN" },
   { name: "Hilwa Mufida", title: "COO & Head of PM", role: "OPS_ADMIN" },
   { name: "Novita Rani", title: "CFO & VP Growth Systems", role: "FINANCE_ADMIN" },
   { name: "Syarah Fauziah", title: "CMO", role: "UNIT_LEAD" },

@@ -67,8 +67,8 @@ const CORE_MODULES = [
 const TEAM_PUBLIC = [
   {
     name: "Alfatih",
-    fullName: "Alfatih",
-    role: "Chief Executive Officer (CEO) & Chief Technology/AI Officer (CTO)",
+    fullName: "Syauqi Muhammad Al Fatih",
+    role: "Founder · Chief Executive Officer (CEO) & Chief Technology/AI Officer (CTO)",
     focus: "Strategi Studio, Arsitektur Web (WebTech) & AI Academy",
     color: "#0F4C3A",
   },

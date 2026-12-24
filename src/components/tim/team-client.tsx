@@ -393,7 +393,7 @@ export function TeamClient({
                       <div className="mt-1.5 flex flex-wrap gap-1.5">
                         {member.isCoFounder && (
                           <span data-cofounder-badge="" className="inline-flex items-center rounded-full bg-[#EEF5F2] px-2 py-0.5 text-[11px] font-semibold text-[#0F4C3A]">
-                            Mitra Pendiri
+                            {profile?.isFounder ? "Founder" : "Mitra Pendiri"}
                           </span>
                         )}
                         {!member.email && (
