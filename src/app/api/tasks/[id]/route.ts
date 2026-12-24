@@ -78,6 +78,14 @@ export async function PATCH(
     );
   }
 
+  // Judul & deskripsi hanya boleh diubah penanggung jawab, Super Admin, atau Admin Operasional.
+  const contentChanged =
+    (parsed.data.title !== undefined && parsed.data.title !== existing.title) ||
+    (parsed.data.description !== undefined && parsed.data.description !== existing.description);
+  if (contentChanged && !canReviewTasks(session.user.role) && existing.assigneeId !== session.user.id) {
+    return forbiddenResponse("Hanya penanggung jawab, CEO, atau COO yang dapat mengubah judul dan deskripsi tugas.");
+  }
+
   // Cakupan penugasan: "Seluruh Tim" khusus Super Admin, termasuk mengubah tugas bersama yang sudah ada.
   const isSuper = canAssignAllTeam(session.user.role);
   const wasAllTeam = existing.assignScope === ALL_TEAM;

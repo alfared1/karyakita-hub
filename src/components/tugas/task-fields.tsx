@@ -54,12 +54,12 @@ export function AssignScopeControl({ value, onChange }: { value: AssignScope; on
             data-scope-option={v}
             onClick={() => onChange(v)}
             className={cn(
-              "inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-[11px] px-2 text-[13.5px] font-semibold transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/30 md:min-h-[38px]",
+              "inline-flex min-h-[44px] min-w-0 items-center justify-center gap-1 rounded-[11px] px-1.5 text-[13px] font-semibold leading-tight transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/30 md:min-h-[38px]",
               on ? "bg-white text-[#0F4C3A] shadow-[0_1px_4px_rgba(0,0,0,0.08)]" : "text-[#6E6E73] hover:text-[#1D1D1F]"
             )}
           >
-            <Icon className="h-4 w-4 shrink-0" strokeWidth={1.9} aria-hidden />
-            <span className="truncate">{label}</span>
+            <Icon className="h-3.5 w-3.5 shrink-0" strokeWidth={1.9} aria-hidden />
+            <span className="text-center">{label}</span>
           </button>
         );
       })}
@@ -82,15 +82,18 @@ export function SprintWeekPicker({
   onChange,
   dueYmd,
   name = "sprint-week",
+  compact = false,
 }: {
   value: SprintWeek;
   onChange: (w: SprintWeek) => void;
   dueYmd: string;
   name?: string;
+  /** Panel sempit (mis. kolom pengaturan Split Composer): selalu 2 kolom. */
+  compact?: boolean;
 }) {
   const d = parseYmd(dueYmd);
   return (
-    <div role="radiogroup" aria-label="Pekan Sprint" data-sprint-week-picker={name} className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+    <div role="radiogroup" aria-label="Pekan Sprint" data-sprint-week-picker={name} className={cn("grid grid-cols-2 gap-2", !compact && "sm:grid-cols-4")}>
       {SPRINT_WEEKS.map((w) => {
         const on = value === w;
         return (

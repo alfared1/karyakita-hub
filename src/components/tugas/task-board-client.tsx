@@ -11,6 +11,7 @@ import {
   FolderCheck,
   LayoutGrid,
   List,
+  Pencil,
   Plus,
   Trash2,
   Users,
@@ -210,10 +211,13 @@ export function TaskBoardClient({
 
   // Create modal state
   const [createOpen, setCreateOpen] = useState(initialCreateOpen);
+  const [composerEditOpen, setComposerEditOpen] = useState(false);
 
   const canReview =
     currentUser.role === Role.SUPER_ADMIN || currentUser.role === Role.OPS_ADMIN;
   const canAllTeam = currentUser.role === Role.SUPER_ADMIN;
+  /** Judul & deskripsi: penanggung jawab, CEO, atau COO (sama dengan hak di API). */
+  const canEditContent = (t: TaskItem) => canReview || t.assigneeId === currentUser.id;
 
   // Pilihan bulan untuk filter Pekan: bulan berjalan + bulan yang punya sprint/tugas.
   const monthOptions = useMemo(() => {
@@ -433,6 +437,20 @@ export function TaskBoardClient({
     if (next !== "TEAM") setSelectedAssigneeId("SEMUA");
   }
 
+  function handleComposerSaved(updated: TaskItem) {
+    setTasks((prev) => prev.map((t) => (t.id === updated.id ? updated : t)));
+    setSelectedTask(updated);
+    setComposerEditOpen(false);
+    setPoppedTaskId(updated.id);
+    setSavedNotice(true);
+    setTimeout(() => {
+      setPoppedTaskId(null);
+      setSavedNotice(false);
+    }, 1500);
+    notifyWorkspaceMutation();
+    router.refresh();
+  }
+
   function handleCreated(task: TaskItem) {
     setTasks((prev) => [task, ...prev.filter((t) => t.id !== task.id)]);
     setSelectedTask(task);
@@ -459,12 +477,23 @@ export function TaskBoardClient({
               {TASK_STATUS_META[selectedTask.status].label}
             </Badge>
           </div>
-          <h3 className="mt-3 font-heading text-[17px] font-semibold leading-snug text-[#1D1D1F]">
+          <h3 className="mt-3 break-words font-heading text-[17px] font-semibold leading-snug text-[#1D1D1F]">
             {selectedTask.title}
           </h3>
-          <p className="mt-1.5 text-[14px] leading-relaxed text-[#6E6E73]">
+          <p className="mt-1.5 whitespace-pre-line break-words text-[14px] leading-relaxed text-[#475569]" data-task-detail-desc="">
             {selectedTask.description}
           </p>
+          {canEditContent(selectedTask) && (
+            <button
+              type="button"
+              onClick={() => setComposerEditOpen(true)}
+              className="mt-3 inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-2xl border border-[#0F4C3A]/15 bg-white px-4 text-[13px] font-semibold text-[#0F4C3A] transition hover:bg-[#F2F7F5] active:scale-[0.98] md:h-9 md:w-auto md:rounded-xl"
+              data-task-edit-content=""
+            >
+              <Pencil className="h-3.5 w-3.5" strokeWidth={2} />
+              Edit Judul &amp; Deskripsi
+            </button>
+          )}
         </div>
 
         {sheetError && (
@@ -830,9 +859,14 @@ export function TaskBoardClient({
                       )}
                     >
                       <div className="flex items-start justify-between gap-3">
-                        <p className="font-heading text-[14.5px] font-semibold leading-snug text-[#1D1D1F] line-clamp-2">
-                          {task.title}
-                        </p>
+                        <div className="min-w-0">
+                          <p className="font-heading text-[14.5px] font-semibold leading-snug text-[#1D1D1F] line-clamp-2">
+                            {task.title}
+                          </p>
+                          <p className="mt-1 line-clamp-2 whitespace-pre-line break-words text-[12.5px] leading-relaxed text-[#6E6E73]" data-task-card-desc="">
+                            {task.description}
+                          </p>
+                        </div>
                         <Badge
                           pop={poppedTaskId === task.id}
                           className={cn("shrink-0", meta.badgeClass)}
@@ -917,6 +951,9 @@ export function TaskBoardClient({
                           {/* 1. Judul maks 2 baris */}
                           <p className="pr-9 font-heading text-[14px] font-semibold leading-snug text-[#1D1D1F] line-clamp-2">
                             {task.title}
+                          </p>
+                          <p className="mt-1 line-clamp-3 whitespace-pre-line break-words text-[12.5px] leading-relaxed text-[#6E6E73]" data-task-card-desc="">
+                            {task.description}
                           </p>
 
                           {/* 2 & 3. Avatar + Nama & Tenggat */}
@@ -1172,6 +1209,27 @@ export function TaskBoardClient({
         title="Buat Tugas Baru"
         description="Tambahkan pekerjaan baru ke papan sprint."
         onCreated={handleCreated}
+      />
+      <TaskCreateDialog<TaskItem>
+        open={composerEditOpen && Boolean(selectedTask)}
+        onOpenChange={setComposerEditOpen}
+        members={members}
+        currentUser={currentUser}
+        editTask={
+          selectedTask
+            ? {
+                id: selectedTask.id,
+                title: selectedTask.title,
+                description: selectedTask.description,
+                assignScope: isAllTeam(selectedTask) ? "ALL_TEAM" : "INDIVIDUAL",
+                assigneeId: selectedTask.assigneeId,
+                dueDate: selectedTask.dueDate,
+                driveLink: selectedTask.driveLink,
+                week: weekOfTask(selectedTask),
+              }
+            : null
+        }
+        onSaved={handleComposerSaved}
       />
       {shareDialog}
     </div>

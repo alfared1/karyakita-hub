@@ -38,6 +38,9 @@ const assignScopeSchema = z.enum(["INDIVIDUAL", "ALL_TEAM"], {
   errorMap: () => ({ message: "Cakupan penugasan tidak valid." }),
 });
 
+/** Batas deskripsi & panduan tugas (paragraf + poin berbaris baru). */
+export const TASK_DESC_MAX = 5000;
+
 export const createTaskSchema = z
   .object({
     sprintId: z.string().min(1).optional(),
@@ -45,7 +48,7 @@ export const createTaskSchema = z
     assignScope: assignScopeSchema.default("INDIVIDUAL"),
     assigneeId: z.string().min(1, "Penanggung jawab wajib dipilih.").optional().nullable(),
     title: z.string().trim().min(3, "Judul tugas minimal 3 karakter.").max(140, "Judul terlalu panjang."),
-    description: z.string().trim().min(3, "Deskripsi tugas minimal 3 karakter.").max(2000),
+    description: z.string().trim().min(3, "Deskripsi tugas minimal 3 karakter.").max(TASK_DESC_MAX, `Deskripsi maksimal ${TASK_DESC_MAX} karakter.`),
     status: z.nativeEnum(TaskStatus).default(TaskStatus.TODO),
     driveLink: optionalUrlSchema,
     dueDate: dueDateSchema,
@@ -69,7 +72,7 @@ export const createTaskSchema = z
 export const updateTaskSchema = z
   .object({
     title: z.string().trim().min(3, "Judul minimal 3 karakter.").max(140).optional(),
-    description: z.string().trim().min(3, "Deskripsi minimal 3 karakter.").max(2000).optional(),
+    description: z.string().trim().min(3, "Deskripsi minimal 3 karakter.").max(TASK_DESC_MAX, `Deskripsi maksimal ${TASK_DESC_MAX} karakter.`).optional(),
     assigneeId: z.string().min(1).optional(),
     assignScope: assignScopeSchema.optional(),
     sprintWeek: sprintWeekSchema.optional(),
