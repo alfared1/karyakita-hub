@@ -30,6 +30,7 @@ import {
 import { Role } from "@prisma/client";
 import { ScrollFadeArea } from "@/components/shared/scroll-fade";
 import { MobileAccountSheet, MobileBottomNav, MobileFab, MobileTopBar } from "@/components/shared/mobile-chrome";
+import { publishMobileChrome } from "@/components/shared/mobile-chrome-store";
 import { TaskCreatedToast, announceTaskCreated } from "@/components/tugas/task-created-toast";
 import type { ShareableTask } from "@/lib/shareTaskToWhatsApp";
 import { KaryaLogo } from "@/components/shared/karya-logo";
@@ -122,6 +123,14 @@ export function AppShell({
     window.addEventListener(FINANCE_PENDING_EVENT, onPending);
     return () => window.removeEventListener(FINANCE_PENDING_EVENT, onPending);
   }, []);
+  // Snapshot chrome mobile untuk skeleton loading: Top Bar & Bottom Nav tetap tampil saat pindah halaman.
+  useEffect(() => {
+    publishMobileChrome({
+      role: user.role,
+      user: { name: user.name, avatarColor: user.avatarColor },
+      badges: { "/spreadsheets": pendingFinance },
+    });
+  }, [user.role, user.name, user.avatarColor, pendingFinance]);
   const navBadge = (href: string) => (href === "/spreadsheets" && pendingFinance > 0 ? pendingFinance : 0);
 
   // Quick Add Task modal state
@@ -569,7 +578,7 @@ export function AppShell({
           </div>
         )}
 
-        <main ref={mainRef} className="mx-auto w-full max-w-6xl flex-1 px-4 pb-[calc(6.5rem+env(safe-area-inset-bottom))] pt-6 sm:px-6 md:pb-24 lg:px-8 lg:pb-10 print:max-w-none print:p-0">
+        <main ref={mainRef} className="mx-auto w-full max-w-6xl flex-1 px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-6 sm:px-6 md:pb-24 lg:px-8 lg:pb-10 print:max-w-none print:p-0">
           {children}
         </main>
       </div>
@@ -577,6 +586,7 @@ export function AppShell({
       {/* Navigasi mobile < 768px: bottom bar 5 tab, FAB kontekstual, sheet Akun */}
       <MobileBottomNav
         role={user.role}
+        user={user}
         badges={{ "/spreadsheets": pendingFinance }}
         accountOpen={accountOpen}
         onAccount={() => setAccountOpen(true)}

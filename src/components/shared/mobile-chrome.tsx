@@ -28,6 +28,7 @@ import { ROLE_META } from "@/lib/constants";
 import { UserAvatar } from "@/components/shared/user-avatar";
 import { ExamModeSwitch } from "@/components/shared/exam-mode-switch";
 import { MobileSheet } from "@/components/shared/mobile-sheet";
+import { lensMemory } from "@/components/shared/mobile-chrome-store";
 
 /**
  * Navigasi mobile (< 768px) yang ramah ibu jari: Top App Bar, Bottom Navigation 5 tab,
@@ -125,6 +126,7 @@ export function MobileTopBar({
 
 export function MobileBottomNav({
   role,
+  user,
   badges,
   accountOpen,
   onAccount,
@@ -132,6 +134,8 @@ export function MobileBottomNav({
   onNavigate,
 }: {
   role: Role;
+  /** Foto/inisial mini di tab Akun. */
+  user?: { name: string; avatarColor: string };
   /** Angka kecil di pojok ikon tab (mis. pengajuan kas menunggu di tab Pembukuan). */
   badges?: Record<string, number>;
   accountOpen: boolean;
@@ -141,27 +145,67 @@ export function MobileBottomNav({
 }) {
   const pathname = usePathname();
   const tabs = mobileTabsFor(role);
-  const anyTab = tabs.some((t) => isActive(pathname, t.href));
-  // Tab = pil fleksibel (tidak pernah lebih sempit dari labelnya); tab aktif dibungkus pil kaca Deep Emerald selebar tabnya sendiri.
+  const routeIndex = tabs.findIndex((t) => isActive(pathname, t.href));
+  const pendingIndex = navigatingHref ? tabs.findIndex((t) => t.href === navigatingHref) : -1;
+  const accountOn = accountOpen || routeIndex < 0;
+  // Lensa mengikuti tab yang baru diketuk (optimistis), lalu tab rute aktif; Akun = indeks 4.
+  const target = accountOpen ? 4 : pendingIndex >= 0 ? pendingIndex : routeIndex >= 0 ? routeIndex : 4;
+
+  // Lensa mulai dari posisi tab sebelumnya (diingat lintas pasang-ulang shell), lalu meluncur ke target.
+  const [lens, setLens] = useState<number>(() => lensMemory.visual() ?? target);
+  const [pressed, setPressed] = useState(false);
+  useEffect(() => {
+    if (lens === target) {
+      if (lensMemory.visual() === null) lensMemory.moveTo(target);
+      return;
+    }
+    const raf = requestAnimationFrame(() => {
+      lensMemory.moveTo(target);
+      setLens(target);
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [target, lens]);
+
+  const press = {
+    onPointerDown: () => setPressed(true),
+    onPointerUp: () => setPressed(false),
+    onPointerCancel: () => setPressed(false),
+    onPointerLeave: () => setPressed(false),
+  };
   const cell = (on: boolean) =>
     cn(
-      "relative flex min-h-[48px] min-w-fit flex-1 flex-col items-center justify-center gap-0.5 rounded-full px-1.5 text-[11px] leading-none transition-all duration-300 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/35 active:scale-[0.96]",
-      on
-        ? "bg-[#0F4C3A]/[0.14] font-semibold text-[#0F4C3A] shadow-[inset_0_1px_1px_rgba(255,255,255,0.65)] dark:bg-emerald-400/20 dark:text-emerald-200"
-        : "font-medium text-slate-600 dark:text-slate-300/80",
+      "relative z-10 flex h-full min-w-0 flex-col items-center justify-center gap-1 rounded-full text-[10.5px] leading-tight tracking-[-0.01em] whitespace-nowrap transition-colors duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/35 dark:focus-visible:ring-[#34D399]/40",
+      on ? "font-semibold text-[#0F4C3A] dark:text-white" : "font-medium text-[#64748B] dark:text-[#94A3B8]",
     );
+  const iconTone = (on: boolean) => (on ? "dark:text-[#34D399]" : "");
 
   return (
     <nav
       aria-label="Navigasi Bawah Seluler"
       data-mobile-bottom-nav=""
-      className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3 pb-[calc(0.65rem+env(safe-area-inset-bottom))] md:hidden print:hidden"
+      className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+10px)] z-40 md:hidden print:hidden"
     >
-      <div data-tab-capsule="" className="liquid-glass pointer-events-auto mx-auto flex max-w-md items-center justify-between gap-1 rounded-full px-1.5 py-1.5">
-        {tabs.map((t) => {
+      <div
+        data-tab-capsule=""
+        className="kk-dock relative mx-auto grid h-[66px] max-w-md grid-cols-5 items-center rounded-full px-1.5 py-1.5"
+      >
+        {/* Lensa kaca cembung: satu elemen yang meluncur antar tab (transform berbasis indeks). */}
+        <span
+          aria-hidden
+          data-tab-lens=""
+          data-lens-index={lens}
+          data-lens-pressed={pressed ? "true" : undefined}
+          className="kk-lens pointer-events-none absolute bottom-1.5 left-1.5 top-1.5 rounded-full"
+          style={{
+            width: "calc((100% - 0.75rem) / 5)",
+            transform: `translateX(${lens * 100}%) scale(${pressed ? 1.06 : 1})`,
+          }}
+        />
+        {tabs.map((t, i) => {
           const Icon = t.icon;
-          const on = !accountOpen && isActive(pathname, t.href);
-          const pending = navigatingHref === t.href;
+          const on = !accountOpen && routeIndex === i;
+          const pending = pendingIndex === i && !on;
+          const badge = badges?.[t.href] ?? 0;
           return (
             <Link
               key={t.href}
@@ -169,35 +213,53 @@ export function MobileBottomNav({
               aria-current={on ? "page" : undefined}
               data-tab-active={on ? "true" : undefined}
               onClick={() => onNavigate(t.href)}
-              className={cn(cell(on), pending && !on && "text-[#0F4C3A]")}
+              {...press}
+              className={cn(cell(on || pending))}
             >
-              <span className="relative">
-                {pending ? <Loader2 className="h-5 w-5 animate-spin" strokeWidth={2} /> : <Icon className="h-5 w-5" strokeWidth={on ? 2.2 : 1.8} />}
-                {(badges?.[t.href] ?? 0) > 0 && (
+              <span className={cn("relative", iconTone(on || pending))}>
+                {pending ? (
+                  <Loader2 className="h-[21px] w-[21px] animate-spin" strokeWidth={2.2} />
+                ) : (
+                  <Icon className="h-[21px] w-[21px]" strokeWidth={on ? 2.2 : 1.8} />
+                )}
+                {badge > 0 && (
                   <span
                     data-nav-badge={t.href}
-                    className="absolute -right-2.5 -top-1.5 inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#B45309] px-1 text-[10px] font-bold leading-none tabular-nums text-white ring-2 ring-white dark:ring-[#0B1C16]"
+                    className="absolute -right-3 -top-1.5 inline-flex h-[16px] min-w-[16px] items-center justify-center rounded-full bg-[#0F4C3A] px-1.5 text-[9.5px] font-bold leading-none tabular-nums text-white ring-2 ring-white dark:bg-[#10B981] dark:ring-[#0C1714]"
                   >
-                    {badges![t.href] > 99 ? "99+" : badges![t.href]}
+                    {badge > 99 ? "99+" : badge}
                     <span className="sr-only"> pengajuan menunggu verifikasi</span>
                   </span>
                 )}
               </span>
-              <span className="max-w-full truncate">{t.label}</span>
+              <span>{t.label}</span>
             </Link>
           );
         })}
         <button
           type="button"
           onClick={onAccount}
+          {...press}
           aria-haspopup="dialog"
           aria-expanded={accountOpen}
           data-mobile-account-tab=""
-          data-tab-active={accountOpen || !anyTab ? "true" : undefined}
-          className={cell(accountOpen || !anyTab)}
+          data-tab-active={accountOn ? "true" : undefined}
+          className={cell(accountOn)}
         >
-          <CircleUserRound className="h-5 w-5" strokeWidth={accountOpen || !anyTab ? 2.2 : 1.8} />
-          <span className="max-w-full truncate">Akun</span>
+          {user ? (
+            <span
+              data-account-avatar=""
+              className={cn(
+                "inline-flex h-[22px] w-[22px] overflow-hidden rounded-full ring-[1.5px]",
+                accountOn ? "ring-[#0F4C3A] dark:ring-[#34D399]" : "ring-white/90 dark:ring-white/25",
+              )}
+            >
+              <UserAvatar name={user.name} avatarColor={user.avatarColor} size="sm" className="h-full w-full object-cover text-[9px] ring-0" />
+            </span>
+          ) : (
+            <CircleUserRound className={cn("h-[21px] w-[21px]", iconTone(accountOn))} strokeWidth={accountOn ? 2.2 : 1.8} />
+          )}
+          <span>Akun</span>
         </button>
       </div>
     </nav>
@@ -265,7 +327,7 @@ export function MobileFab({
         if (el) el.click();
         else onDefault?.();
       }}
-      className="fixed bottom-[calc(5.75rem+env(safe-area-inset-bottom))] right-4 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-[#0F4C3A] to-[#15634D] text-white shadow-[0_8px_24px_-6px_rgba(15,76,58,0.45)] transition active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/40 focus-visible:ring-offset-2 md:hidden print:hidden"
+      className="fixed bottom-[calc(env(safe-area-inset-bottom)+88px)] right-4 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-[#0F4C3A] to-[#15634D] text-white shadow-[0_8px_24px_-6px_rgba(15,76,58,0.45)] transition active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/40 focus-visible:ring-offset-2 md:hidden print:hidden"
     >
       <Plus className="h-6 w-6" strokeWidth={2.2} />
     </button>

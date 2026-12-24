@@ -1,20 +1,35 @@
 import React from "react";
 import { KaryaLogo } from "@/components/shared/karya-logo";
+import { WorkspaceSplash } from "@/components/shared/workspace-splash";
+import { MobileRouteChrome, MobileRouteSkeleton, type MobileSkeletonVariant } from "@/components/shared/mobile-route-skeleton";
 
 export type SkeletonVariant = "split" | "grid" | "finance" | "monev";
 
 interface PageSkeletonProps {
   title: string;
   variant: SkeletonVariant;
+  /** Anatomi skeleton mobile (< 768px) yang mencerminkan halaman aslinya. */
+  mobile: MobileSkeletonVariant;
+  /** Tampilan >= 768px: skeleton ruang kerja (bawaan) atau layar "Menyiapkan Ruang Kerja..." semula. */
+  desktop?: "skeleton" | "splash";
 }
 
-export function WorkspaceRouteSkeleton({ title, variant }: PageSkeletonProps) {
+export function WorkspaceRouteSkeleton({ title, variant, mobile, desktop = "skeleton" }: PageSkeletonProps) {
   return (
-    <div className="min-h-screen bg-[#F5F5F7]">
+    <div className="min-h-screen bg-[#F5F5F7] dark:bg-[#08110E]">
       {/* Top Progress Line */}
       <div className="fixed inset-x-0 top-0 z-50 h-[2.5px] overflow-hidden bg-[#0F4C3A]/10">
         <div className="animate-apple-progress h-full w-full bg-[#0F4C3A]" />
       </div>
+
+      {/* Mobile (< 768px): Top Bar & Bottom Nav tetap di tempat; hanya konten yang berupa skeleton. */}
+      <MobileRouteChrome />
+      <MobileRouteSkeleton variant={mobile} label={title} />
+
+      {desktop === "splash" && <WorkspaceSplash className="hidden md:flex" />}
+
+      {/* Tablet & desktop (>= 768px): skeleton lama tanpa perubahan. */}
+      <div className={desktop === "splash" ? "hidden" : "hidden md:block"} data-desktop-skeleton="">
 
       {/* Skeleton Sidebar Desktop */}
       <aside className="apple-glass fixed inset-y-0 left-0 z-30 hidden w-60 border-r border-black/[0.06] px-3.5 py-5 lg:flex lg:flex-col lg:justify-between">
@@ -153,6 +168,7 @@ export function WorkspaceRouteSkeleton({ title, variant }: PageSkeletonProps) {
             </>
           )}
         </main>
+      </div>
       </div>
     </div>
   );

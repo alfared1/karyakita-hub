@@ -165,6 +165,94 @@
     }
   }
 
+  /* Dock kapsul mobile (< 768px): Clear Frosted Mint Glass / Smoked Deep Forest Glass. */
+  .kk-dock {
+    background: rgba(255, 255, 255, 0.72);
+    backdrop-filter: blur(40px) saturate(180%);
+    -webkit-backdrop-filter: blur(40px) saturate(180%);
+    border: 1px solid rgba(15, 76, 58, 0.12);
+    box-shadow: 0 10px 32px rgba(15, 76, 58, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  }
+  .dark .kk-dock {
+    background: rgba(12, 23, 20, 0.75);
+    border-color: rgba(255, 255, 255, 0.15);
+    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  }
+
+  /* Lensa kaca cembung tab aktif: tepi berkilau (specular rim), meluncur dengan kurva pegas. */
+  .kk-lens {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.9) 0%, rgba(242, 247, 245, 0.7) 50%, rgba(15, 76, 58, 0.08) 100%);
+    border: 1px solid rgba(255, 255, 255, 0.95);
+    box-shadow:
+      0 0 0 1px rgba(15, 76, 58, 0.12),
+      0 4px 14px rgba(15, 76, 58, 0.1),
+      inset 0 1.5px 1px rgba(255, 255, 255, 0.95),
+      inset 0 -1px 1px rgba(15, 76, 58, 0.06);
+    transform-origin: center;
+    transition: transform 0.52s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease, box-shadow 0.2s ease;
+    will-change: transform;
+  }
+  .kk-lens[data-lens-pressed] {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.82) 0%, rgba(242, 247, 245, 0.58) 50%, rgba(15, 76, 58, 0.06) 100%);
+    box-shadow:
+      0 0 0 1px rgba(15, 76, 58, 0.16),
+      0 6px 18px rgba(15, 76, 58, 0.13),
+      inset 0 2px 1.5px rgba(255, 255, 255, 1),
+      inset 0 -1px 1px rgba(15, 76, 58, 0.08);
+  }
+  .dark .kk-lens {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.08) 50%, rgba(255, 255, 255, 0.04) 100%);
+    border-color: rgba(255, 255, 255, 0.32);
+    box-shadow:
+      0 6px 18px rgba(0, 0, 0, 0.45),
+      inset 0 1.5px 1px rgba(255, 255, 255, 0.45),
+      inset 0 -1px 1px rgba(255, 255, 255, 0.12);
+  }
+  .dark .kk-lens[data-lens-pressed] {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.06) 50%, rgba(255, 255, 255, 0.03) 100%);
+    box-shadow:
+      0 8px 22px rgba(0, 0, 0, 0.5),
+      inset 0 2px 1.5px rgba(255, 255, 255, 0.55),
+      inset 0 -1px 1px rgba(255, 255, 255, 0.16);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .kk-lens {
+      transition: none;
+    }
+  }
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .kk-dock {
+      background: rgba(255, 255, 255, 0.96);
+    }
+    .dark .kk-dock {
+      background: rgba(12, 23, 20, 0.97);
+    }
+  }
+
+  /* Skeleton mobile: shimmer lembut mint (terang) / hutan (gelap). */
+  .kk-skel {
+    background: linear-gradient(90deg, rgba(232, 240, 236, 0.8) 0%, rgba(255, 255, 255, 0.7) 50%, rgba(232, 240, 236, 0.8) 100%);
+    background-size: 200% 100%;
+    animation: shimmerMove 1.4s ease-in-out infinite;
+  }
+  .dark .kk-skel {
+    background: linear-gradient(90deg, #162621 0%, #1f352e 50%, #162621 100%);
+    background-size: 200% 100%;
+  }
+  .kk-skel-card {
+    background: rgba(255, 255, 255, 0.9);
+    border: 1px solid rgba(15, 76, 58, 0.06);
+  }
+  .dark .kk-skel-card {
+    background: rgba(15, 29, 25, 0.9);
+    border-color: rgba(255, 255, 255, 0.08);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .kk-skel {
+      animation: none;
+    }
+  }
+
   .ios-hairline-b {
     border-bottom: 1px solid var(--ios-hairline);
   }
