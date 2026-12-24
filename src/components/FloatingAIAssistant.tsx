@@ -17,6 +17,7 @@ const PAGE_LABELS: Array<[string, string]> = [
   ["/klien", "Prospek Klien"],
   ["/spreadsheets", "Pembukuan"],
   ["/laporan-keuangan", "Laporan Keuangan"],
+  ["/pengaturan-pembayaran", "Pengaturan Pembayaran"],
   ["/monev", "Media & Monev"],
   ["/ai-academy-cms", "AI Academy CMS"],
   ["/articles", "Artikel & Rilis"],

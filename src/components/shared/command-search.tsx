@@ -13,6 +13,7 @@ import {
   Trash2,
   Users,
   Wallet,
+  QrCode,
   ArrowRight,
 } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
@@ -40,6 +41,7 @@ const MENU_ITEMS = [
   { label: "Program Kerja Tim", href: "/tim", subtitle: "7 Co-Founder dan rasio progres tugas", icon: Users },
   { label: "Prospek Klien", href: "/klien", subtitle: "Pipeline Umpan Cepat UMKM dan demo produk", icon: BriefcaseBusiness },
   { label: "Ajukan Transaksi Kas", href: "/laporan-keuangan?tab=pengajuan", subtitle: "Maker-Checker: pemasukan, pengeluaran, atau zakat untuk diverifikasi CFO/CEO", icon: Wallet },
+  { label: "Pengaturan Pembayaran", href: "/pengaturan-pembayaran", subtitle: "QRIS resmi KaryaKita, Transfer BSI, dan riwayat perubahan", icon: QrCode },
   { label: "Laporan Keuangan", href: "/laporan-keuangan", subtitle: "Ringkasan eksekutif arus kas & bagi hasil Syirkah (baca saja)", icon: Wallet },
   { label: "Media & Monev", href: "/monev", subtitle: "Evaluasi pekanan, press release, dan metrik media", icon: BarChart3 },
   { label: "AI Academy CMS", href: "/ai-academy-cms", subtitle: "Peserta, kode akses, Prompt Pack & video webinar", icon: GraduationCap },

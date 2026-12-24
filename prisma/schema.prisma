@@ -79,6 +79,8 @@ model User {
   verifiedAcademyParticipants AcademyParticipant[] @relation("AcademyVerifier")
   createdAcademyPrompts       AcademyPrompt[]      @relation("AcademyPromptCreator")
   createdAcademyVideos        AcademyVideo[]       @relation("AcademyVideoCreator")
+  uploadedQris                PaymentQris[]        @relation("QrisUploader")
+  qrisAuditActions            PaymentQrisAudit[]   @relation("QrisActor")
   createdAt              DateTime        @default(now())
 }
 
@@ -319,6 +321,50 @@ model ArticleAsset {
   uploadedById String?
   articleId String?
   createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+// ── Pengaturan Pembayaran: QRIS resmi ─────────────────────────────────────
+// Setiap unggahan disimpan permanen (tidak pernah dihapus) agar riwayat audit tetap utuh.
+// Maksimal satu baris isActive = true; dijaga advisory lock di dalam transaksi.
+model PaymentQris {
+  id             String    @id @default(cuid())
+  mimeType       String
+  size           Int
+  width          Int?
+  height         Int?
+  sha256         String
+  data           Bytes
+  merchantName   String
+  nmid           String?
+  isActive       Boolean   @default(false)
+  uploadedById   String
+  uploadedBy     User      @relation("QrisUploader", fields: [uploadedById], references: [id], onDelete: Restrict)
+  createdAt      DateTime  @default(now())
+  deactivatedAt  DateTime?
+  auditEntries   PaymentQrisAudit[]
+
+  @@index([isActive, createdAt])
+}
+
+enum PaymentQrisAction {
+  ACTIVATE
+  DEACTIVATE
+}
+
+// Log audit permanen: tidak ada endpoint ubah/hapus.
+model PaymentQrisAudit {
+  id           String            @id @default(cuid())
+  action       PaymentQrisAction
+  qrisId       String
+  qris         PaymentQris       @relation(fields: [qrisId], references: [id], onDelete: Restrict)
+  actorId      String
+  actor        User              @relation("QrisActor", fields: [actorId], references: [id], onDelete: Restrict)
+  merchantName String
+  nmid         String?
+  note         String
+  createdAt    DateTime          @default(now())
 
   @@index([createdAt])
 }

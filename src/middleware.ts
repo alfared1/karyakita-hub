@@ -41,6 +41,9 @@ export default auth((req) => {
     pathname.startsWith("/api/public/articles/") ||
     // Gambar artikel (ArticleAsset) yang dimuat website publik
     pathname.startsWith("/api/public/media/") ||
+    // QRIS resmi + data Transfer BSI untuk website publik (baca-saja, hanya QRIS aktif)
+    pathname === "/api/public/qris" ||
+    pathname.startsWith("/api/public/qris/") ||
     pathname.startsWith("/_next") ||
     pathname.startsWith("/images") ||
     pathname === "/favicon.ico"
