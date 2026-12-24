@@ -71,56 +71,64 @@ export function MobileTopBar({
     "pointer-events-auto inline-flex h-11 w-11 items-center justify-center rounded-full liquid-glass text-[#0F4C3A] transition active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/35 dark:text-emerald-200";
 
   return (
-    <header
-      data-mobile-topbar=""
-      className="pointer-events-none fixed inset-x-0 top-0 z-40 grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 pt-[calc(0.65rem+env(safe-area-inset-top))] md:hidden print:hidden"
-    >
-      {sub ? (
-        <button
-          type="button"
-          aria-label="Kembali"
-          onClick={() => (window.history.length > 1 ? router.back() : router.push("/"))}
-          className={cn(orb, "justify-self-start")}
-        >
-          <ArrowLeft className="h-[19px] w-[19px]" strokeWidth={2} />
-        </button>
-      ) : (
-        <button type="button" aria-label="Pencarian Cepat" onClick={onSearch} className={cn(orb, "justify-self-start")}>
-          <Search className="h-[19px] w-[19px]" strokeWidth={2} />
-        </button>
-      )}
-      <h1
-        data-topbar-title=""
-        className="liquid-glass pointer-events-auto flex min-w-0 max-w-[44vw] items-center justify-center gap-1.5 justify-self-center rounded-full px-4 py-2 text-center font-heading text-[15px] font-semibold tracking-tight !text-[#0F4C3A] dark:!text-emerald-50"
+    <>
+      {/* Scrim halus di belakang kapsul kaca: teks yang tergulir memudar, bukan bertabrakan di celah kapsul. */}
+      <div
+        aria-hidden
+        data-topbar-scrim=""
+        className="pointer-events-none fixed inset-x-0 top-0 z-30 h-[calc(84px+env(safe-area-inset-top))] bg-gradient-to-b from-[#F8FAF9] via-[#F8FAF9]/[0.85] to-[#F8FAF9]/0 md:hidden print:hidden dark:from-[#08110E] dark:via-[#08110E]/[0.85] dark:to-[#08110E]/0"
+      />
+      <header
+        data-mobile-topbar=""
+        className="pointer-events-none fixed inset-x-0 top-0 z-40 grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 pt-[calc(0.65rem+env(safe-area-inset-top))] md:hidden print:hidden"
       >
-        <span className="truncate">{title}</span>
-        {loading && <Loader2 aria-label="Memuat" className="h-3.5 w-3.5 shrink-0 animate-spin" strokeWidth={2} />}
-      </h1>
-      <div className="pointer-events-auto flex items-center gap-2 justify-self-end">
-        {!pathname.startsWith("/asisten") && (
+        {sub ? (
           <button
             type="button"
-            aria-label="Buka KaryaKita AI Asisten"
-            aria-haspopup="dialog"
-            onClick={toggleAIAssistant}
-            data-topbar-ai=""
-            className={orb}
+            aria-label="Kembali"
+            onClick={() => (window.history.length > 1 ? router.back() : router.push("/"))}
+            className={cn(orb, "justify-self-start")}
           >
-            <KaryaKitaAIIcon size={28} className="dark:hidden" />
-            <KaryaKitaAIIcon size={28} variant="inverse" className="hidden dark:block" />
+            <ArrowLeft className="h-[19px] w-[19px]" strokeWidth={2} />
+          </button>
+        ) : (
+          <button type="button" aria-label="Pencarian Cepat" onClick={onSearch} className={cn(orb, "justify-self-start")}>
+            <Search className="h-[19px] w-[19px]" strokeWidth={2} />
           </button>
         )}
-        <button
-          type="button"
-          aria-label="Buka akun & menu lainnya"
-          onClick={onAccount}
-          data-topbar-avatar=""
-          className="liquid-glass pointer-events-auto h-11 w-11 overflow-hidden rounded-full p-0.5 transition active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/35"
+        <h1
+          data-topbar-title=""
+          className="liquid-glass pointer-events-auto flex min-w-0 max-w-[44vw] items-center justify-center gap-1.5 justify-self-center rounded-full px-4 py-2 text-center font-heading text-[15px] font-semibold tracking-tight !text-[#0F4C3A] dark:!text-emerald-50"
         >
-          <UserAvatar name={user.name} avatarColor={user.avatarColor} size="sm" className="h-full w-full text-[13px] ring-0" />
-        </button>
-      </div>
-    </header>
+          <span className="truncate">{title}</span>
+          {loading && <Loader2 aria-label="Memuat" className="h-3.5 w-3.5 shrink-0 animate-spin" strokeWidth={2} />}
+        </h1>
+        <div className="pointer-events-auto flex items-center gap-2 justify-self-end">
+          {!pathname.startsWith("/asisten") && (
+            <button
+              type="button"
+              aria-label="Buka KaryaKita AI Asisten"
+              aria-haspopup="dialog"
+              onClick={toggleAIAssistant}
+              data-topbar-ai=""
+              className={orb}
+            >
+              <KaryaKitaAIIcon size={28} className="dark:hidden" />
+              <KaryaKitaAIIcon size={28} variant="inverse" className="hidden dark:block" />
+            </button>
+          )}
+          <button
+            type="button"
+            aria-label="Buka akun & menu lainnya"
+            onClick={onAccount}
+            data-topbar-avatar=""
+            className="liquid-glass pointer-events-auto h-11 w-11 overflow-hidden rounded-full p-0.5 transition active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/35"
+          >
+            <UserAvatar name={user.name} avatarColor={user.avatarColor} size="sm" className="h-full w-full text-[13px] ring-0" />
+          </button>
+        </div>
+      </header>
+    </>
   );
 }
 

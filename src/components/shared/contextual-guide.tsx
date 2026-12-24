@@ -36,29 +36,30 @@ export function ContextualEmptyGuide({
   return (
     <div
       className={cn(
-        "rounded-[18px] border border-black/[0.06] bg-gradient-to-br from-[#EEF5F2]/65 via-white to-[#FEF3C7]/35 p-6 text-left",
+        "overflow-hidden rounded-[18px] border border-black/[0.06] bg-gradient-to-br from-[#EEF5F2]/65 via-white to-[#FEF3C7]/35 p-4 text-left sm:p-6",
         className
       )}
+      data-empty-guide=""
     >
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div className="flex items-start gap-3.5">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#EEF5F2] text-[#0F4C3A] ring-1 ring-inset ring-[#0F4C3A]/15">
+        {/* HP: baris 1 = ikon + badge, lalu judul & deskripsi selebar kartu. ≥640px: ikon kiri, teks kanan. */}
+        <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2.5 gap-y-1.5 sm:grid-cols-[2.5rem_minmax(0,1fr)] sm:items-start sm:gap-x-3.5">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-[#EEF5F2] text-[#0F4C3A] ring-1 ring-inset ring-[#0F4C3A]/15 max-sm:mb-1.5 sm:row-span-3 sm:h-10 sm:w-10">
             {icon}
           </span>
-          <div className="space-y-1.5">
-            <Badge
-              shape="square"
-              className="bg-[#EEF5F2] text-[#0F4C3A] ring-1 ring-inset ring-[#0F4C3A]/20 text-[11px]"
-            >
-              {badgeLabel}
-            </Badge>
-            <h4 className="font-heading text-[16px] font-semibold text-[#1D1D1F]">
-              {title}
-            </h4>
-            <p className="max-w-xl text-[13.5px] leading-relaxed text-[#6E6E73]">
-              {description}
-            </p>
-          </div>
+          <Badge
+            shape="square"
+            className="justify-self-start bg-[#EEF5F2] text-[#0F4C3A] ring-1 ring-inset ring-[#0F4C3A]/20 text-[11px] max-sm:mb-1.5 max-sm:min-w-0 max-sm:max-w-full max-sm:shrink max-sm:whitespace-normal max-sm:break-words max-sm:rounded-full max-sm:px-3 max-sm:py-1 max-sm:leading-snug"
+            data-empty-guide-badge=""
+          >
+            {badgeLabel}
+          </Badge>
+          <h4 className="col-span-2 break-words font-heading text-[16px] font-semibold text-[#1D1D1F] sm:col-span-1 sm:col-start-2">
+            {title}
+          </h4>
+          <p className="col-span-2 max-w-xl break-words text-[13.5px] leading-relaxed text-[#6E6E73] sm:col-span-1 sm:col-start-2">
+            {description}
+          </p>
         </div>
 
         {actionLabel && (onAction || actionHref) && (
@@ -90,7 +91,7 @@ export function ContextualEmptyGuide({
               <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#0F4C3A] text-[11px] font-semibold text-white tabular-nums">
                 {idx + 1}
               </span>
-              <span className="text-[12.5px] leading-snug text-[#1D1D1F]">{stepText}</span>
+              <span className="min-w-0 flex-1 break-words text-[12.5px] leading-relaxed text-[#1D1D1F] sm:leading-snug">{stepText}</span>
             </div>
           ))}
         </div>
