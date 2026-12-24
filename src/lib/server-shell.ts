@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
+import { canReviewSubmissions, pendingSubmissionCount } from "@/lib/finance-submissions";
 
 export async function requirePageContext() {
   const session = await auth();
@@ -72,6 +73,9 @@ export async function requirePageContext() {
     redirect("/login?session_ended=1");
   }
 
+  // Badge Pembukuan: jumlah pengajuan Maker-Checker yang menunggu verifikasi (hanya untuk CEO & CFO).
+  const financePendingCount = canReviewSubmissions(matchedUser.role) ? await pendingSubmissionCount() : 0;
+
   // Sprint aktif = pekan yang sedang berjalan; sprint pekan mendatang (dibuat otomatis dari tenggat) tidak menggesernya.
   const now = Date.now();
   const activeSprint =
@@ -102,5 +106,6 @@ export async function requirePageContext() {
       avatarColor: m.avatarColor,
     })),
     trashCount: trashedTaskCount + trashedLeadCount,
+    financePendingCount,
   };
 }

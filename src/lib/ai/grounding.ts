@@ -1,9 +1,8 @@
 import "server-only";
-import { FinanceStatus, FinanceType, LeadStage, TaskStatus } from "@prisma/client";
+import { FinanceStatus, LeadStage, TaskStatus } from "@prisma/client";
+import { buildExecutiveSummary } from "@/lib/finance-server";
+import { CATEGORY_LABEL, REPORT_YEAR } from "@/lib/finance-ledger";
 import {
-  FINANCE_STATUS_META,
-  FINANCE_TYPE_META,
-  GRADUATION_CASH_TARGET_IDR,
   LEAD_STAGE_META,
   ROLE_META,
   TASK_STATUS_META,
@@ -124,25 +123,19 @@ async function loadLeads(): Promise<string> {
 }
 
 async function loadFinance(): Promise<string> {
-  const [sums, recent] = await Promise.all([
-    prisma.financeRecord.groupBy({ by: ["type"], where: { status: FinanceStatus.APPROVED }, _sum: { amount: true } }),
-    prisma.financeRecord.findMany({
-      orderBy: { createdAt: "desc" },
-      take: 25,
-      select: { type: true, amount: true, description: true, status: true, createdAt: true, createdBy: { select: { name: true } } },
-    }),
+  // Satu sumber angka: Pembukuan aktif (sama persis dengan Laporan Keuangan). Hanya agregat, tanpa baris/klien.
+  const [report, pending] = await Promise.all([
+    buildExecutiveSummary(null),
+    prisma.financeRecord.count({ where: { status: FinanceStatus.PENDING } }),
   ]);
-  const total = (type: FinanceType) => sums.find((s) => s.type === type)?._sum.amount ?? 0;
-  const balance = total(FinanceType.INCOME) - total(FinanceType.EXPENSE) - total(FinanceType.ZAKAT_INFAQ);
+  const { kpi, categories } = report.summary;
+  const r = report.syirkah;
+  const top = categories.filter((c) => c.income > 0).map((c) => `${CATEGORY_LABEL[c.category]} ${formatRupiah(c.income)}`).join(", ");
   return [
-    `Dari transaksi yang disetujui: pemasukan ${formatRupiah(total(FinanceType.INCOME))}, pengeluaran ${formatRupiah(total(FinanceType.EXPENSE))}, zakat/infaq ${formatRupiah(total(FinanceType.ZAKAT_INFAQ))}, saldo ${formatRupiah(balance)}. Target kas mandiri ${formatRupiah(GRADUATION_CASH_TARGET_IDR)}.`,
-    `Transaksi terbaru (maks. 25):`,
-    ...(recent.length
-      ? recent.map(
-          (r) =>
-            `- ${day(r.createdAt)} | ${FINANCE_TYPE_META[r.type].label} ${formatRupiah(r.amount)} | ${FINANCE_STATUS_META[r.status].label} | ${clean(r.description)} | dicatat ${clean(r.createdBy.name)}`
-        )
-      : ["- (tidak ada)"]),
+    `Pembukuan resmi ${REPORT_YEAR} (tanpa Dibatalkan, Sampah, dan Arsip): pemasukan ${formatRupiah(kpi.income)}, pengeluaran ${formatRupiah(kpi.expense)}, laba operasional ${formatRupiah(kpi.profit)}.`,
+    `Kas cadangan ${formatRupiah(r.cash)} dari target ${formatRupiah(report.reserveTarget)} (Fase ${r.autoPhase}), zakat perusahaan 2,5% ${formatRupiah(r.zakat)}, pool bagi hasil ${formatRupiah(r.pool)}.`,
+    `Pemasukan per kategori: ${top || "belum ada"}. MRR sewa terkelola ${formatRupiah(report.leases.mrr)}.`,
+    `Pengajuan Maker-Checker menunggu verifikasi CFO/CEO: ${pending} (belum dihitung ke angka di atas).`,
   ].join("\n");
 }
 

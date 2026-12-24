@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Eye, Loader2, Printer } from "lucide-react";
+import { ArrowRight, CheckCircle2, Eye, Loader2, Plus, Printer, ShieldCheck } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { PROJECTION_TARGETS, REPORT_MONTHS, monthShort, pct, rp, wibStamp } from "@/lib/finance-ledger";
 import type { ExecutiveSummary } from "@/lib/finance-server";
@@ -19,14 +19,56 @@ import {
   PhaseBadge,
   PrintLetterhead,
   ProgressBar,
-  ReserveProgress,
+  GraduationProgress,
   SectionTitle,
   SyirkahFlow,
+  UnderlineTabs,
 } from "@/components/finance-report/report-ui";
+import { SubmissionFormDialog, type SubmissionDTO } from "@/components/finance-submissions/submission-ui";
+import { MySubmissions } from "@/components/finance-submissions/my-submissions";
+import { notifyWorkspaceMutation } from "@/components/shared/auto-live-sync";
 
-export function LaporanClient({ initial, canOpenWorkspace }: { initial: ExecutiveSummary; canOpenWorkspace: boolean }) {
+type LaporanTab = "ringkasan" | "pengajuan";
+const NO_SUBMISSIONS: SubmissionDTO[] = [];
+
+export function LaporanClient({
+  initial,
+  canOpenWorkspace,
+  initialMine = NO_SUBMISSIONS,
+  initialTab = "ringkasan",
+}: {
+  initial: ExecutiveSummary;
+  canOpenWorkspace: boolean;
+  /** Pengajuan Maker-Checker milik pengguna yang login (tidak pernah milik anggota lain). */
+  initialMine?: SubmissionDTO[];
+  initialTab?: LaporanTab;
+}) {
   const [data, setData] = useState(initial);
   const [month, setMonth] = useState<string>("");
+  const [tab, setTab] = useState<LaporanTab>(initialTab);
+  const [mine, setMine] = useState<SubmissionDTO[]>(initialMine);
+  const [formOpen, setFormOpen] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
+  const myPending = mine.filter((s) => s.status === "PENDING").length;
+
+  // Sinkron otomatis (AutoLiveSync → router.refresh): angka & status pengajuan ikut berubah setelah CFO/CEO memverifikasi.
+  useEffect(() => {
+    if (!month) setData(initial);
+  }, [initial]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => setMine(initialMine), [initialMine]);
+  useEffect(() => {
+    if (!toast) return;
+    const id = window.setTimeout(() => setToast(null), 3600);
+    return () => window.clearTimeout(id);
+  }, [toast]);
+
+  function onCreated(s: SubmissionDTO) {
+    setMine((list) => [s, ...list]);
+    setFormOpen(false);
+    setTab("pengajuan");
+    setToast("Pengajuan terkirim. Menunggu verifikasi CFO/CEO.");
+    notifyWorkspaceMutation();
+  }
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [range, setRange] = useState<ChartRange>("year");
@@ -64,7 +106,16 @@ export function LaporanClient({ initial, canOpenWorkspace }: { initial: Executiv
               <Eye className="h-3.5 w-3.5" /> Mode Transparansi Co-Founder (Read-Only)
             </span>
           </div>
-          <p className="mt-1 text-[13.5px] text-[#5F6B66]">
+          <p
+            data-verified-stamp=""
+            className="mt-2 inline-flex max-w-full items-center gap-1.5 rounded-full border border-[#0F4C3A]/15 bg-white px-2.5 py-1 text-[12px] font-medium leading-snug text-[#0F4C3A]"
+          >
+            <ShieldCheck className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
+            <span className="min-w-0">
+              Data terverifikasi CFO/CEO · {data.lastLedgerUpdate ? <>Terakhir diperbarui <span className="tabular-nums">{wibStamp(data.lastLedgerUpdate)}</span></> : "Belum ada transaksi tercatat"}
+            </span>
+          </p>
+          <p className="mt-2 text-[13.5px] text-[#5F6B66]">
             Ringkasan agregat arus kas, kas cadangan, zakat 2,5%, dan estimasi bagi hasil Syirkah &lsquo;Abdan untuk seluruh 7 Co-Founder.
           </p>
           {canOpenWorkspace && (
@@ -73,7 +124,17 @@ export function LaporanClient({ initial, canOpenWorkspace }: { initial: Executiv
             </Link>
           )}
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setFormOpen(true)}
+            data-ajukan=""
+            className="inline-flex h-10 items-center gap-1.5 rounded-[12px] bg-[#0F4C3A] px-4 text-[13.5px] font-semibold text-white hover:bg-[#0B3B2D] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/40 focus-visible:ring-offset-2 max-md:h-11 max-md:text-[14px]"
+          >
+            <Plus className="h-4 w-4" /> Ajukan Transaksi
+          </button>
+          {tab === "ringkasan" && (
+          <>
           <label className="sr-only" htmlFor="laporan-period">Periode laporan</label>
           <select
             id="laporan-period"
@@ -91,12 +152,44 @@ export function LaporanClient({ initial, canOpenWorkspace }: { initial: Executiv
             type="button"
             onClick={() => window.print()}
             data-print=""
-            className="inline-flex h-10 items-center gap-1.5 rounded-[12px] bg-[#0F4C3A] px-4 text-[13.5px] font-semibold text-white hover:bg-[#0B3B2D] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/40 focus-visible:ring-offset-2"
+            className="inline-flex h-10 items-center gap-1.5 rounded-[12px] border border-[rgba(15,76,58,0.18)] bg-white px-4 text-[13.5px] font-semibold text-[#0F4C3A] hover:bg-[#EEF5F2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/40 focus-visible:ring-offset-2"
           >
             <Printer className="h-4 w-4" /> Cetak Laporan PDF
           </button>
+          </>
+          )}
         </div>
       </header>
+
+      <UnderlineTabs
+        ariaLabel="Bagian laporan keuangan"
+        className="print:hidden"
+        tabs={[
+          { id: "ringkasan", label: "Ringkasan Keuangan" },
+          { id: "pengajuan", label: "Pengajuan Saya", badge: myPending || undefined, badgeTone: "amber" },
+        ]}
+        value={tab}
+        onChange={setTab}
+      />
+
+      {/* Proxy FAB: tombol + di bottom bar mobile membuka form Ajukan Transaksi */}
+      <button type="button" className="hidden" data-fab-action="" data-fab-label="Ajukan Transaksi" onClick={() => setFormOpen(true)} tabIndex={-1} aria-hidden />
+      <SubmissionFormDialog open={formOpen} onOpenChange={setFormOpen} onCreated={onCreated} />
+      {toast && (
+        <div role="status" data-laporan-toast="" className="fixed bottom-28 left-1/2 z-50 flex max-w-[calc(100vw-24px)] -translate-x-1/2 items-center gap-2 rounded-[14px] border border-[rgba(15,76,58,0.10)] bg-white px-4 py-3 text-[13px] font-semibold text-[#0F4C3A] shadow-[0_12px_32px_-12px_rgba(15,31,26,0.3)] max-md:bottom-[calc(9.5rem+env(safe-area-inset-bottom))] lg:bottom-10 print:hidden">
+          <CheckCircle2 className="h-4 w-4 shrink-0" /> {toast}
+        </div>
+      )}
+
+      {tab === "pengajuan" ? (
+        <section aria-label="Pengajuan Saya" className="space-y-3 print:hidden" data-tab-panel="pengajuan">
+          <p className="text-[13px] leading-snug text-[#5F6B66]">
+            Riwayat pengajuan kas milik Anda. Status berubah otomatis setelah CFO/CEO memverifikasi; pengajuan anggota lain tidak ditampilkan di sini.
+          </p>
+          <MySubmissions items={mine} onCreate={() => setFormOpen(true)} />
+        </section>
+      ) : (
+      <div className="space-y-5 print:space-y-4" data-tab-panel="ringkasan">
 
       {(loading || error) && (
         <p role={error ? "alert" : "status"} className={cn("flex items-center gap-2 rounded-[12px] px-3 py-2 text-[13px] font-medium print:hidden", error ? "bg-[#FEF6E7] text-[#92400E]" : "bg-[#EEF5F2] text-[#0F4C3A]")}>
@@ -128,7 +221,7 @@ export function LaporanClient({ initial, canOpenWorkspace }: { initial: Executiv
         />
         <div className="mt-4 grid grid-cols-1 gap-6 lg:grid-cols-2">
           <div className="space-y-5">
-            <ReserveProgress r={r} />
+            <GraduationProgress r={r} />
             <SyirkahFlow r={r} />
           </div>
           <div>
@@ -177,6 +270,9 @@ export function LaporanClient({ initial, canOpenWorkspace }: { initial: Executiv
           </div>
         </div>
       </section>
+
+      </div>
+      )}
 
       <p className="text-[11.5px] tabular-nums text-[#8A9792]">
         Diperbarui {wibStamp(data.generatedAt)} · Angka bersumber dari Pembukuan Resmi 2026 (tanpa transaksi Dibatalkan) · Halaman ini tidak menampilkan baris transaksi, bukti, maupun data klien.

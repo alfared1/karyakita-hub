@@ -11,7 +11,7 @@ interface KlienPageProps {
 }
 
 export default async function KlienPage({ searchParams }: KlienPageProps) {
-  const { user, activeSprint, sprints, teamMembers, trashCount } = await requirePageContext();
+  const { user, activeSprint, sprints, teamMembers, trashCount, financePendingCount } = await requirePageContext();
   const params = await searchParams;
 
   const [leads, members] = await Promise.all([
@@ -53,7 +53,7 @@ export default async function KlienPage({ searchParams }: KlienPageProps) {
       activeSprint={activeSprint}
       sprints={sprints}
       teamMembers={teamMembers}
-      trashCount={trashCount}
+      trashCount={trashCount} financePendingCount={financePendingCount}
     >
       <div className="space-y-5">
         <div>

@@ -10,8 +10,8 @@ import { loadArticleOnboarding } from "@/lib/onboarding-server";
 export const dynamic = "force-dynamic";
 
 export default async function NewArticlePage() {
-  const { user, activeSprint, sprints, teamMembers, trashCount } = await requirePageContext();
-  const shell = { user, activeSprint, sprints, teamMembers, trashCount };
+  const { user, activeSprint, sprints, teamMembers, trashCount, financePendingCount } = await requirePageContext();
+  const shell = { user, activeSprint, sprints, teamMembers, trashCount, financePendingCount };
   try {
     await prisma.article.count();
   } catch (err) {

@@ -139,18 +139,30 @@ model ClientLead {
   @@index([deletedAt])
 }
 
+// Antrean resmi Maker-Checker: pengajuan anggota → diverifikasi CEO/CFO → diposting ke FinanceTransaction (Pembukuan).
+// createdBy = pengaju (submittedBy), approvedBy = pemeriksa (reviewedBy) untuk APPROVED maupun REJECTED.
 model FinanceRecord {
-  id           String        @id @default(cuid())
-  type         FinanceType
-  amount       Int
-  description  String
-  proofUrl     String
-  createdById  String
-  createdBy    User          @relation("FinanceMaker", fields: [createdById], references: [id])
-  approvedById String?
-  approvedBy   User?         @relation("FinanceChecker", fields: [approvedById], references: [id])
-  status       FinanceStatus @default(PENDING)
-  createdAt    DateTime      @default(now())
+  id             String                @id @default(cuid())
+  type           FinanceType
+  amount         Int
+  description    String
+  proofUrl       String?
+  category       FinanceCategory?
+  paymentMethod  FinancePaymentMethod?
+  date           DateTime?
+  createdById    String
+  createdBy      User                  @relation("FinanceMaker", fields: [createdById], references: [id])
+  approvedById   String?
+  approvedBy     User?                 @relation("FinanceChecker", fields: [approvedById], references: [id])
+  status         FinanceStatus         @default(PENDING)
+  reviewedAt     DateTime?
+  reviewNote     String?
+  // ID baris FinanceTransaction hasil posting; unik agar satu pengajuan tidak mungkin diposting dua kali
+  postedLedgerId String?               @unique
+  createdAt      DateTime              @default(now())
+
+  @@index([status, createdAt])
+  @@index([createdById, createdAt])
 }
 
 model MediaMetric {

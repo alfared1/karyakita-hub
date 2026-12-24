@@ -322,7 +322,7 @@ export function MonevClient({
       `- Kesepakatan (Deal): ${dealCount} klien`,
       ``,
       `3. Keuangan & Kas Studio`,
-      `- Saldo kas disetujui: ${formatRupiah(netCashBalance)}`,
+      `- Kas cadangan (Pembukuan): ${formatRupiah(netCashBalance)}`,
       `- Sisihan Zakat/Infaq (2,5%): ${formatRupiah(Math.max(0, Math.round(netCashBalance * 0.025)))}`,
       ``,
       `4. Eksposur Media & Press Release (${viewsTotal.toLocaleString("id-ID")} total tayangan)`,
@@ -471,7 +471,7 @@ export function MonevClient({
           <p className="mt-2 font-heading text-[22px] font-bold text-[#1D1D1F] tabular-nums">
             {formatRupiah(netCashBalance)}
           </p>
-          <p className="mt-1 text-[12.5px] text-[#6E6E73]">Saldo disetujui saat ini</p>
+          <p className="mt-1 text-[12.5px] text-[#6E6E73]">Kas cadangan dari Pembukuan resmi</p>
         </div>
       </section>
 

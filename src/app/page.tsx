@@ -12,7 +12,10 @@ import {
   Users,
   Wallet,
 } from "lucide-react";
-import { FinanceStatus, FinanceType, LeadStage, TaskStatus } from "@prisma/client";
+import { FinanceStatus, LeadStage, TaskStatus } from "@prisma/client";
+import { ACTIVE_ONLY } from "@/lib/finance-server";
+import { computeSyirkah, summarize } from "@/lib/finance-ledger";
+import { canReviewSubmissions } from "@/lib/finance-submissions";
 import { auth } from "@/auth";
 import { PublicShowcase } from "@/components/public/public-showcase";
 import { AppShell } from "@/components/shared/app-shell";
@@ -50,9 +53,9 @@ export default async function HomePage() {
     redirect("/onboarding");
   }
 
-  const { user, activeSprint, sprints, teamMembers, trashCount } = await requirePageContext();
+  const { user, activeSprint, sprints, teamMembers, trashCount, financePendingCount } = await requirePageContext();
 
-  const [sprintTasks, myTasks, leads, financeRecords, coFounders] = await Promise.all([
+  const [sprintTasks, myTasks, leads, ledgerRows, coFounders] = await Promise.all([
     activeSprint
       ? prisma.task.findMany({
           where: { sprintId: activeSprint.id, deletedAt: null },
@@ -75,8 +78,10 @@ export default async function HomePage() {
       where: { deletedAt: null },
       select: { id: true, stage: true },
     }),
-    prisma.financeRecord.findMany({
-      select: { type: true, amount: true, status: true },
+    // Satu sumber angka: baris aktif Pembukuan (tanpa Sampah, Arsip, maupun transaksi Dibatalkan)
+    prisma.financeTransaction.findMany({
+      where: { status: { not: "DIBATALKAN" }, ...ACTIVE_ONLY },
+      select: { month: true, type: true, category: true, amountIdr: true, status: true },
     }),
     prisma.user.findMany({
       where: { isActive: true },
@@ -106,24 +111,15 @@ export default async function HomePage() {
   ).length;
   const dealLeads = leads.filter((l) => l.stage === LeadStage.DEAL).length;
 
-  let incomeTotal = 0;
-  let expenseTotal = 0;
-  let zakatRecordedTotal = 0;
-  let pendingFinanceCount = 0;
-
-  for (const item of financeRecords) {
-    if (item.status === FinanceStatus.PENDING) {
-      pendingFinanceCount += 1;
-      continue;
-    }
-    if (item.status !== FinanceStatus.APPROVED) continue;
-    if (item.type === FinanceType.INCOME) incomeTotal += item.amount;
-    if (item.type === FinanceType.EXPENSE) expenseTotal += item.amount;
-    if (item.type === FinanceType.ZAKAT_INFAQ) zakatRecordedTotal += item.amount;
-  }
-
-  const netCash = incomeTotal - expenseTotal - zakatRecordedTotal;
-  const zakatAllowance = Math.max(0, Math.round(netCash * 0.025));
+  // Kas & zakat memakai rumus yang sama dengan Laporan Keuangan (Pembukuan = Single Source of Truth).
+  const ledgerSummary = summarize(ledgerRows);
+  const netCash = ledgerSummary.cash;
+  const zakatAllowance = computeSyirkah(ledgerSummary.kpi.profit, ledgerSummary.cash, "auto").zakat;
+  const reviewer = canReviewSubmissions(user.role);
+  // CEO/CFO: seluruh antrean; anggota lain: hanya pengajuan miliknya yang belum diverifikasi.
+  const pendingFinanceCount = await prisma.financeRecord.count({
+    where: { status: FinanceStatus.PENDING, ...(reviewer ? {} : { createdById: user.id }) },
+  });
   const cashProgressPct = Math.min(
     100,
     Math.max(0, Math.round((netCash / GRADUATION_CASH_TARGET_IDR) * 100))
@@ -133,11 +129,15 @@ export default async function HomePage() {
   if (myTasks.length > 0) attentionItems.push(`${myTasks.length} tugas Anda masih berjalan`);
   if (reviewTasks > 0) attentionItems.push(`${reviewTasks} tugas menunggu pengecekan`);
   if (pendingFinanceCount > 0)
-    attentionItems.push(`${pendingFinanceCount} catatan kas perlu verifikasi`);
+    attentionItems.push(
+      reviewer
+        ? `${pendingFinanceCount} pengajuan kas menunggu verifikasi Anda`
+        : `${pendingFinanceCount} pengajuan kas Anda menunggu verifikasi CFO/CEO`
+    );
 
   const activeUserProfile = getCoFounderProfile(user.name, user.division);
   const isWorkspaceEmpty =
-    totalTasks === 0 && leads.length === 0 && financeRecords.length === 0;
+    totalTasks === 0 && leads.length === 0 && ledgerRows.length === 0;
 
   return (
       <AppShell
@@ -145,7 +145,7 @@ export default async function HomePage() {
         activeSprint={activeSprint}
         sprints={sprints}
         teamMembers={teamMembers}
-        trashCount={trashCount}
+        trashCount={trashCount} financePendingCount={financePendingCount}
       >
       <div className="space-y-6">
         {/* Banner Sambutan (.aurora-card) */}
@@ -298,12 +298,12 @@ export default async function HomePage() {
           </Link>
 
           <Link
-            href="/keuangan"
+            href={reviewer && pendingFinanceCount > 0 ? "/spreadsheets?tab=persetujuan" : "/laporan-keuangan"}
             className="apple-card group p-5 max-md:col-span-2 max-md:rounded-2xl max-md:p-3.5 max-md:shadow-[0_2px_10px_-4px_rgba(15,76,58,0.08)] transition-all hover:border-black/[0.12] active:scale-[0.99]"
           >
             <div className="flex items-center justify-between max-md:flex-row-reverse max-md:justify-end max-md:gap-2.5">
               <span className="text-[13px] font-medium text-[#6E6E73] max-md:text-xs max-md:font-normal max-md:leading-snug max-md:text-[#64748B]">
-                Saldo Kas Disetujui
+                Kas Cadangan Studio
               </span>
               <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#FEF3C7] text-[#B45309] max-md:h-9 max-md:w-9 max-md:rounded-full">
                 <Wallet className="h-4 w-4" strokeWidth={1.75} />

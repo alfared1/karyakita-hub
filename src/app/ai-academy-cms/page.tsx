@@ -14,7 +14,7 @@ import { participantSelect } from "@/lib/academy-server";
 export const dynamic = "force-dynamic";
 
 export default async function AcademyCmsPage() {
-  const { user, activeSprint, sprints, teamMembers, trashCount } = await requirePageContext();
+  const { user, activeSprint, sprints, teamMembers, trashCount, financePendingCount } = await requirePageContext();
 
   const order = [{ sortOrder: "asc" as const }, { createdAt: "asc" as const }];
   let data;
@@ -28,7 +28,7 @@ export default async function AcademyCmsPage() {
     // P2021: tabel belum dibuat — skema belum di-push ke database.
     if (!(err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2021")) throw err;
     return (
-      <AppShell user={user} activeSprint={activeSprint} sprints={sprints} teamMembers={teamMembers} trashCount={trashCount}>
+      <AppShell user={user} activeSprint={activeSprint} sprints={sprints} teamMembers={teamMembers} trashCount={trashCount} financePendingCount={financePendingCount}>
         <div className="apple-card mx-auto max-w-xl p-6 text-center">
           <h2 className="font-heading text-[20px] font-bold text-[#1D1D1F]">AI Academy CMS belum siap</h2>
           <p className="mt-2 text-[14px] text-[#6E6E73]">
@@ -50,7 +50,7 @@ export default async function AcademyCmsPage() {
   const iso = (d: Date | null) => (d ? d.toISOString() : null);
 
   return (
-    <AppShell user={user} activeSprint={activeSprint} sprints={sprints} teamMembers={teamMembers} trashCount={trashCount}>
+    <AppShell user={user} activeSprint={activeSprint} sprints={sprints} teamMembers={teamMembers} trashCount={trashCount} financePendingCount={financePendingCount}>
       <div className="space-y-5">
         <div>
           <h2 className="font-heading text-[22px] font-bold tracking-[-0.02em] text-[#1D1D1F]">AI Academy CMS</h2>

@@ -24,7 +24,6 @@ import {
   Search,
   Trash2,
   Users,
-  Wallet,
   X,
 } from "lucide-react";
 import { Role } from "@prisma/client";
@@ -45,6 +44,7 @@ import { PullDownMenu } from "@/components/ui/pulldown-menu";
 import { getCoFounderProfile } from "@/lib/team-profiles";
 import { ROLE_META } from "@/lib/constants";
 import { cn } from "@/lib/utils";
+import { FINANCE_PENDING_EVENT } from "@/lib/finance-events";
 
 interface AppShellProps {
   children: React.ReactNode;
@@ -66,6 +66,8 @@ interface AppShellProps {
   sprints?: Array<{ id: string; title: string }>;
   teamMembers?: Array<{ id: string; name: string; division: string }>;
   trashCount?: number;
+  /** Jumlah pengajuan Maker-Checker PENDING (badge menu Pembukuan, hanya CEO & CFO). */
+  financePendingCount?: number;
 }
 
 const NAV_ITEMS: Array<{ href: string; label: string; mobileLabel: string; icon: React.ElementType; roles?: Role[] }> = [
@@ -73,9 +75,8 @@ const NAV_ITEMS: Array<{ href: string; label: string; mobileLabel: string; icon:
   { href: "/tugas", label: "Papan Tugas", mobileLabel: "Tugas", icon: CheckSquare },
   { href: "/tim", label: "Program Kerja Tim", mobileLabel: "Tim", icon: Users },
   { href: "/klien", label: "Prospek Klien", mobileLabel: "Prospek", icon: BriefcaseBusiness },
-  { href: "/keuangan", label: "Keuangan & Kas", mobileLabel: "Kas", icon: Wallet },
-  // Tingkat 1: workspace baca-tulis khusus CEO & CFO. Tingkat 2: ringkasan baca saja untuk seluruh Co-Founder.
-  { href: "/spreadsheets", label: "Pembukuan & Spreadsheets", mobileLabel: "Pembukuan", icon: Sheet, roles: [Role.SUPER_ADMIN, Role.FINANCE_ADMIN] },
+  // Satu alur keuangan: Pembukuan (baca-tulis + Persetujuan Kas, khusus CEO & CFO) dan Laporan Keuangan (semua Co-Founder).
+  { href: "/spreadsheets", label: "Pembukuan", mobileLabel: "Pembukuan", icon: Sheet, roles: [Role.SUPER_ADMIN, Role.FINANCE_ADMIN] },
   { href: "/laporan-keuangan", label: "Laporan Keuangan", mobileLabel: "Laporan", icon: FileBarChart2 },
   { href: "/monev", label: "Media & Monev", mobileLabel: "Monev", icon: BarChart3 },
   { href: "/asisten", label: "Asisten AI", mobileLabel: "Asisten", icon: MessageSquareText },
@@ -89,6 +90,7 @@ export function AppShell({
   activeSprint,
   teamMembers = [],
   trashCount = 0,
+  financePendingCount = 0,
 }: AppShellProps) {
   const pathname = usePathname();
   const router = useRouter();
@@ -104,6 +106,19 @@ export function AppShell({
   const [logoutOpen, setLogoutOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const mainRef = useRef<HTMLElement>(null);
+  const [pendingFinance, setPendingFinance] = useState(financePendingCount);
+
+  useEffect(() => setPendingFinance(financePendingCount), [financePendingCount]);
+  useEffect(() => {
+    // Antrean Persetujuan Kas / form pengajuan mengabarkan jumlah PENDING terbaru tanpa muat ulang halaman.
+    const onPending = (e: Event) => {
+      const n = (e as CustomEvent<number>).detail;
+      if (typeof n === "number" && Number.isFinite(n)) setPendingFinance(Math.max(0, n));
+    };
+    window.addEventListener(FINANCE_PENDING_EVENT, onPending);
+    return () => window.removeEventListener(FINANCE_PENDING_EVENT, onPending);
+  }, []);
+  const navBadge = (href: string) => (href === "/spreadsheets" && pendingFinance > 0 ? pendingFinance : 0);
 
   // Quick Add Task modal state
   const [quickTaskOpen, setQuickTaskOpen] = useState(false);
@@ -244,12 +259,21 @@ export function AppShell({
                   />
                   <span className="line-clamp-2 leading-snug">{item.label}</span>
                 </span>
-                {isPending && (
+                {isPending ? (
                   <Loader2
                     className="h-3.5 w-3.5 shrink-0 animate-spin text-[#0F4C3A]"
                     strokeWidth={2}
                   />
-                )}
+                ) : navBadge(item.href) > 0 ? (
+                  <span
+                    data-nav-badge={item.href}
+                    className="inline-flex min-w-[20px] shrink-0 items-center justify-center rounded-full bg-[#B45309] px-1.5 py-0.5 text-[11px] font-bold leading-none tabular-nums text-white"
+                  >
+                    <span className="sr-only">, </span>
+                    {navBadge(item.href)}
+                    <span className="sr-only"> pengajuan menunggu verifikasi</span>
+                  </span>
+                ) : null}
               </Link>
             );
           })}
@@ -543,6 +567,7 @@ export function AppShell({
       {/* Navigasi mobile < 768px: bottom bar 5 tab, FAB kontekstual, sheet Akun */}
       <MobileBottomNav
         role={user.role}
+        badges={{ "/spreadsheets": pendingFinance }}
         accountOpen={accountOpen}
         onAccount={() => setAccountOpen(true)}
         navigatingHref={navigatingHref}
@@ -567,7 +592,7 @@ export function AppShell({
         aria-label="Navigasi Bawah Tablet"
         className="apple-glass fixed inset-x-0 bottom-0 z-20 hidden grid-cols-5 border-t border-black/[0.08] px-1 py-1.5 md:grid lg:hidden print:hidden"
       >
-        {NAV_ITEMS.slice(0, 5).map((item) => {
+        {visibleNav.slice(0, 5).map((item) => {
           const Icon = item.icon;
           const active =
             item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);

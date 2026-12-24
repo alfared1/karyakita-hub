@@ -33,7 +33,7 @@ export async function GET() {
   const session = await getActiveSession();
   if (!session) return unauthorizedResponse();
 
-  const [taskAgg, leadAgg, financeGroups, mediaAgg, sprints, users, academySig, articleSig] = await Promise.all([
+  const [taskAgg, leadAgg, financeGroups, mediaAgg, sprints, users, academySig, articleSig, ledgerAgg] = await Promise.all([
     prisma.task.aggregate({
       _count: { _all: true },
       _max: { updatedAt: true, deletedAt: true },
@@ -45,7 +45,7 @@ export async function GET() {
     prisma.financeRecord.groupBy({
       by: ["status"],
       _count: { _all: true },
-      _max: { createdAt: true },
+      _max: { createdAt: true, reviewedAt: true },
     }),
     prisma.mediaMetric.aggregate({
       _count: { _all: true },
@@ -72,10 +72,14 @@ export async function GET() {
     }),
     academySignature(),
     articleSignature(),
+    // Pembukuan (Single Source of Truth): posting Maker-Checker & edit CFO ikut menyegarkan Laporan Keuangan.
+    prisma.financeTransaction
+      .aggregate({ _count: { _all: true }, _max: { updatedAt: true } })
+      .catch(() => null),
   ]);
 
   const finSig = financeGroups
-    .map((g) => `${g.status}:${g._count._all}:${g._max.createdAt?.getTime() ?? 0}`)
+    .map((g) => `${g.status}:${g._count._all}:${g._max.createdAt?.getTime() ?? 0}:${g._max.reviewedAt?.getTime() ?? 0}`)
     .sort()
     .join(",");
 
@@ -91,6 +95,7 @@ export async function GET() {
     `t:${taskAgg._count._all}:${taskAgg._max.updatedAt?.getTime() ?? 0}:${taskAgg._max.deletedAt?.getTime() ?? 0}`,
     `l:${leadAgg._count._all}:${leadAgg._max.updatedAt?.getTime() ?? 0}:${leadAgg._max.deletedAt?.getTime() ?? 0}`,
     `f:${finSig}`,
+    `fl:${ledgerAgg?._count._all ?? 0}:${ledgerAgg?._max.updatedAt?.getTime() ?? 0}`,
     `m:${mediaAgg._count._all}:${mediaAgg._max.createdAt?.getTime() ?? 0}`,
     `s:${sprintSig}`,
     `u:${userSig}`,

@@ -1,5 +1,7 @@
 import React from "react";
-import { FinanceStatus, FinanceType, LeadStage } from "@prisma/client";
+import { LeadStage } from "@prisma/client";
+import { ACTIVE_ONLY } from "@/lib/finance-server";
+import { summarize } from "@/lib/finance-ledger";
 import { AppShell } from "@/components/shared/app-shell";
 import { MonevClient } from "@/components/monev/monev-client";
 import { prisma } from "@/lib/prisma";
@@ -8,9 +10,9 @@ import { requirePageContext } from "@/lib/server-shell";
 export const dynamic = "force-dynamic";
 
 export default async function MonevPage() {
-  const { user, activeSprint, sprints: shellSprints, teamMembers, trashCount } = await requirePageContext();
+  const { user, activeSprint, sprints: shellSprints, teamMembers, trashCount, financePendingCount } = await requirePageContext();
 
-  const [sprints, financeRecords, leads] = await Promise.all([
+  const [sprints, ledgerRows, leads] = await Promise.all([
     prisma.weeklySprint.findMany({
       orderBy: { startDate: "desc" },
       include: {
@@ -36,9 +38,10 @@ export default async function MonevPage() {
         },
       },
     }),
-    prisma.financeRecord.findMany({
-      where: { status: FinanceStatus.APPROVED },
-      select: { type: true, amount: true },
+    // Saldo kas dari Pembukuan aktif (Single Source of Truth), sama dengan Laporan Keuangan
+    prisma.financeTransaction.findMany({
+      where: { status: { not: "DIBATALKAN" }, ...ACTIVE_ONLY },
+      select: { month: true, type: true, category: true, amountIdr: true, status: true },
     }),
     prisma.clientLead.findMany({
       where: { deletedAt: null },
@@ -46,11 +49,7 @@ export default async function MonevPage() {
     }),
   ]);
 
-  let netCashBalance = 0;
-  for (const r of financeRecords) {
-    if (r.type === FinanceType.INCOME) netCashBalance += r.amount;
-    else netCashBalance -= r.amount;
-  }
+  const netCashBalance = summarize(ledgerRows).cash;
 
   const dealCount = leads.filter((l) => l.stage === LeadStage.DEAL).length;
   const activeLeadsCount = leads.filter(
@@ -73,7 +72,7 @@ export default async function MonevPage() {
       activeSprint={activeSprint}
       sprints={shellSprints}
       teamMembers={teamMembers}
-      trashCount={trashCount}
+      trashCount={trashCount} financePendingCount={financePendingCount}
     >
       <MonevClient
         initialSprints={serializedSprints}

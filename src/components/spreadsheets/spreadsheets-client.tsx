@@ -16,9 +16,12 @@ import { SheetTransactions, EMPTY_FILTERS, filterTxns, type TxnFilters } from "@
 import { SheetCashflow, SheetSyirkah, modeLabel } from "@/components/spreadsheets/sheet-analysis";
 import { SheetLeases } from "@/components/spreadsheets/sheet-leases";
 import { SheetCatalog } from "@/components/spreadsheets/sheet-catalog";
+import { SheetApprovals } from "@/components/spreadsheets/sheet-approvals";
+import type { SubmissionDTO } from "@/components/finance-submissions/submission-ui";
 import { SHEET_TITLE, cashflowSheet, catalogSheet, leasesSheet, syirkahSheet, transactionsSheet } from "@/components/spreadsheets/sheet-data";
 
 const WEIGHTS_KEY = "kk_syirkah_weights_v1";
+const NO_SUBMISSIONS: SubmissionDTO[] = [];
 const QUICK: { id: SheetId; label: string; icon: React.ElementType }[] = [
   { id: "transaksi", label: "Transaksi", icon: ReceiptText },
   { id: "syirkah", label: "Bagi Hasil", icon: HandCoins },
@@ -56,6 +59,9 @@ export function SpreadsheetsClient({
   initialLeases,
   initialBinCount = 0,
   canPurge = false,
+  initialSubmissions = NO_SUBMISSIONS,
+  currentUserId = "",
+  initialSheet = "transaksi",
 }: {
   initialTransactions: TxnItem[];
   initialLeases: LeaseItem[];
@@ -63,6 +69,11 @@ export function SpreadsheetsClient({
   initialBinCount?: number;
   /** Hapus Permanen hanya dirender untuk SUPER_ADMIN. */
   canPurge?: boolean;
+  /** Antrean Maker-Checker (tab Persetujuan Kas). */
+  initialSubmissions?: SubmissionDTO[];
+  currentUserId?: string;
+  /** Tab awal dari ?tab= (mis. redirect /keuangan → persetujuan). */
+  initialSheet?: SheetId;
 }) {
   // Berisi baris aktif + Arsip (Sampah tidak pernah dikirim). Rumus & daftar harian memakai baris aktif saja.
   const [allTxns, setTxns] = useState(initialTransactions);
@@ -74,7 +85,10 @@ export function SpreadsheetsClient({
   const [binCount, setBinCount] = useState(initialBinCount);
   const [binTarget, setBinTarget] = useState<BinTarget | null>(null);
   const [archivingId, setArchivingId] = useState<string | null>(null);
-  const [sheet, setSheet] = useState<SheetId>("transaksi");
+  const [sheet, setSheet] = useState<SheetId>(initialSheet);
+  const [submissions, setSubmissions] = useState<SubmissionDTO[]>(initialSubmissions);
+  const pendingSubmissions = submissions.filter((s) => s.status === "PENDING").length;
+  useEffect(() => setSubmissions(initialSubmissions), [initialSubmissions]);
   const [filters, setFilters] = useState<TxnFilters>(EMPTY_FILTERS);
   const [toast, setToast] = useState<{ msg: string; tone: "ok" | "error" } | null>(null);
   const [savedAt, setSavedAt] = useState<string | null>(null);
@@ -181,8 +195,9 @@ export function SpreadsheetsClient({
   const buildSheet = (id: SheetId) =>
     id === "transaksi" ? transactionsSheet(txns) : id === "aruskas" ? cashflowSheet(cashflowRows) : id === "syirkah" ? syirkahSheet(syirkah, modeLabel(mode)) : id === "sewa" ? leasesSheet(leases) : catalogSheet();
 
+  const noCopy = sheet === "sampah" || sheet === "persetujuan";
   async function copyActive() {
-    if (sheet === "sampah") return;
+    if (noCopy) return;
     const ok = await copyText(toTsv(buildSheet(sheet)));
     notify(ok ? "Tab tersalin! Tekan Ctrl+V langsung di Google Sheets." : "Clipboard tidak diizinkan browser. Coba lagi dari tombol yang sama.", ok ? "ok" : "error");
   }
@@ -207,6 +222,7 @@ export function SpreadsheetsClient({
       return { rows: `${leases.length} kontrak`, sum: `MRR ${rp(a.mrr)}` };
     }
     if (sheet === "sampah") return { rows: `${binCount} item di Sampah`, sum: "Sampah & Arsip tidak dihitung dalam rumus" };
+    if (sheet === "persetujuan") return { rows: `${pendingSubmissions} pengajuan menunggu`, sum: "Pengajuan baru dihitung setelah disetujui & tercatat" };
     const scoped = sheet === "transaksi" ? filterTxns(txns, filters) : sheet === "aruskas" ? cashflowRows : txns;
     const active = scoped.filter((t) => t.status !== "DIBATALKAN");
     const sum = active.reduce((s, t) => s + t.amountIdr, 0);
@@ -215,7 +231,7 @@ export function SpreadsheetsClient({
   })();
 
   return (
-    <div className="space-y-4 pb-12" data-spreadsheets="">
+    <div className="space-y-4 pb-12 md:pb-40" data-spreadsheets="">
       <style>{`@media print { @page { size: A4 landscape; margin: 10mm; } body { background: #fff !important; } }`}</style>
       <PrintLetterhead title={`Spreadsheets Keuangan & Operasional 2026 · ${SHEET_TITLE[sheet]}`} subtitle={`Dicetak ${wibStamp(new Date())} · Dokumen internal CEO & CFO`} />
 
@@ -276,7 +292,7 @@ export function SpreadsheetsClient({
             <Link href="/laporan-keuangan" className="mt-0.5 inline-block text-[12.5px] font-semibold text-[#0F4C3A] hover:underline">Lihat Laporan Keuangan Eksekutif →</Link>
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
-            <button type="button" data-export="tsv" onClick={() => void copyActive()} disabled={sheet === "sampah"} title={sheet === "sampah" ? "Tab Sampah & Arsip tidak disalin ke Google Sheets" : undefined} className={cn(ACTION, "border border-[rgba(15,76,58,0.14)] bg-white text-[#0F4C3A] hover:bg-[#EEF5F2] disabled:cursor-not-allowed disabled:opacity-50")}>
+            <button type="button" data-export="tsv" onClick={() => void copyActive()} disabled={noCopy} title={noCopy ? "Tab ini tidak disalin ke Google Sheets" : undefined} className={cn(ACTION, "border border-[rgba(15,76,58,0.14)] bg-white text-[#0F4C3A] hover:bg-[#EEF5F2] disabled:cursor-not-allowed disabled:opacity-50")}>
               <ClipboardCopy className="h-4 w-4" /> Salin Tab Aktif (Google Sheets)
             </button>
             <button type="button" data-export="xlsx" onClick={downloadXlsx} className={cn(ACTION, "border border-[rgba(15,76,58,0.14)] bg-white text-[#0F4C3A] hover:bg-[#EEF5F2]")}>
@@ -287,7 +303,7 @@ export function SpreadsheetsClient({
             </button>
           </div>
         </div>
-        <UnderlineTabs ariaLabel="Sheet pembukuan" tabs={SHEETS.map((s) => ({ id: s.id, label: s.label, badge: s.id === "sampah" ? binCount : undefined }))} value={sheet} onChange={setSheet} />
+        <UnderlineTabs ariaLabel="Sheet pembukuan" tabs={SHEETS.map((s) => ({ id: s.id, label: s.label, badge: s.id === "sampah" ? binCount : s.id === "persetujuan" ? pendingSubmissions : undefined, badgeTone: s.id === "persetujuan" ? ("amber" as const) : undefined }))} value={sheet} onChange={setSheet} />
       </header>
 
       <div role="tabpanel" aria-label={SHEET_TITLE[sheet]} data-active-sheet={sheet}>
@@ -347,6 +363,9 @@ export function SpreadsheetsClient({
             onDelete={(l) => setBinTarget({ kind: "lease", item: l })}
             archivingId={archivingId}
           />
+        )}
+        {sheet === "persetujuan" && (
+          <SheetApprovals items={submissions} onItems={setSubmissions} currentUserId={currentUserId} onPosted={onTxn} notify={notify} />
         )}
         {sheet === "sampah" && <SheetTrash canPurge={canPurge} notify={notify} onRestored={onRestored} onCount={setBinCount} />}
         {sheet === "harga" && (

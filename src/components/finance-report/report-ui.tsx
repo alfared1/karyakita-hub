@@ -141,7 +141,7 @@ export function UnderlineTabs<T extends string>({
   ariaLabel,
   className,
 }: {
-  tabs: { id: T; label: string; badge?: number }[];
+  tabs: { id: T; label: string; badge?: number; badgeTone?: "rose" | "amber" }[];
   value: T;
   onChange: (id: T) => void;
   ariaLabel: string;
@@ -214,7 +214,7 @@ export function UnderlineTabs<T extends string>({
           >
             {t.label}
             {t.badge ? (
-              <span data-tab-badge={t.badge} className="ml-1.5 inline-flex min-w-[20px] items-center justify-center rounded-full bg-[#FEF2F2] px-1.5 py-px align-[1px] text-[11px] font-bold tabular-nums text-[#B91C1C]">
+              <span data-tab-badge={t.badge} className={cn("ml-1.5 inline-flex min-w-[20px] items-center justify-center rounded-full px-1.5 py-px align-[1px] text-[11px] font-bold tabular-nums", t.badgeTone === "amber" ? "bg-[#B45309] text-white" : "bg-[#FEF2F2] text-[#B91C1C]")}>
                 <span className="sr-only">, </span>
                 {t.badge}
                 <span className="sr-only"> item</span>
@@ -485,6 +485,30 @@ export function ReserveProgress({ r }: { r: SyirkahResult }) {
   );
 }
 
+/** Graduation Rule untuk halaman transparansi: progress Deep Emerald menuju kas cadangan Rp3.500.000 + fase aktif. */
+export function GraduationProgress({ r }: { r: SyirkahResult }) {
+  const reached = r.cash >= CASH_RESERVE_TARGET_IDR;
+  const ratio = CASH_RESERVE_TARGET_IDR > 0 ? Math.max(0, r.cash) / CASH_RESERVE_TARGET_IDR : 0;
+  return (
+    <div className="space-y-2" data-graduation="">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-[13px] font-semibold text-[#18221F]">Graduation Rule · Kas Cadangan Studio</p>
+        <span
+          data-graduation-phase={reached ? 2 : 1}
+          className={cn("inline-flex rounded-full px-2.5 py-0.5 text-[11.5px] font-semibold leading-snug", reached ? "bg-[#0F4C3A] text-white" : "bg-[#EEF5F2] text-[#0F4C3A]")}
+        >
+          {reached ? "Fase 2 Tercapai · 30% Laba Ditahan / 70% Bagi Hasil" : "Fase 1 Aktif · 70% Laba Ditahan / 30% Bagi Hasil"}
+        </span>
+      </div>
+      <ProgressBar value={ratio} label="Progres kas cadangan menuju Rp3.500.000" tone="emerald" />
+      <p className="text-[12.5px] tabular-nums text-[#5F6B66]" data-graduation-amount="">
+        <span className="font-semibold text-[#18221F]">{rp(r.cash)}</span> / {rp(CASH_RESERVE_TARGET_IDR)} ({pct(Math.min(ratio, 1), 0)})
+        {reached ? " · ambang Fase 2 tercapai" : ` · kurang ${rp(CASH_RESERVE_TARGET_IDR - r.cash)} menuju Fase 2`}
+      </p>
+    </div>
+  );
+}
+
 export function SyirkahFlow({ r }: { r: SyirkahResult }) {
   const rows: { label: string; value: number; note?: string; strong?: boolean; tone?: "amber" | "emerald" }[] = [
     { label: "Laba Operasional", value: r.profit, note: "Pemasukan − Pengeluaran (tanpa Dibatalkan)" },
@@ -572,7 +596,8 @@ export function PrintLetterhead({ title, subtitle }: { title: string; subtitle: 
       <p className="font-heading text-[16px] font-bold text-[#0F4C3A]">KaryaKita AI &amp; Venture Studio</p>
       <p className="text-[11px] text-[#5F6B66]">Rekening BSI 7350300672 a.n. Syauqi Muhammad Al Fatih · Payment Gateway Mayar · WhatsApp Bisnis +62 856-5950-6628</p>
       <p className="mt-2 font-heading text-[14px] font-bold text-[#18221F]">{title}</p>
-      <p className="text-[11px] text-[#5F6B66]">{subtitle}</p>
+      {/* Subjudul memuat jam "Dicetak …" yang dihitung saat render; server & browser bisa berbeda menit. */}
+      <p className="text-[11px] text-[#5F6B66]" suppressHydrationWarning>{subtitle}</p>
     </div>
   );
 }

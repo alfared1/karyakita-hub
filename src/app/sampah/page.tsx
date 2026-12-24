@@ -7,7 +7,7 @@ import { requirePageContext } from "@/lib/server-shell";
 export const dynamic = "force-dynamic";
 
 export default async function SampahPage() {
-  const { user, activeSprint, sprints, teamMembers, trashCount } =
+  const { user, activeSprint, sprints, teamMembers, trashCount, financePendingCount } =
     await requirePageContext();
 
   const [trashedTasks, trashedLeads] = await Promise.all([
@@ -81,7 +81,7 @@ export default async function SampahPage() {
       activeSprint={activeSprint}
       sprints={sprints}
       teamMembers={teamMembers}
-      trashCount={trashCount}
+      trashCount={trashCount} financePendingCount={financePendingCount}
     >
       <div className="space-y-5">
         <div>

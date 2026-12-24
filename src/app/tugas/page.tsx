@@ -16,7 +16,7 @@ interface TugasPageProps {
 }
 
 export default async function TugasPage({ searchParams }: TugasPageProps) {
-  const { user, activeSprint, sprints: shellSprints, teamMembers, trashCount } = await requirePageContext();
+  const { user, activeSprint, sprints: shellSprints, teamMembers, trashCount, financePendingCount } = await requirePageContext();
   const params = await searchParams;
 
   const [sprints, members, tasks] = await Promise.all([
@@ -69,7 +69,7 @@ export default async function TugasPage({ searchParams }: TugasPageProps) {
       activeSprint={activeSprint}
       sprints={shellSprints}
       teamMembers={teamMembers}
-      trashCount={trashCount}
+      trashCount={trashCount} financePendingCount={financePendingCount}
     >
       <div className="space-y-5">
         <div>

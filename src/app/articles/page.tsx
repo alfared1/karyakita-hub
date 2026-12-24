@@ -10,8 +10,8 @@ import { serializeArticle } from "@/components/articles/types";
 export const dynamic = "force-dynamic";
 
 export default async function ArticlesPage() {
-  const { user, activeSprint, sprints, teamMembers, trashCount } = await requirePageContext();
-  const shell = { user, activeSprint, sprints, teamMembers, trashCount };
+  const { user, activeSprint, sprints, teamMembers, trashCount, financePendingCount } = await requirePageContext();
+  const shell = { user, activeSprint, sprints, teamMembers, trashCount, financePendingCount };
 
   let rows;
   try {

@@ -12,8 +12,8 @@ export const dynamic = "force-dynamic";
 
 export default async function EditArticlePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { user, activeSprint, sprints, teamMembers, trashCount } = await requirePageContext();
-  const shell = { user, activeSprint, sprints, teamMembers, trashCount };
+  const { user, activeSprint, sprints, teamMembers, trashCount, financePendingCount } = await requirePageContext();
+  const shell = { user, activeSprint, sprints, teamMembers, trashCount, financePendingCount };
 
   let row;
   try {

@@ -22,6 +22,8 @@ import {
 } from "lucide-react";
 import { Role } from "@prisma/client";
 import { cn } from "@/lib/utils";
+import { KaryaKitaAIIcon } from "@/components/KaryaKitaAIIcon";
+import { toggleAIAssistant } from "@/components/FloatingAIAssistant";
 import { ROLE_META } from "@/lib/constants";
 import { UserAvatar } from "@/components/shared/user-avatar";
 import { ExamModeSwitch } from "@/components/shared/exam-mode-switch";
@@ -68,41 +70,58 @@ export function MobileTopBar({
   return (
     <header
       data-mobile-topbar=""
-      className="sticky top-0 z-30 grid grid-cols-[44px_1fr_44px] items-center gap-1 bg-gradient-to-r from-[#0F4C3A] to-[#15634D] px-3 pb-2 pt-[calc(0.5rem+env(safe-area-inset-top))] text-white md:hidden print:hidden"
+      className="sticky top-0 z-30 grid grid-cols-[1fr_auto_1fr] items-center gap-1 bg-gradient-to-r from-[#0F4C3A] to-[#15634D] px-3 pb-2 pt-[calc(0.5rem+env(safe-area-inset-top))] text-white md:hidden print:hidden"
     >
       {sub ? (
         <button
           type="button"
           aria-label="Kembali"
           onClick={() => (window.history.length > 1 ? router.back() : router.push("/"))}
-          className={btn}
+          className={cn(btn, "justify-self-start")}
         >
           <ArrowLeft className="h-[18px] w-[18px]" strokeWidth={2} />
         </button>
       ) : (
-        <button type="button" aria-label="Pencarian Cepat" onClick={onSearch} className={btn}>
+        <button type="button" aria-label="Pencarian Cepat" onClick={onSearch} className={cn(btn, "justify-self-start")}>
           <Search className="h-[18px] w-[18px]" strokeWidth={2} />
         </button>
       )}
-      <h1 className="flex min-w-0 items-center justify-center gap-1.5 text-center font-heading text-[16px] font-semibold tracking-[-0.01em] !text-white">
+      <h1 data-topbar-title="" className="flex min-w-0 max-w-[48vw] items-center justify-center gap-1.5 text-center font-heading text-[16px] font-semibold tracking-[-0.01em] !text-white">
         <span className="truncate">{title}</span>
         {loading && <Loader2 aria-label="Memuat" className="h-3.5 w-3.5 shrink-0 animate-spin text-white/80" strokeWidth={2} />}
       </h1>
-      <button type="button" aria-label="Buka akun & menu lainnya" onClick={onAccount} className="justify-self-end rounded-full ring-2 ring-white/30 transition active:scale-95 focus-visible:outline-none focus-visible:ring-white/70">
-        <UserAvatar name={user.name} avatarColor={user.avatarColor} size="sm" />
-      </button>
+      <div className="flex items-center justify-end gap-2">
+        {!pathname.startsWith("/asisten") && (
+          <button
+            type="button"
+            aria-label="Buka KaryaKita AI Asisten"
+            aria-haspopup="dialog"
+            onClick={toggleAIAssistant}
+            data-topbar-ai=""
+            className="inline-flex h-10 min-h-[40px] w-10 min-w-[40px] items-center justify-center rounded-full bg-white/15 transition hover:bg-white/25 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+          >
+            <KaryaKitaAIIcon size={26} variant="inverse" />
+          </button>
+        )}
+        <button type="button" aria-label="Buka akun & menu lainnya" onClick={onAccount} className="rounded-full ring-2 ring-white/30 transition active:scale-95 focus-visible:outline-none focus-visible:ring-white/70">
+          <UserAvatar name={user.name} avatarColor={user.avatarColor} size="sm" />
+        </button>
+      </div>
     </header>
   );
 }
 
 export function MobileBottomNav({
   role,
+  badges,
   accountOpen,
   onAccount,
   navigatingHref,
   onNavigate,
 }: {
   role: Role;
+  /** Angka kecil di pojok ikon tab (mis. pengajuan kas menunggu di tab Pembukuan). */
+  badges?: Record<string, number>;
   accountOpen: boolean;
   onAccount: () => void;
   navigatingHref: string | null;
@@ -133,7 +152,18 @@ export function MobileBottomNav({
             className={cn(cell, on || pending ? "font-semibold text-[#0F4C3A]" : "font-medium text-[#64748B]")}
           >
             {bar(on)}
-            {pending ? <Loader2 className="h-5 w-5 animate-spin" strokeWidth={2} /> : <Icon className="h-5 w-5" strokeWidth={on ? 2.2 : 1.8} />}
+            <span className="relative">
+              {pending ? <Loader2 className="h-5 w-5 animate-spin" strokeWidth={2} /> : <Icon className="h-5 w-5" strokeWidth={on ? 2.2 : 1.8} />}
+              {(badges?.[t.href] ?? 0) > 0 && (
+                <span
+                  data-nav-badge={t.href}
+                  className="absolute -right-2.5 -top-1.5 inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#B45309] px-1 text-[10px] font-bold leading-none tabular-nums text-white ring-2 ring-white"
+                >
+                  {badges![t.href] > 99 ? "99+" : badges![t.href]}
+                  <span className="sr-only"> pengajuan menunggu verifikasi</span>
+                </span>
+              )}
+            </span>
             <span>{t.label}</span>
           </Link>
         );
@@ -155,7 +185,7 @@ export function MobileBottomNav({
 }
 
 /** Halaman baca saja atau tanpa aksi tambah: FAB disembunyikan. */
-const FAB_HIDDEN = ["/laporan-keuangan", "/tim", "/sampah"];
+const FAB_HIDDEN = ["/tim", "/sampah"];
 
 /**
  * FAB `+` kontekstual: memicu tombol tambah utama halaman aktif (penanda `data-fab-action`).

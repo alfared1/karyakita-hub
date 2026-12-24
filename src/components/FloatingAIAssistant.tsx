@@ -15,14 +15,20 @@ const PAGE_LABELS: Array<[string, string]> = [
   ["/tugas", "Papan Tugas"],
   ["/tim", "Program Kerja Tim"],
   ["/klien", "Prospek Klien"],
-  ["/keuangan", "Keuangan & Kas"],
-  ["/spreadsheets", "Pembukuan & Spreadsheets"],
+  ["/spreadsheets", "Pembukuan"],
   ["/laporan-keuangan", "Laporan Keuangan"],
   ["/monev", "Media & Monev"],
   ["/ai-academy-cms", "AI Academy CMS"],
   ["/articles", "Artikel & Rilis"],
   ["/sampah", "Sampah & Arsip"],
 ];
+
+/** Dipancarkan tombol AI di Mobile Top App Bar untuk membuka/menutup panel yang sama. */
+export const AI_TOGGLE_EVENT = "karyakita:toggle-ai";
+
+export function toggleAIAssistant() {
+  window.dispatchEvent(new CustomEvent(AI_TOGGLE_EVENT));
+}
 
 export function pageLabelFor(pathname: string) {
   if (pathname === "/") return "Beranda";
@@ -45,7 +51,9 @@ function useAnyDialogOpen() {
 
 /**
  * Tombol melayang KaryaKita AI Asisten di setiap halaman dashboard.
- * Desktop: kanan bawah 56px dengan tooltip. HP: 50px di atas Bottom Nav, dan naik lagi bila FAB `+` tampil.
+ * Desktop (>= 768px): tombol melayang kanan bawah 56px dengan tooltip.
+ * HP (< 768px): tidak ada tombol melayang (agar tidak menumpuk dengan FAB `+`); panel dibuka dari
+ * tombol AI di Mobile Top App Bar lewat event `karyakita:toggle-ai` dan tampil sebagai bottom sheet.
  */
 export function FloatingAIAssistant({ fabVisible }: { fabVisible: boolean }) {
   const pathname = usePathname();
@@ -57,8 +65,16 @@ export function FloatingAIAssistant({ fabVisible }: { fabVisible: boolean }) {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") setOpen(false);
     };
+    const onToggle = () => {
+      setMounted(true);
+      setOpen((v) => !v);
+    };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener(AI_TOGGLE_EVENT, onToggle);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener(AI_TOGGLE_EVENT, onToggle);
+    };
   }, []);
 
   // Halaman Asisten AI sudah menampilkan ruang obrolan penuh.
@@ -82,7 +98,7 @@ export function FloatingAIAssistant({ fabVisible }: { fabVisible: boolean }) {
           setOpen(true);
         }}
         className={cn(
-          "group fixed right-4 z-40 flex h-[50px] w-[50px] items-center justify-center rounded-[16px] transition-transform duration-200 ease-out",
+          "group fixed right-4 z-40 hidden h-[50px] w-[50px] items-center justify-center rounded-[16px] transition-transform duration-200 ease-out md:flex",
           "drop-shadow-[0_10px_20px_rgba(15,76,58,0.28)] hover:-translate-y-1 hover:scale-[1.03] active:scale-95",
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/40 focus-visible:ring-offset-2",
           "md:right-6 md:z-50 md:h-14 md:w-14 print:hidden",

@@ -229,6 +229,8 @@ export type LeaseDTO = ReturnType<typeof serializeLease>;
 export interface ExecutiveSummary {
   month: string | null;
   generatedAt: string;
+  /** Waktu perubahan terakhir pada baris Pembukuan aktif (stempel verifikasi CFO/CEO). */
+  lastLedgerUpdate: string | null;
   summary: LedgerSummary;
   syirkah: SyirkahResult;
   reserveTarget: number;
@@ -238,7 +240,7 @@ export interface ExecutiveSummary {
 
 export async function buildExecutiveSummary(month: string | null): Promise<ExecutiveSummary> {
   const scoped = month && REPORT_MONTHS.includes(month) ? month : null;
-  const [rows, leases] = await Promise.all([
+  const [rows, leases, last] = await Promise.all([
     prisma.financeTransaction.findMany({
       where: { status: { not: "DIBATALKAN" }, ...ACTIVE_ONLY },
       select: { month: true, type: true, category: true, amountIdr: true, status: true },
@@ -247,11 +249,13 @@ export async function buildExecutiveSummary(month: string | null): Promise<Execu
       where: ACTIVE_ONLY,
       select: { billingCycle: true, recurringFeeIdr: true, status: true, nextDueDate: true },
     }),
+    prisma.financeTransaction.aggregate({ where: ACTIVE_ONLY, _max: { updatedAt: true } }),
   ]);
   const summary = summarize(rows, scoped);
   return {
     month: scoped,
     generatedAt: new Date().toISOString(),
+    lastLedgerUpdate: last._max.updatedAt ? last._max.updatedAt.toISOString() : null,
     summary,
     syirkah: computeSyirkah(summary.kpi.profit, summary.cash, "auto"),
     reserveTarget: CASH_RESERVE_TARGET_IDR,

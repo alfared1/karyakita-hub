@@ -78,6 +78,7 @@ export function MobileSheet({
   footer,
   floating,
   dataSheet,
+  footerClassName,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -87,6 +88,8 @@ export function MobileSheet({
   footer?: React.ReactNode;
   floating?: React.ReactNode;
   dataSheet?: string;
+  /** Override padding kaki sheet (mis. jarak safe-area lebih lega). */
+  footerClassName?: string;
 }) {
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
@@ -118,7 +121,7 @@ export function MobileSheet({
           </div>
           <ScrollFadeArea className={cn("min-h-0 flex-1 px-4 pb-4", floating && "pb-16")}>{children}</ScrollFadeArea>
           {footer && (
-            <div className="sticky bottom-0 shrink-0 border-t border-[#0F4C3A]/10 bg-white px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3">
+            <div className={cn("sticky bottom-0 shrink-0 border-t border-[#0F4C3A]/10 bg-white px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3", footerClassName)}>
               {floating && <div className="absolute -top-14 right-4 flex items-center gap-2">{floating}</div>}
               {footer}
             </div>

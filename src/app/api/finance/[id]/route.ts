@@ -1,71 +1,26 @@
-import { NextRequest, NextResponse } from "next/server";
-import { FinanceStatus } from "@prisma/client";
-import { prisma } from "@/lib/prisma";
-import {
-  canApproveFinance,
-  forbiddenResponse,
-  getActiveSession,
-  unauthorizedResponse,
-} from "@/lib/rbac";
-import { reviewFinanceSchema } from "@/lib/validators";
+import { NextRequest } from "next/server";
+import { firstIssue, guardLedger, json } from "@/lib/finance-server";
+import { REVIEW_FORBIDDEN, REVIEWER_ROLES, ReviewError, reviewSchema, reviewSubmission } from "@/lib/finance-submissions";
 
-export async function PATCH(
-  req: NextRequest,
-  context: { params: Promise<{ id: string }> }
-) {
-  const session = await getActiveSession();
-  if (!session) return unauthorizedResponse();
+export const dynamic = "force-dynamic";
 
-  if (!canApproveFinance(session.user.role)) {
-    return forbiddenResponse(
-      "Hanya Admin Keuangan atau Super Admin yang dapat memverifikasi transaksi."
-    );
-  }
-
+/**
+ * Rute verifikasi lama ({ status: "APPROVED" | "REJECTED" }). Diteruskan ke alur Maker-Checker resmi agar
+ * persetujuan selalu memposting ke Pembukuan dan penolakan tetap wajib beralasan.
+ */
+export async function PATCH(req: NextRequest, context: { params: Promise<{ id: string }> }) {
+  const g = await guardLedger(REVIEWER_ROLES, REVIEW_FORBIDDEN);
+  if (!g.ok) return g.response;
+  const body = (await req.json().catch(() => null)) as { status?: string; reviewNote?: string } | null;
+  const parsed = reviewSchema.safeParse(
+    body?.status === "APPROVED" ? { action: "APPROVE" } : body?.status === "REJECTED" ? { action: "REJECT", reviewNote: body.reviewNote } : body
+  );
+  if (!parsed.success) return json({ error: firstIssue(parsed.error) }, 400);
   const { id } = await context.params;
-  const existing = await prisma.financeRecord.findUnique({ where: { id } });
-  if (!existing) {
-    return NextResponse.json({ error: "Catatan keuangan tidak ditemukan." }, { status: 404 });
+  try {
+    return json(await reviewSubmission(id, g.user, parsed.data));
+  } catch (err) {
+    if (err instanceof ReviewError) return json({ error: err.message }, err.status);
+    throw err;
   }
-
-  if (existing.status !== FinanceStatus.PENDING) {
-    return NextResponse.json(
-      { error: "Transaksi ini sudah diverifikasi sebelumnya." },
-      { status: 400 }
-    );
-  }
-
-  // Maker-Checker ketat: pencatat transaksi tidak dapat menyetujui transaksinya sendiri
-  if (existing.createdById === session.user.id) {
-    return forbiddenResponse(
-      "Prinsip Maker-Checker: pencatat transaksi tidak dapat menyetujui transaksinya sendiri."
-    );
-  }
-
-  const body = await req.json().catch(() => null);
-  const parsed = reviewFinanceSchema.safeParse(body);
-  if (!parsed.success) {
-    return NextResponse.json(
-      { error: parsed.error.issues[0]?.message ?? "Status verifikasi tidak valid." },
-      { status: 400 }
-    );
-  }
-
-  const record = await prisma.financeRecord.update({
-    where: { id },
-    data: {
-      status: parsed.data.status,
-      approvedById: session.user.id,
-    },
-    include: {
-      createdBy: {
-        select: { id: true, name: true, fullName: true, division: true, avatarColor: true },
-      },
-      approvedBy: {
-        select: { id: true, name: true, fullName: true },
-      },
-    },
-  });
-
-  return NextResponse.json({ record });
 }

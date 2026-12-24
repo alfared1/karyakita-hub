@@ -9,7 +9,7 @@ import { isArticleOnboardingDone } from "@/lib/onboarding";
 export const dynamic = "force-dynamic";
 
 export default async function TimPage() {
-  const { user, activeSprint, sprints, teamMembers, trashCount } = await requirePageContext();
+  const { user, activeSprint, sprints, teamMembers, trashCount, financePendingCount } = await requirePageContext();
 
   const users = await prisma.user.findMany({
     orderBy: { createdAt: "asc" },
@@ -65,7 +65,7 @@ export default async function TimPage() {
       activeSprint={activeSprint}
       sprints={sprints}
       teamMembers={teamMembers}
-      trashCount={trashCount}
+      trashCount={trashCount} financePendingCount={financePendingCount}
     >
       <div className="space-y-5">
         <div>

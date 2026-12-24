@@ -92,10 +92,6 @@ export function canToggleAcademicFreeze(role: Role): boolean {
   return role === Role.SUPER_ADMIN || role === Role.OPS_ADMIN;
 }
 
-export function canApproveFinance(role: Role): boolean {
-  return role === Role.SUPER_ADMIN || role === Role.FINANCE_ADMIN;
-}
-
 export function canDeleteLead(role: Role): boolean {
   return role === Role.SUPER_ADMIN || role === Role.OPS_ADMIN || role === Role.TECH_CRM;
 }

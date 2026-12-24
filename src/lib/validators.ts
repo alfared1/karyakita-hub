@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { FinanceStatus, FinanceType, LeadStage, Role, TaskStatus } from "@prisma/client";
+import { LeadStage, Role, TaskStatus } from "@prisma/client";
 
 const optionalUrlSchema = z
   .string()
@@ -37,22 +37,6 @@ const sprintWeekSchema = z.union([z.literal(1), z.literal(2), z.literal(3), z.li
 const assignScopeSchema = z.enum(["INDIVIDUAL", "ALL_TEAM"], {
   errorMap: () => ({ message: "Cakupan penugasan tidak valid." }),
 });
-
-const requiredUrlSchema = z
-  .string()
-  .trim()
-  .min(1, "Tautan bukti wajib diisi.")
-  .refine(
-    (val) => {
-      try {
-        const parsed = new URL(val);
-        return parsed.protocol === "http:" || parsed.protocol === "https:";
-      } catch {
-        return false;
-      }
-    },
-    { message: "Masukkan tautan URL yang valid (contoh: https://drive.google.com/...)." }
-  );
 
 export const createTaskSchema = z
   .object({
@@ -116,21 +100,6 @@ export const createLeadSchema = z.object({
 });
 
 export const updateLeadSchema = createLeadSchema.partial();
-
-export const createFinanceSchema = z.object({
-  type: z.nativeEnum(FinanceType),
-  amount: z.coerce
-    .number({ invalid_type_error: "Nominal harus berupa angka." })
-    .int("Nominal harus bilangan bulat Rupiah.")
-    .positive("Nominal harus lebih dari Rp0.")
-    .max(500_000_000, "Nominal melebihi batas transaksi tunggal."),
-  description: z.string().trim().min(3, "Keterangan transaksi minimal 3 karakter.").max(300),
-  proofUrl: requiredUrlSchema,
-});
-
-export const reviewFinanceSchema = z.object({
-  status: z.enum([FinanceStatus.APPROVED, FinanceStatus.REJECTED]),
-});
 
 export const createMediaMetricSchema = z.object({
   sprintId: z.string().min(1, "Sprint wajib dipilih."),
