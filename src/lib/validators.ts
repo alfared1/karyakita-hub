@@ -94,7 +94,18 @@ export const updateTaskSchema = z
 export const createLeadSchema = z.object({
   businessName: z.string().trim().min(2, "Nama usaha minimal 2 karakter.").max(120),
   category: z.string().trim().min(2, "Kategori usaha wajib diisi.").max(80),
-  contactChannel: z.string().trim().max(160).optional().nullable(),
+  contactChannel: z.string().trim().max(160, "Kontak aktif maksimal 160 karakter.").optional().nullable(),
+  contactName: z.string().trim().max(120, "Nama PIC calon klien maksimal 120 karakter.").optional().nullable(),
+  leadSource: z.string().trim().max(160, "Sumber prospek maksimal 160 karakter.").optional().nullable(),
+  contactAddress: z
+    .string()
+    .trim()
+    .max(500, "Alamat / lokasi maksimal 500 karakter.")
+    .optional()
+    .nullable()
+    // Teks alamat bebas (boleh ada titik dua, mis. "Patokan: depan masjid"), tapi tautan wajib http(s).
+    .refine((v) => !v || !/^\s*(javascript|data|vbscript|file|blob):/i.test(v), "Link lokasi harus diawali https://.")
+    .refine((v) => !v || !/^[a-z][\w+.-]*:\/\//i.test(v) || /^https?:\/\//i.test(v), "Link lokasi harus diawali https://."),
   demoUrl: optionalUrlSchema,
   stage: z.nativeEnum(LeadStage).default(LeadStage.RISET),
   picId: z.string().min(1, "PIC wajib dipilih."),

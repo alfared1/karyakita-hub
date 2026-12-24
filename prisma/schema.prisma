@@ -132,12 +132,19 @@ model ClientLead {
   businessName   String
   category       String
   contactChannel String?
+  /// Detail kontak calon klien (aditif, opsional; diisi tim internal KaryaKita).
+  contactName    String?
+  leadSource     String?
+  contactAddress String?
   demoUrl        String?
   stage          LeadStage @default(RISET)
   picId          String
   pic            User      @relation("LeadPic", fields: [picId], references: [id])
   notes          String?
   nextFollowUp   DateTime?
+  /// Anggota tim yang mencatat prospek (dari sesi login). Null untuk data lama.
+  createdById    String?
+  createdByName  String?
   deletedAt      DateTime?
   deletedById    String?
   deletedBy      User?     @relation("LeadDeleter", fields: [deletedById], references: [id])

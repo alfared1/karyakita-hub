@@ -44,6 +44,9 @@ export async function PATCH(
       ...(parsed.data.contactChannel !== undefined
         ? { contactChannel: parsed.data.contactChannel?.trim() || null }
         : {}),
+      ...(parsed.data.contactName !== undefined ? { contactName: parsed.data.contactName?.trim() || null } : {}),
+      ...(parsed.data.leadSource !== undefined ? { leadSource: parsed.data.leadSource?.trim() || null } : {}),
+      ...(parsed.data.contactAddress !== undefined ? { contactAddress: parsed.data.contactAddress?.trim() || null } : {}),
       ...(parsed.data.demoUrl !== undefined ? { demoUrl: parsed.data.demoUrl?.trim() || null } : {}),
       ...(parsed.data.stage !== undefined ? { stage: parsed.data.stage } : {}),
       ...(parsed.data.picId !== undefined ? { picId: parsed.data.picId } : {}),

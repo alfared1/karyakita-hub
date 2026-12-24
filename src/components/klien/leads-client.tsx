@@ -10,6 +10,7 @@ import {
   Plus,
   Search,
   Lightbulb,
+  MapPin,
   Trash2,
 } from "lucide-react";
 import { LeadStage, Role } from "@prisma/client";
@@ -36,12 +37,24 @@ import { notifyWorkspaceMutation } from "@/components/shared/auto-live-sync";
 import { LEAD_STAGE_META } from "@/lib/constants";
 import { cn, formatTanggalSingkat, isValidHttpUrl } from "@/lib/utils";
 import { createLeadSchema, updateLeadSchema } from "@/lib/validators";
+import {
+  LeadContactFields,
+  LeadContactSummary,
+  emptyLeadContact,
+  leadContactFrom,
+  leadContactPayload,
+  type LeadContactValue,
+} from "@/components/klien/lead-contact";
 
 export interface LeadItem {
   id: string;
   businessName: string;
   category: string;
   contactChannel: string | null;
+  contactName?: string | null;
+  leadSource?: string | null;
+  contactAddress?: string | null;
+  createdByName?: string | null;
   demoUrl: string | null;
   stage: LeadStage;
   picId: string;
@@ -110,7 +123,7 @@ export function LeadsClient({
   const [editStage, setEditStage] = useState<LeadStage>(
     defaultLead?.stage ?? LeadStage.RISET
   );
-  const [editContact, setEditContact] = useState(defaultLead?.contactChannel ?? "");
+  const [editContact, setEditContact] = useState<LeadContactValue>(defaultLead ? leadContactFrom(defaultLead) : emptyLeadContact());
   const [editDemoUrl, setEditDemoUrl] = useState(defaultLead?.demoUrl ?? "");
   const [editPicId, setEditPicId] = useState(defaultLead?.picId ?? currentUser.id);
   const [editFollowUp, setEditFollowUp] = useState(
@@ -125,7 +138,7 @@ export function LeadsClient({
   const [createOpen, setCreateOpen] = useState(false);
   const [newBusinessName, setNewBusinessName] = useState("");
   const [newCategory, setNewCategory] = useState("");
-  const [newContact, setNewContact] = useState("");
+  const [newContact, setNewContact] = useState<LeadContactValue>(emptyLeadContact());
   const [newDemoUrl, setNewDemoUrl] = useState("");
   const [newStage, setNewStage] = useState<LeadStage>(LeadStage.RISET);
   const [newPicId, setNewPicId] = useState(currentUser.id);
@@ -164,7 +177,7 @@ export function LeadsClient({
   useEffect(() => {
     if (activeLead) {
       setEditStage(activeLead.stage);
-      setEditContact(activeLead.contactChannel ?? "");
+      setEditContact(leadContactFrom(activeLead));
       setEditDemoUrl(activeLead.demoUrl ?? "");
       setEditPicId(activeLead.picId);
       setEditFollowUp(activeLead.nextFollowUp ? activeLead.nextFollowUp.slice(0, 10) : "");
@@ -182,7 +195,9 @@ export function LeadsClient({
         q &&
         !lead.businessName.toLowerCase().includes(q) &&
         !lead.category.toLowerCase().includes(q) &&
-        !(lead.notes ?? "").toLowerCase().includes(q)
+        !(lead.notes ?? "").toLowerCase().includes(q) &&
+        !(lead.contactName ?? "").toLowerCase().includes(q) &&
+        !(lead.contactAddress ?? "").toLowerCase().includes(q)
       ) {
         return false;
       }
@@ -203,7 +218,7 @@ export function LeadsClient({
 
     const payload = {
       stage: editStage,
-      contactChannel: editContact.trim() || null,
+      ...leadContactPayload(editContact),
       demoUrl: editDemoUrl.trim() || null,
       picId: editPicId,
       nextFollowUp: editFollowUp || null,
@@ -275,7 +290,7 @@ export function LeadsClient({
     const payload = {
       businessName: newBusinessName,
       category: newCategory,
-      contactChannel: newContact.trim() || null,
+      ...leadContactPayload(newContact),
       demoUrl: newDemoUrl.trim() || null,
       stage: newStage,
       picId: newPicId,
@@ -309,7 +324,7 @@ export function LeadsClient({
       setCreateOpen(false);
       setNewBusinessName("");
       setNewCategory("");
-      setNewContact("");
+      setNewContact(emptyLeadContact());
       setNewDemoUrl("");
       setNewNotes("");
       setNewFollowUp("");
@@ -356,6 +371,8 @@ export function LeadsClient({
           </div>
         )}
 
+        <LeadContactSummary lead={activeLead} />
+
         {(editStage === LeadStage.DEMO_SIAP || editStage === LeadStage.OUTREACH) &&
           (!isValidHttpUrl(editDemoUrl) || !editFollowUp) && (
             <ContextualTipBanner
@@ -392,16 +409,9 @@ export function LeadsClient({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div>
-            <Label htmlFor={`${formId}-contact`}>Kanal Kontak</Label>
-            <Input
-              id={`${formId}-contact`}
-              value={editContact}
-              onChange={(e) => setEditContact(e.target.value)}
-              placeholder="WhatsApp · 0812..."
-            />
-          </div>
+        <LeadContactFields idPrefix={formId} value={editContact} onChange={setEditContact} />
+
+        <div className="grid grid-cols-1 gap-3">
           <div>
             <Label htmlFor={`${formId}-demo`}>Tautan Demo Produk</Label>
             <Input
@@ -643,6 +653,12 @@ export function LeadsClient({
                         </span>
                       )}
                     </div>
+                    {lead.contactAddress?.trim() && (
+                      <p className="mt-1.5 flex min-w-0 items-center gap-1 text-[12px] text-[#6E6E73]" data-lead-card-address="">
+                        <MapPin className="h-3 w-3 shrink-0 text-[#0F4C3A]" strokeWidth={1.9} />
+                        <span className="min-w-0 truncate">{lead.contactAddress}</span>
+                      </p>
+                    )}
                   </button>
                 );
               })}
@@ -703,7 +719,7 @@ export function LeadsClient({
 
       {/* Modal Tambah Prospek */}
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <DialogContent>
+        <DialogContent className="max-h-[90dvh] overflow-y-auto md:max-w-2xl" data-lead-create-dialog="">
           <DialogHeader>
             <DialogTitle>Tambah Prospek Klien</DialogTitle>
             <DialogDescription>
@@ -741,16 +757,9 @@ export function LeadsClient({
               </div>
             </div>
 
+            <LeadContactFields idPrefix="newLead" value={newContact} onChange={setNewContact} />
+
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div>
-                <Label htmlFor="newLeadContact">Kanal Kontak</Label>
-                <Input
-                  id="newLeadContact"
-                  value={newContact}
-                  onChange={(e) => setNewContact(e.target.value)}
-                  placeholder="WhatsApp / Instagram / Email"
-                />
-              </div>
               <div>
                 <Label>Tahap Awal</Label>
                 <PopUpSelect
@@ -765,9 +774,6 @@ export function LeadsClient({
                   }))}
                 />
               </div>
-            </div>
-
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <Label>PIC Prospek</Label>
                 <PopUpSelect
@@ -782,6 +788,9 @@ export function LeadsClient({
                   }))}
                 />
               </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <Label htmlFor="newLeadFollowUp">Jadwal Follow-Up</Label>
                 <Input
@@ -791,17 +800,16 @@ export function LeadsClient({
                   onChange={(e) => setNewFollowUp(e.target.value)}
                 />
               </div>
-            </div>
-
-            <div>
-              <Label htmlFor="newLeadDemo">Tautan Demo (Opsional)</Label>
-              <Input
-                id="newLeadDemo"
-                type="url"
-                value={newDemoUrl}
-                onChange={(e) => setNewDemoUrl(e.target.value)}
-                placeholder="https://demo.karyakita.id/..."
-              />
+              <div>
+                <Label htmlFor="newLeadDemo">Tautan Demo (Opsional)</Label>
+                <Input
+                  id="newLeadDemo"
+                  type="url"
+                  value={newDemoUrl}
+                  onChange={(e) => setNewDemoUrl(e.target.value)}
+                  placeholder="https://demo.karyakita.id/..."
+                />
+              </div>
             </div>
 
             <div>
