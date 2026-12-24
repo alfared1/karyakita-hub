@@ -35,6 +35,8 @@ import {
 } from "@/lib/constants";
 import { prisma } from "@/lib/prisma";
 import { requirePageContext } from "@/lib/server-shell";
+import { resolveToolAudience } from "@/lib/role-tools";
+import { QuickToolsDock } from "@/components/beranda/quick-tools-dock";
 import { BUSINESS_LINES, getCoFounderProfile } from "@/lib/team-profiles";
 import { formatRupiah, formatTanggalSingkat } from "@/lib/utils";
 
@@ -338,6 +340,12 @@ export default async function HomePage() {
             </div>
           </Link>
         </section>
+
+        {/* Perangkat Kerja Cepat — pintasan platform sesuai jabatan */}
+        <QuickToolsDock
+          audience={resolveToolAudience({ role: user.role, division: user.division, title: getCoFounderProfile(user.name)?.shortTitle })}
+          canSeeAll={user.role === "SUPER_ADMIN"}
+        />
 
         {/* Grid 2 Kolom (7:5) */}
         <section className="grid grid-cols-1 gap-6 lg:grid-cols-12">
