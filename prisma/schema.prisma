@@ -573,3 +573,24 @@ model FinanceProof {
 
   @@index([uploadedById, createdAt])
 }
+
+// Notulensi rapat Monev (aditif). Peserta & tindak lanjut disimpan sebagai JSON snapshot
+// agar riwayat tetap utuh walau anggota tim berganti nama/jabatan.
+model MonevMeetingNote {
+  id             String   @id @default(cuid())
+  title          String
+  meetingDate    DateTime
+  meetingType    String   @default("MINGGUAN") // MINGGUAN | BULANAN | SPRINT_REVIEW | ADHOC
+  locationOrLink String?
+  attendees      Json // [{ id, name, role }]
+  agendaSummary  String
+  decisions      String
+  actionItems    Json // [{ id, task, picId?, picName, dueDate?, done }]
+  createdById    String
+  createdByName  String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([meetingDate])
+  @@index([meetingType, meetingDate])
+}

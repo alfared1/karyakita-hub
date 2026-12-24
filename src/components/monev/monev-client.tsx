@@ -29,6 +29,10 @@ import { Label } from "@/components/ui/label";
 import { PopUpSelect } from "@/components/ui/popup-select";
 import { Textarea } from "@/components/ui/textarea";
 import { ExamModeSwitch } from "@/components/shared/exam-mode-switch";
+import { cn } from "@/lib/utils";
+import { UnderlineTabs } from "@/components/finance-report/report-ui";
+import { MeetingNotes } from "@/components/monev/meeting-notes";
+import type { MeetingDTO, MeetingMember } from "@/lib/monev-meeting-shared";
 import {
   ContextualEmptyGuide,
   ContextualTipBanner,
@@ -80,7 +84,15 @@ interface MonevClientProps {
   dealCount: number;
   activeLeadsCount: number;
   currentUserRole: Role;
+  /** Catatan Meeting Monev (tab kedua). */
+  meetings?: MeetingDTO[];
+  meetingMembers?: MeetingMember[];
+  currentUser?: { id: string; role: string; name: string };
+  initialTab?: MonevTab;
+  initialMeetingId?: string | null;
 }
+
+export type MonevTab = "laporan" | "meeting";
 
 export function MonevClient({
   initialSprints,
@@ -88,7 +100,13 @@ export function MonevClient({
   dealCount,
   activeLeadsCount,
   currentUserRole,
+  meetings = [],
+  meetingMembers = [],
+  currentUser,
+  initialTab = "laporan",
+  initialMeetingId = null,
 }: MonevClientProps) {
+  const [tab, setTab] = useState<MonevTab>(initialTab);
   const router = useRouter();
   const [sprints, setSprints] = useState<MonevSprint[]>(initialSprints);
   const [selectedSprintId, setSelectedSprintId] = useState(initialSprints[0]?.id ?? "");
@@ -386,15 +404,17 @@ export function MonevClient({
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
+          {/* Mobile: Salin Ringkasan penuh, lalu Mode Ujian + Sprint Baru 50/50; desktop: sebaris */}
+          <div className="grid w-full grid-cols-2 gap-2.5 lg:flex lg:w-auto lg:flex-wrap lg:items-center" data-monev-actions="">
             <ExamModeSwitch
               checked={selectedSprint.isAcademicFreeze}
               disabled={!canManageSprint}
               loading={togglingExam}
               onToggle={handleToggleExamMode}
+              className={cn("order-2 max-lg:h-11 max-lg:w-full max-lg:rounded-2xl lg:order-none", !canManageSprint && "col-span-2")}
             />
 
-            <Button type="button" variant="filled" shape="capsule" onClick={handleCopySummary}>
+            <Button type="button" variant="filled" shape="capsule" onClick={handleCopySummary} className="order-1 col-span-2 max-lg:h-11 max-lg:w-full max-lg:justify-center max-lg:rounded-2xl lg:order-none">
               {copiedSummary ? (
                 <>
                   <Check className="h-4 w-4" strokeWidth={1.75} />
@@ -409,7 +429,7 @@ export function MonevClient({
             </Button>
 
             {canManageSprint && (
-              <Button type="button" variant="liquidGlass" shape="capsule" onClick={() => setSprintModalOpen(true)}>
+              <Button type="button" variant="liquidGlass" shape="capsule" onClick={() => setSprintModalOpen(true)} className="order-3 max-lg:h-11 max-lg:w-full max-lg:justify-center max-lg:rounded-2xl lg:order-none">
                 <Plus className="h-4 w-4" strokeWidth={1.75} />
                 Sprint Baru
               </Button>
@@ -418,11 +438,35 @@ export function MonevClient({
         </div>
       </section>
 
+      {currentUser && (
+        <UnderlineTabs
+          ariaLabel="Bagian Media & Monev"
+          tabs={[
+            { id: "laporan" as const, label: "Laporan Sprint" },
+            { id: "meeting" as const, label: "Catatan Meeting" },
+          ]}
+          value={tab}
+          onChange={(t) => {
+            setTab(t);
+            const url = new URL(window.location.href);
+            if (t === "meeting") url.searchParams.set("tab", "meeting");
+            else url.searchParams.delete("tab");
+            url.searchParams.delete("meetingId");
+            window.history.replaceState(null, "", url.toString());
+          }}
+        />
+      )}
+
       {errorMsg && (
         <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-[13.5px] text-rose-700">
           {errorMsg}
         </div>
       )}
+
+      {tab === "meeting" && currentUser ? (
+        <MeetingNotes initialMeetings={meetings} members={meetingMembers} currentUser={currentUser} initialOpenId={initialMeetingId} />
+      ) : (
+      <>
 
       {selectedSprint.isAcademicFreeze && (
         <ContextualTipBanner
@@ -656,6 +700,8 @@ export function MonevClient({
           </div>
         )}
       </section>
+      </>
+      )}
 
       {/* Modal Catat Publikasi Media */}
       <Dialog open={mediaModalOpen} onOpenChange={setMediaModalOpen}>

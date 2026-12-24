@@ -62,16 +62,16 @@ export function ContextualEmptyGuide({
         </div>
 
         {actionLabel && (onAction || actionHref) && (
-          <div className="shrink-0">
+          <div className="shrink-0 max-sm:w-full" data-guide-action="">
             {actionHref ? (
-              <Button asChild variant="filled" shape="capsule" size="sm">
+              <Button asChild variant="filled" shape="capsule" size="sm" className="max-sm:h-11 max-sm:w-full max-sm:justify-center max-sm:rounded-2xl max-sm:text-sm">
                 <Link href={actionHref}>
                   {actionLabel}
                   <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
                 </Link>
               </Button>
             ) : (
-              <Button type="button" variant="filled" shape="capsule" size="sm" onClick={onAction}>
+              <Button type="button" variant="filled" shape="capsule" size="sm" onClick={onAction} className="max-sm:h-11 max-sm:w-full max-sm:justify-center max-sm:rounded-2xl max-sm:text-sm">
                 {actionLabel}
                 <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
               </Button>

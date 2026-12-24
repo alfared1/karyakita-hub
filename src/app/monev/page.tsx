@@ -5,14 +5,16 @@ import { summarize } from "@/lib/finance-ledger";
 import { AppShell } from "@/components/shared/app-shell";
 import { MonevClient } from "@/components/monev/monev-client";
 import { prisma } from "@/lib/prisma";
+import { listMeetingMembers, serializeMeeting } from "@/lib/monev-meeting-server";
 import { requirePageContext } from "@/lib/server-shell";
 
 export const dynamic = "force-dynamic";
 
-export default async function MonevPage() {
+export default async function MonevPage({ searchParams }: { searchParams: Promise<{ tab?: string; meetingId?: string }> }) {
+  const sp = await searchParams;
   const { user, activeSprint, sprints: shellSprints, teamMembers, trashCount, financePendingCount } = await requirePageContext();
 
-  const [sprints, ledgerRows, leads] = await Promise.all([
+  const [sprints, ledgerRows, leads, meetingRows, meetingMembers] = await Promise.all([
     prisma.weeklySprint.findMany({
       orderBy: { startDate: "desc" },
       include: {
@@ -47,6 +49,8 @@ export default async function MonevPage() {
       where: { deletedAt: null },
       select: { stage: true },
     }),
+    prisma.monevMeetingNote.findMany({ orderBy: { meetingDate: "desc" }, take: 200 }),
+    listMeetingMembers(),
   ]);
 
   const netCashBalance = summarize(ledgerRows).cash;
@@ -80,6 +84,11 @@ export default async function MonevPage() {
         dealCount={dealCount}
         activeLeadsCount={activeLeadsCount}
         currentUserRole={user.role}
+        meetings={meetingRows.map(serializeMeeting)}
+        meetingMembers={meetingMembers}
+        currentUser={{ id: user.id, role: user.role, name: user.name }}
+        initialTab={sp.tab === "meeting" ? "meeting" : "laporan"}
+        initialMeetingId={sp.meetingId ?? null}
       />
     </AppShell>
   );

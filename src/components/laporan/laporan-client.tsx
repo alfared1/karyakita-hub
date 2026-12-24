@@ -131,12 +131,13 @@ export function LaporanClient({
             </Link>
           )}
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        {/* Mobile: Ajukan penuh 1 baris, lalu Periode + Cetak 50/50; desktop: ringkas sebaris */}
+        <div className="grid w-full grid-cols-2 gap-2.5 md:flex md:w-auto md:flex-wrap md:items-center md:gap-2" data-laporan-actions="">
           <button
             type="button"
             onClick={() => setFormOpen(true)}
             data-ajukan=""
-            className="inline-flex h-10 items-center gap-1.5 rounded-[12px] bg-[#0F4C3A] px-4 text-[13.5px] font-semibold text-white hover:bg-[#0B3B2D] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/40 focus-visible:ring-offset-2 max-md:h-11 max-md:text-[14px]"
+            className="col-span-2 inline-flex h-10 items-center justify-center gap-1.5 rounded-[12px] bg-[#0F4C3A] px-4 text-[13.5px] font-semibold text-white hover:bg-[#15634D] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/40 focus-visible:ring-offset-2 max-md:h-11 max-md:w-full max-md:rounded-2xl max-md:text-[14px]"
           >
             <Plus className="h-4 w-4" /> Ajukan Transaksi
           </button>
@@ -148,7 +149,7 @@ export function LaporanClient({
             data-period-select=""
             value={month}
             onChange={(e) => void changePeriod(e.target.value)}
-            className="h-10 rounded-[12px] border border-[rgba(15,76,58,0.14)] bg-white px-3 text-[13.5px] tabular-nums text-[#18221F] outline-none focus:ring-2 focus:ring-[#0F4C3A]/20"
+            className="h-10 rounded-[12px] border border-[rgba(15,76,58,0.14)] bg-white px-3 text-[13.5px] tabular-nums text-[#18221F] outline-none focus:ring-2 focus:ring-[#0F4C3A]/20 max-md:h-11 max-md:w-full max-md:rounded-2xl max-md:text-base"
           >
             <option value="">Semua 2026</option>
             {REPORT_MONTHS.map((m) => (
@@ -159,9 +160,9 @@ export function LaporanClient({
             type="button"
             onClick={() => window.print()}
             data-print=""
-            className="inline-flex h-10 items-center gap-1.5 rounded-[12px] border border-[rgba(15,76,58,0.18)] bg-white px-4 text-[13.5px] font-semibold text-[#0F4C3A] hover:bg-[#EEF5F2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/40 focus-visible:ring-offset-2"
+            className="inline-flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-[12px] border border-[rgba(15,76,58,0.18)] bg-white px-4 text-[13.5px] font-semibold text-[#0F4C3A] hover:bg-[#EEF5F2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/40 focus-visible:ring-offset-2 max-md:h-11 max-md:w-full max-md:rounded-2xl max-md:px-3"
           >
-            <Printer className="h-4 w-4" /> Cetak Laporan PDF
+            <Printer className="h-4 w-4" /> <span className="md:hidden">Cetak PDF</span><span className="hidden md:inline">Cetak Laporan PDF</span>
           </button>
           </>
           )}

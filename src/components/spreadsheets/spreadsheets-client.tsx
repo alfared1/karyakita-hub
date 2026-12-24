@@ -31,6 +31,8 @@ const QUICK: { id: SheetId; label: string; icon: React.ElementType }[] = [
   { id: "harga", label: "Harga", icon: Tags },
 ];
 const ACTION = "inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-[11px] px-3 text-[13px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/40";
+/** Mobile: tombol ekspor simetris penuh (h-11, rounded-2xl); desktop kembali ke ukuran ACTION. */
+const EXPORT_BTN = "max-md:h-11 max-md:w-full max-md:justify-center max-md:rounded-2xl max-md:text-sm";
 
 function upsert<T extends { id: string }>(list: T[], item: T, sort: (a: T, b: T) => number) {
   const next = list.some((x) => x.id === item.id) ? list.map((x) => (x.id === item.id ? item : x)) : [...list, item];
@@ -298,14 +300,14 @@ export function SpreadsheetsClient({
             </p>
             <Link href="/laporan-keuangan" className="mt-0.5 inline-block text-[12.5px] font-semibold text-[#0F4C3A] hover:underline">Lihat Laporan Keuangan Eksekutif →</Link>
           </div>
-          <div className="flex flex-wrap items-center gap-1.5">
-            <button type="button" data-export="tsv" onClick={() => void copyActive()} disabled={noCopy} title={noCopy ? "Tab ini tidak disalin ke Google Sheets" : undefined} className={cn(ACTION, "border border-[rgba(15,76,58,0.14)] bg-white text-[#0F4C3A] hover:bg-[#EEF5F2] disabled:cursor-not-allowed disabled:opacity-50")}>
+          <div className="grid w-full grid-cols-2 gap-2.5 md:flex md:w-auto md:flex-wrap md:items-center md:gap-1.5" data-export-actions="">
+            <button type="button" data-export="tsv" onClick={() => void copyActive()} disabled={noCopy} title={noCopy ? "Tab ini tidak disalin ke Google Sheets" : undefined} className={cn(ACTION, EXPORT_BTN, "col-span-2 border border-[rgba(15,76,58,0.14)] bg-white text-[#0F4C3A] hover:bg-[#EEF5F2] disabled:cursor-not-allowed disabled:opacity-50 max-md:bg-[#F8FAF9] max-md:font-medium")}>
               <ClipboardCopy className="h-4 w-4" /> Salin Tab Aktif (Google Sheets)
             </button>
-            <button type="button" data-export="xlsx" onClick={downloadXlsx} className={cn(ACTION, "border border-[rgba(15,76,58,0.14)] bg-white text-[#0F4C3A] hover:bg-[#EEF5F2]")}>
-              <FileSpreadsheet className="h-4 w-4" /> Unduh Excel (.xlsx)
+            <button type="button" data-export="xlsx" onClick={downloadXlsx} className={cn(ACTION, EXPORT_BTN, "border border-[rgba(15,76,58,0.14)] bg-white text-[#0F4C3A] hover:bg-[#EEF5F2] max-md:font-medium")}>
+              <FileSpreadsheet className="h-4 w-4 shrink-0" /> <span className="md:hidden">Unduh Excel</span><span className="hidden md:inline">Unduh Excel (.xlsx)</span>
             </button>
-            <button type="button" data-export="pdf" onClick={() => window.print()} className={cn(ACTION, "bg-[#0F4C3A] text-white hover:bg-[#0B3B2D]")}>
+            <button type="button" data-export="pdf" onClick={() => window.print()} className={cn(ACTION, EXPORT_BTN, "bg-[#0F4C3A] text-white hover:bg-[#15634D]")}>
               <Printer className="h-4 w-4" /> Cetak PDF
             </button>
           </div>

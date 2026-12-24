@@ -151,8 +151,9 @@ export default async function HomePage() {
         {/* Banner Sambutan (.aurora-card) */}
         <section className="aurora-card p-6 sm:p-7">
           <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
-            <div className="max-w-2xl space-y-2">
-              <div className="flex flex-wrap items-center gap-2">
+            <div className="min-w-0 max-w-2xl space-y-2">
+              {/* Mobile: satu baris badge yang bisa digeser; desktop: membungkus seperti semula */}
+              <div data-hero-badges="" className="-mx-1 flex items-center gap-1.5 overflow-x-auto px-1 py-0.5 [scrollbar-width:none] md:mx-0 md:flex-wrap md:gap-2 md:overflow-visible md:px-0 md:py-0 [&::-webkit-scrollbar]:hidden [&>*]:shrink-0 [&>*]:whitespace-nowrap">
                 <Badge shape="square" className="bg-[#EEF5F2] text-[#0F4C3A] ring-1 ring-inset ring-[#0F4C3A]/20">
                   {activeUserProfile?.shortTitle ?? user.division}
                 </Badge>
@@ -196,15 +197,24 @@ export default async function HomePage() {
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2.5">
-              <Button asChild variant="filled" shape="capsule">
-                <Link href="/tugas">
-                  Buka Papan Tugas
+            {/* Mobile: 2 tombol simetris 50/50 (h-11, rounded-2xl); desktop: kapsul ringkas seperti semula */}
+            <div data-hero-actions="" className="grid w-full grid-cols-2 gap-2.5 md:flex md:w-auto md:flex-wrap md:items-center">
+              <Button asChild variant="filled" shape="capsule" className="max-md:h-11 max-md:w-full max-md:justify-center max-md:rounded-2xl max-md:px-3 max-md:text-sm max-md:font-semibold">
+                <Link href="/tugas" data-hero-primary="">
+                  <span className="whitespace-nowrap md:hidden">Papan Tugas</span>
+                  <span className="hidden whitespace-nowrap md:inline">Buka Papan Tugas</span>
                   <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
                 </Link>
               </Button>
-              <Button asChild variant="liquidGlass" shape="capsule">
-                <Link href="/monev">Media &amp; Monev</Link>
+              <Button
+                asChild
+                variant="liquidGlass"
+                shape="capsule"
+                className="max-md:h-11 max-md:w-full max-md:justify-center max-md:rounded-2xl max-md:border max-md:border-[#0F4C3A]/15 max-md:!bg-[#F2F7F5] max-md:px-3 max-md:text-sm max-md:font-semibold max-md:!text-[#0F4C3A] max-md:!shadow-none dark:max-md:!bg-white/[0.08] dark:max-md:!text-white"
+              >
+                <Link href="/monev" data-hero-secondary="">
+                  <span className="whitespace-nowrap">Media &amp; Monev</span>
+                </Link>
               </Button>
             </div>
           </div>

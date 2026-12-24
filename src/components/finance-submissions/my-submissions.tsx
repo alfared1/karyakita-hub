@@ -50,7 +50,7 @@ export function MySubmissions({
         </span>
         <p className="mt-3 font-heading text-[16px] font-bold text-[#0F172A]">Belum ada pengajuan</p>
         <p className="mt-1 max-w-sm text-[13px] text-[#64748B]">Ajukan pemasukan, pengeluaran operasional, atau zakat. CFO/CEO akan memverifikasinya sebelum masuk Pembukuan.</p>
-        <button type="button" onClick={onCreate} className="mt-4 inline-flex h-11 items-center gap-1.5 rounded-[12px] bg-[#0F4C3A] px-4 text-[14px] font-semibold text-white hover:bg-[#0B3B2D] md:h-10 md:text-[13.5px]">
+        <button type="button" onClick={onCreate} className="mt-4 inline-flex h-11 items-center justify-center gap-1.5 rounded-[12px] bg-[#0F4C3A] px-4 text-[14px] font-semibold text-white hover:bg-[#15634D] max-md:w-full max-md:rounded-2xl md:h-10 md:text-[13.5px]">
           <Plus className="h-4 w-4" /> Ajukan Transaksi
         </button>
       </div>

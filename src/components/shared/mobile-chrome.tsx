@@ -327,7 +327,7 @@ export function MobileFab({
         if (el) el.click();
         else onDefault?.();
       }}
-      className="fixed bottom-[calc(env(safe-area-inset-bottom)+88px)] right-4 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-[#0F4C3A] to-[#15634D] text-white shadow-[0_8px_24px_-6px_rgba(15,76,58,0.45)] transition active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/40 focus-visible:ring-offset-2 md:hidden print:hidden"
+      className="fixed bottom-[calc(env(safe-area-inset-bottom)+84px)] right-4 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-[#0F4C3A] to-[#15634D] text-white shadow-[0_8px_24px_-6px_rgba(15,76,58,0.45)] transition active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/40 focus-visible:ring-offset-2 md:hidden print:hidden"
     >
       <Plus className="h-6 w-6" strokeWidth={2.2} />
     </button>

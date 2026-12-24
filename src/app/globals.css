@@ -508,3 +508,9 @@
 @media print {
   .kk-edge-fade-y, .kk-edge-fade-x { mask-image: none; }
 }
+
+/* Mobile: kop cetak (tersembunyi di layar) tidak boleh menambah jarak atas pada elemen pertama
+   yang terlihat — semua halaman mulai di posisi yang sama di bawah Top Bar kaca. */
+@media screen and (max-width: 767px) {
+  [data-print-letterhead] + * { margin-top: 0 !important; }
+}

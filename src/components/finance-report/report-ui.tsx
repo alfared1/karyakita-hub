@@ -187,7 +187,7 @@ export function UnderlineTabs<T extends string>({
         role="tablist"
         aria-label={ariaLabel}
         style={fadeStyle(edges, 40)}
-        className="kk-edge-fade-x relative flex gap-5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="kk-edge-fade-x relative flex gap-5 overflow-x-auto px-1 [scrollbar-width:none] md:px-0 [&::-webkit-scrollbar]:hidden"
       >
         {tabs.map((t) => (
           <button

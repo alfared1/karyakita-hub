@@ -163,7 +163,7 @@ export function PaymentSettingsClient({
               <p className="mt-2 font-semibold text-[#18221F]">QRIS belum diunggah</p>
               <p className="mx-auto mt-1 max-w-sm text-[13px] text-[#5F6B66]">Sementara ini website dan klien diarahkan ke Transfer BSI dan WhatsApp Bisnis.</p>
               {canManage && (
-                <button type="button" className={cn(BTN_PRIMARY, "mt-4 md:hidden")} onClick={() => setUploadOpen(true)} data-qris-upload-mobile="">
+                <button type="button" className={cn(BTN_PRIMARY, "mt-4 h-11 w-full justify-center rounded-2xl md:hidden")} onClick={() => setUploadOpen(true)} data-qris-upload-mobile="">
                   <ImageUp className="h-4 w-4" /> Unggah QRIS
                 </button>
               )}

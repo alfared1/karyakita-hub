@@ -578,7 +578,7 @@ export function AppShell({
           </div>
         )}
 
-        <main ref={mainRef} className="mx-auto w-full max-w-6xl flex-1 px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-6 sm:px-6 md:pb-24 lg:px-8 lg:pb-10 print:max-w-none print:p-0">
+        <main ref={mainRef} className="mx-auto w-full max-w-6xl flex-1 px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-5 sm:px-6 md:pt-6 md:pb-24 lg:px-8 lg:pb-10 print:max-w-none print:p-0">
           {children}
         </main>
       </div>

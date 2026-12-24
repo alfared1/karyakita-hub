@@ -80,6 +80,12 @@ const STAGES: LeadStage[] = [
   LeadStage.BATAL,
 ];
 
+
+/** Chip filter status: mobile h-9 text-xs (pill bar geser), desktop h-8 text-[12.5px] semibold seperti semula. */
+const LEAD_CHIP =
+  "inline-flex h-9 shrink-0 items-center whitespace-nowrap rounded-full px-3.5 text-xs font-medium transition-all active:scale-[0.97] md:h-8 md:text-[12.5px] md:font-semibold";
+const LEAD_CHIP_IDLE = "border border-[#0F4C3A]/10 bg-[#F2F7F5] text-[#334155] md:border-transparent dark:border-white/10 dark:bg-white/[0.06] dark:text-slate-300";
+
 export function LeadsClient({
   initialLeads,
   members,
@@ -503,15 +509,23 @@ export function LeadsClient({
           </Button>
         </div>
 
-        <div className="flex flex-wrap gap-2">
+        {/* Mobile: satu baris pill yang bisa digeser; desktop: membungkus agar semua filter langsung terlihat */}
+        <div
+          role="group"
+          aria-label="Filter status prospek"
+          data-lead-filters=""
+          className="-mx-1 flex items-center gap-2 overflow-x-auto px-1 py-0.5 [scrollbar-width:none] md:mx-0 md:flex-wrap md:overflow-visible md:px-0 md:py-0 [&::-webkit-scrollbar]:hidden"
+        >
           <button
             type="button"
+            aria-pressed={stageFilter === "ALL"}
+            data-lead-filter="ALL"
             onClick={() => setStageFilter("ALL")}
             className={cn(
-              "inline-flex shrink-0 items-center whitespace-nowrap min-h-[36px] sm:min-h-0 sm:h-8 rounded-full px-3.5 text-[12.5px] font-semibold transition-all active:scale-[0.97]",
+              LEAD_CHIP,
               stageFilter === "ALL"
                 ? "bg-[#0F4C3A] text-white shadow-sm"
-                : "bg-[#767680]/[0.11] text-[#6E6E73] hover:text-[#1D1D1F]"
+                : cn(LEAD_CHIP_IDLE, "md:bg-[#767680]/[0.11] md:text-[#6E6E73] md:hover:text-[#1D1D1F]")
             )}
           >
             Semua ({leads.length})
@@ -524,12 +538,15 @@ export function LeadsClient({
               <button
                 key={stage}
                 type="button"
+                aria-pressed={active}
+                data-lead-filter={stage}
                 onClick={() => setStageFilter(stage)}
                 className={cn(
-                  "inline-flex shrink-0 items-center whitespace-nowrap min-h-[36px] sm:min-h-0 sm:h-8 rounded-full px-3.5 text-[12.5px] font-semibold transition-all active:scale-[0.97] tabular-nums",
+                  LEAD_CHIP,
+                  "tabular-nums",
                   active
-                    ? "bg-[#0F4C3A]/[0.12] text-[#0F4C3A]"
-                    : "bg-[#767680]/[0.11] text-[#6E6E73] hover:text-[#1D1D1F]"
+                    ? "bg-[#0F4C3A] text-white md:bg-[#0F4C3A]/[0.12] md:text-[#0F4C3A]"
+                    : cn(LEAD_CHIP_IDLE, "md:bg-[#767680]/[0.11] md:text-[#6E6E73] md:hover:text-[#1D1D1F]")
                 )}
               >
                 {meta.label} ({count})

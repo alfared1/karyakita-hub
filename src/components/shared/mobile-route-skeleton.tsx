@@ -93,14 +93,14 @@ function ContentList({ rows = 4 }: { rows?: number }) {
 }
 
 /**
- * Skeleton konten mobile (< 768px): ruang Top Bar + kolom konten `px-4 pt-6` persis seperti
+ * Skeleton konten mobile (< 768px): ruang Top Bar + kolom konten `px-4 pt-5` persis seperti
  * AppShell, tanpa header desktop "• Memuat..." dan tanpa overflow horizontal.
  */
 export function MobileRouteSkeleton({ variant, label }: { variant: MobileSkeletonVariant; label: string }) {
   return (
     <div className="overflow-x-hidden md:hidden" data-mobile-skeleton={variant} role="status" aria-label={`Memuat ${label}`}>
       <div aria-hidden className="h-[calc(3.25rem+env(safe-area-inset-top))]" />
-      <div className="space-y-4 px-4 pb-28 pt-6">
+      <div className="space-y-4 px-4 pb-28 pt-5">
         <div className="space-y-2" data-skel-header="">
           <Bar className="h-6 w-40 rounded-full" />
           <Bar className="h-3.5 w-56 max-w-full rounded-full" />

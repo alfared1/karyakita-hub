@@ -5,7 +5,7 @@ import { CheckCircle2, Inbox, Loader2, XCircle } from "lucide-react";
 import type { FinanceStatus } from "@prisma/client";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { MobilePrimaryButton, MobileSheet, useIsMobile } from "@/components/shared/mobile-sheet";
-import { CATEGORY_LABEL, wibStamp } from "@/lib/finance-ledger";
+import { CATEGORY_LABEL } from "@/lib/finance-ledger";
 import { CHANNEL_FILTERS, CHANNEL_SHORT, verificationLine, wibLong, type ChannelFilter } from "@/lib/finance-proof-shared";
 import { ChannelBadge, ProofButton, ProofLightbox } from "@/components/finance-proof/proof-ui";
 import { emitFinancePending } from "@/lib/finance-events";
