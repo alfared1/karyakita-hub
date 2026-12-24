@@ -14,17 +14,11 @@ import {
   List,
   Plus,
   Trash2,
+  Users,
 } from "lucide-react";
 import { Role, TaskStatus } from "@prisma/client";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PopUpSelect } from "@/components/ui/popup-select";
@@ -32,7 +26,28 @@ import { SegmentedControl } from "@/components/ui/segmented-control";
 import { SlideOverSheet } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
 import { UserAvatar } from "@/components/shared/user-avatar";
-import { M_ROW } from "@/components/shared/mobile-sheet";
+import { Chip, ChipRow, M_ROW, MobilePrimaryButton, MobileSheet, useIsMobile } from "@/components/shared/mobile-sheet";
+import { TaskCreateDialog } from "@/components/tugas/task-create-dialog";
+import {
+  AllTeamBadge,
+  AllTeamInfoPill,
+  AssignScopeControl,
+  MOBILE_TEXT,
+  SprintWeekPicker,
+  WEEK_AUTO_HINT,
+  useSprintWeekSync,
+  type AssignScope,
+} from "@/components/tugas/task-fields";
+import {
+  SPRINT_WEEKS,
+  getSprintWeekFromDate,
+  monthKey,
+  monthLabel,
+  parseSprintTitle,
+  taskSprintSlot,
+  todayParts,
+  type SprintWeek,
+} from "@/lib/sprint-week";
 import {
   ContextualEmptyGuide,
   ContextualTipBanner,
@@ -40,12 +55,13 @@ import {
 import { notifyWorkspaceMutation } from "@/components/shared/auto-live-sync";
 import { DIVISIONS, TASK_STATUS_META } from "@/lib/constants";
 import { cn, formatTanggalSingkat, isValidHttpUrl } from "@/lib/utils";
-import { createTaskSchema, updateTaskSchema } from "@/lib/validators";
+import { updateTaskSchema } from "@/lib/validators";
 
 export interface TaskItem {
   id: string;
   sprintId: string;
-  assigneeId: string;
+  assigneeId: string | null;
+  assignScope: string;
   title: string;
   description: string;
   status: TaskStatus;
@@ -59,7 +75,7 @@ export interface TaskItem {
     fullName: string;
     division: string;
     avatarColor: string;
-  };
+  } | null;
   reviewedBy: {
     id: string;
     name: string;
@@ -107,6 +123,28 @@ const STATUS_COLUMNS: TaskStatus[] = [
   TaskStatus.DONE,
 ];
 
+type ScopeFilter = "TEAM" | "MINE" | "ALL_TEAM";
+const SCOPE_FILTERS: Array<{ value: ScopeFilter; label: string }> = [
+  { value: "TEAM", label: "Semua" },
+  { value: "MINE", label: "Tugas Saya" },
+  { value: "ALL_TEAM", label: "Seluruh Tim" },
+];
+
+const isAllTeam = (t: Pick<TaskItem, "assignScope">) => t.assignScope === "ALL_TEAM";
+const weekOfTask = (t: TaskItem): SprintWeek => taskSprintSlot(t)?.week ?? getSprintWeekFromDate(t.dueDate.slice(0, 10));
+
+/** Penanggung jawab ringkas: badge Seluruh Tim, atau avatar + nama anggota. */
+function AssigneeInline({ task, showDivision = false }: { task: TaskItem; showDivision?: boolean }) {
+  if (isAllTeam(task) || !task.assignee) return <AllTeamBadge />;
+  return (
+    <div className="flex min-w-0 items-center gap-2">
+      <UserAvatar name={task.assignee.name} avatarColor={task.assignee.avatarColor} size="sm" />
+      <span className="truncate font-medium text-[#1D1D1F]">{task.assignee.name}</span>
+      {showDivision && <span className="shrink-0 text-[#6E6E73]">· {task.assignee.division}</span>}
+    </div>
+  );
+}
+
 const DRIVE_HELPER_TEXT =
   "Wajib diisi sebelum memindahkan status ke Menunggu Cek atau Selesai. Pastikan akses link sudah dibuka.";
 
@@ -122,14 +160,16 @@ export function TaskBoardClient({
 }: TaskBoardClientProps) {
   const router = useRouter();
   const [tasks, setTasks] = useState<TaskItem[]>(initialTasks);
-  const [selectedSprintId, setSelectedSprintId] = useState<string>(
-    sprints[0]?.id ?? "ALL"
-  );
+  const today = todayParts();
+  const [selectedMonth, setSelectedMonth] = useState<string>(monthKey(today.year, today.month0));
+  const [selectedWeek, setSelectedWeek] = useState<SprintWeek | "ALL">("ALL");
   const [selectedDivision, setSelectedDivision] = useState<string>("SEMUA");
   const [selectedAssigneeId, setSelectedAssigneeId] = useState<string>(
     initialAssigneeId || "SEMUA"
   );
-  const [onlyMine, setOnlyMine] = useState<boolean>(initialMine);
+  const [scopeFilter, setScopeFilter] = useState<ScopeFilter>(initialMine ? "MINE" : "TEAM");
+  const onlyMine = scopeFilter === "MINE";
+  const mobile = useIsMobile();
   const [viewMode, setViewMode] = useState<"SPLIT" | "KANBAN" | "LIST">("SPLIT");
 
   // Selected task (Split Inspector & Mobile/Kanban Slide-Over Sheet)
@@ -150,9 +190,14 @@ export function TaskBoardClient({
   const [editAssigneeId, setEditAssigneeId] = useState(
     initialSelected?.assigneeId ?? currentUser.id
   );
-  const [editDueDate, setEditDueDate] = useState(
-    initialSelected?.dueDate.slice(0, 10) ?? ""
+  const [editScope, setEditScope] = useState<AssignScope>(
+    initialSelected && isAllTeam(initialSelected) ? "ALL_TEAM" : "INDIVIDUAL"
   );
+  const editSync = useSprintWeekSync(
+    initialSelected?.dueDate.slice(0, 10) ?? "",
+    initialSelected ? weekOfTask(initialSelected) : undefined
+  );
+  const { reset: resetEditSync } = editSync;
   const [driveError, setDriveError] = useState<string | null>(null);
   const [shakeDrive, setShakeDrive] = useState(false);
   const [poppedTaskId, setPoppedTaskId] = useState<string | null>(null);
@@ -162,21 +207,24 @@ export function TaskBoardClient({
 
   // Create modal state
   const [createOpen, setCreateOpen] = useState(initialCreateOpen);
-  const [newTitle, setNewTitle] = useState("");
-  const [newDescription, setNewDescription] = useState("");
-  const [newAssigneeId, setNewAssigneeId] = useState(currentUser.id);
-  const [newSprintId, setNewSprintId] = useState(sprints[0]?.id ?? "");
-  const [newDueDate, setNewDueDate] = useState(() => {
-    const d = new Date();
-    d.setDate(d.getDate() + 3);
-    return d.toISOString().slice(0, 10);
-  });
-  const [newDriveLink, setNewDriveLink] = useState("");
-  const [createError, setCreateError] = useState<string | null>(null);
-  const [creating, setCreating] = useState(false);
 
   const canReview =
     currentUser.role === Role.SUPER_ADMIN || currentUser.role === Role.OPS_ADMIN;
+  const canAllTeam = currentUser.role === Role.SUPER_ADMIN;
+
+  // Pilihan bulan untuk filter Pekan: bulan berjalan + bulan yang punya sprint/tugas.
+  const monthOptions = useMemo(() => {
+    const keys = new Map<string, string>([[monthKey(today.year, today.month0), monthLabel(today.year, today.month0)]]);
+    for (const t of tasks) {
+      const slot = taskSprintSlot(t);
+      if (slot) keys.set(monthKey(slot.year, slot.month0), monthLabel(slot.year, slot.month0));
+    }
+    for (const sp of sprints) {
+      const slot = parseSprintTitle(sp.title);
+      if (slot) keys.set(monthKey(slot.year, slot.month0), monthLabel(slot.year, slot.month0));
+    }
+    return [...keys.entries()].sort((a, b) => b[0].localeCompare(a[0])).map(([value, label]) => ({ value, label }));
+  }, [tasks, sprints, today.year, today.month0]);
 
   // Sync URL updates or initialTasks updates (termasuk sinkronisasi otomatis lintas perangkat)
   useEffect(() => {
@@ -212,26 +260,34 @@ export function TaskBoardClient({
       setEditStatus(selectedTask.status);
       setEditDriveLink(selectedTask.driveLink ?? "");
       setEditReviewNote(selectedTask.reviewNote ?? "");
-      setEditAssigneeId(selectedTask.assigneeId);
-      setEditDueDate(selectedTask.dueDate.slice(0, 10));
+      setEditAssigneeId(selectedTask.assigneeId ?? currentUser.id);
+      setEditScope(isAllTeam(selectedTask) ? "ALL_TEAM" : "INDIVIDUAL");
+      resetEditSync(selectedTask.dueDate.slice(0, 10), weekOfTask(selectedTask));
       setDriveError(null);
       setSheetError(null);
       setShakeDrive(false);
       setSavedNotice(false);
     }
-  }, [selectedTask]);
+  }, [selectedTask, currentUser.id, resetEditSync]);
 
   const filteredTasks = useMemo(() => {
     return tasks.filter((task) => {
-      if (selectedSprintId !== "ALL" && task.sprintId !== selectedSprintId) return false;
-      if (selectedDivision !== "SEMUA" && task.assignee.division !== selectedDivision)
+      const shared = isAllTeam(task);
+      if (selectedMonth !== "ALL" || selectedWeek !== "ALL") {
+        const slot = taskSprintSlot(task);
+        if (selectedMonth !== "ALL" && (!slot || monthKey(slot.year, slot.month0) !== selectedMonth)) return false;
+        if (selectedWeek !== "ALL" && slot?.week !== selectedWeek) return false;
+      }
+      // Tugas Seluruh Tim milik semua divisi & semua anggota, jadi tetap tampil di filter per orang.
+      if (scopeFilter === "ALL_TEAM" && !shared) return false;
+      if (!shared && selectedDivision !== "SEMUA" && task.assignee?.division !== selectedDivision)
         return false;
-      if (onlyMine && task.assigneeId !== currentUser.id) return false;
-      if (!onlyMine && selectedAssigneeId !== "SEMUA" && task.assigneeId !== selectedAssigneeId)
+      if (onlyMine && !shared && task.assigneeId !== currentUser.id) return false;
+      if (scopeFilter === "TEAM" && selectedAssigneeId !== "SEMUA" && !shared && task.assigneeId !== selectedAssigneeId)
         return false;
       return true;
     });
-  }, [tasks, selectedSprintId, selectedDivision, onlyMine, selectedAssigneeId, currentUser.id]);
+  }, [tasks, selectedMonth, selectedWeek, scopeFilter, selectedDivision, onlyMine, selectedAssigneeId, currentUser.id]);
 
   function openTask(task: TaskItem, forceSheet = false) {
     setSelectedTask(task);
@@ -278,11 +334,22 @@ export function TaskBoardClient({
       return;
     }
 
+    const wasShared = isAllTeam(selectedTask);
+    const nextShared = canAllTeam ? editScope === "ALL_TEAM" : wasShared;
+    // Non-Super Admin tidak mengirim perubahan penanggung jawab untuk tugas Seluruh Tim.
+    const assignment = canAllTeam
+      ? nextShared
+        ? { assignScope: "ALL_TEAM" as const }
+        : { assignScope: "INDIVIDUAL" as const, assigneeId: editAssigneeId }
+      : wasShared
+      ? {}
+      : { assigneeId: editAssigneeId };
     const payload = {
       status: editStatus,
       driveLink: editDriveLink.trim() || null,
-      assigneeId: editAssigneeId,
-      dueDate: editDueDate,
+      ...assignment,
+      dueDate: editSync.dueDate,
+      ...(editSync.touched ? { sprintWeek: editSync.week } : {}),
       ...(canReview ? { reviewNote: editReviewNote.trim() || null } : {}),
     };
 
@@ -358,52 +425,17 @@ export function TaskBoardClient({
     }
   }
 
-  async function handleCreateTask(e: React.FormEvent) {
-    e.preventDefault();
-    const payload = {
-      sprintId: newSprintId,
-      assigneeId: newAssigneeId,
-      title: newTitle,
-      description: newDescription,
-      status: TaskStatus.TODO,
-      driveLink: newDriveLink.trim() || null,
-      dueDate: newDueDate,
-    };
+  function changeScope(next: ScopeFilter) {
+    setScopeFilter(next);
+    if (next !== "TEAM") setSelectedAssigneeId("SEMUA");
+  }
 
-    const parsed = createTaskSchema.safeParse(payload);
-    if (!parsed.success) {
-      setCreateError(parsed.error.issues[0]?.message ?? "Data tugas belum lengkap.");
-      return;
-    }
-
-    setCreating(true);
-    setCreateError(null);
-
-    try {
-      const res = await fetch("/api/tasks", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setCreateError(data.error ?? "Gagal membuat tugas baru.");
-        return;
-      }
-
-      setTasks((prev) => [data.task, ...prev]);
-      setSelectedTask(data.task);
-      setCreateOpen(false);
-      setNewTitle("");
-      setNewDescription("");
-      setNewDriveLink("");
-      notifyWorkspaceMutation();
-      router.refresh();
-    } catch {
-      setCreateError("Terjadi kesalahan koneksi saat menyimpan tugas.");
-    } finally {
-      setCreating(false);
-    }
+  function handleCreated(task: TaskItem) {
+    setTasks((prev) => [task, ...prev.filter((t) => t.id !== task.id)]);
+    setSelectedTask(task);
+    setCreateOpen(false);
+    notifyWorkspaceMutation();
+    router.refresh();
   }
 
   const InspectorForm = (
@@ -501,6 +533,7 @@ export function TaskBoardClient({
             }}
             placeholder="https://drive.google.com/drive/folders/..."
             className={cn(
+              MOBILE_TEXT,
               driveError &&
                 "border-rose-400 bg-rose-50/40 focus-visible:border-rose-500 focus-visible:ring-rose-200",
               shakeDrive && "animate-apple-shake"
@@ -513,9 +546,12 @@ export function TaskBoardClient({
           )}
         </div>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div>
-            <Label>Penanggung Jawab</Label>
+        <div className="space-y-2">
+          <Label>Penanggung Jawab</Label>
+          {canAllTeam && <AssignScopeControl value={editScope} onChange={setEditScope} />}
+          {(canAllTeam ? editScope === "ALL_TEAM" : isAllTeam(selectedTask)) ? (
+            <AllTeamInfoPill />
+          ) : (
             <PopUpSelect
               ariaLabel="Penanggung Jawab"
               value={editAssigneeId}
@@ -527,16 +563,25 @@ export function TaskBoardClient({
                 label: `${m.name} (${m.division})`,
               }))}
             />
-          </div>
-          <div>
-            <Label htmlFor={`${formId}-due`}>Tenggat Waktu</Label>
-            <Input
-              id={`${formId}-due`}
-              type="date"
-              value={editDueDate}
-              onChange={(e) => setEditDueDate(e.target.value)}
-            />
-          </div>
+          )}
+        </div>
+
+        <div>
+          <Label htmlFor={`${formId}-due`}>Tanggal Tenggat</Label>
+          <Input
+            id={`${formId}-due`}
+            type="date"
+            value={editSync.dueDate}
+            onChange={(e) => editSync.setDueDate(e.target.value)}
+            className={MOBILE_TEXT}
+            data-task-due=""
+          />
+        </div>
+
+        <div>
+          <Label>Pekan Sprint</Label>
+          <SprintWeekPicker value={editSync.week} onChange={editSync.setWeek} dueYmd={editSync.dueDate} name={formId} />
+          <p className="mt-1.5 text-[12px] text-[#6E6E73]">{WEEK_AUTO_HINT}</p>
         </div>
 
         <div>
@@ -547,6 +592,7 @@ export function TaskBoardClient({
             id={`${formId}-review`}
             value={editReviewNote}
             disabled={!canReview}
+            className={MOBILE_TEXT}
             onChange={(e) => setEditReviewNote(e.target.value)}
             placeholder={
               canReview
@@ -597,38 +643,55 @@ export function TaskBoardClient({
 
   return (
     <div className="space-y-5">
-      <div className="apple-card p-4 sm:p-5">
+      <div className="apple-card p-4 sm:p-5" data-task-filters="">
+        {/* HP: chip cakupan & pekan yang bisa digeser horizontal */}
+        <div className="mb-3 space-y-2 md:hidden">
+          <ChipRow label="Cakupan tugas">
+            {SCOPE_FILTERS.map((f) => (
+              <Chip key={f.value} active={scopeFilter === f.value} onClick={() => changeScope(f.value)}>
+                {f.value === "ALL_TEAM" && <Users className="mr-1 h-3.5 w-3.5" strokeWidth={2} aria-hidden />}
+                {f.label}
+              </Chip>
+            ))}
+          </ChipRow>
+          <ChipRow label="Pekan Sprint">
+            <Chip active={selectedWeek === "ALL"} onClick={() => setSelectedWeek("ALL")}>Semua Pekan</Chip>
+            {SPRINT_WEEKS.map((w) => (
+              <Chip key={w} active={selectedWeek === w} onClick={() => setSelectedWeek(w)}>
+                Pekan {w}
+              </Chip>
+            ))}
+          </ChipRow>
+        </div>
         <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex min-w-0 flex-wrap items-center gap-2.5">
             <SegmentedControl
-              value={onlyMine ? "MINE" : "TEAM"}
-              onChange={(val) => {
-                if (val === "MINE") {
-                  setOnlyMine(true);
-                } else {
-                  setOnlyMine(false);
-                  setSelectedAssigneeId("SEMUA");
-                }
-              }}
-              options={[
-                { value: "TEAM", label: "Semua Tim" },
-                { value: "MINE", label: "Tugas Saya" },
-              ]}
+              className="hidden md:inline-flex"
+              value={scopeFilter}
+              onChange={changeScope}
+              options={SCOPE_FILTERS}
             />
 
             <PopUpSelect
-              ariaLabel="Pilih Sprint"
-              value={selectedSprintId}
-              onValueChange={setSelectedSprintId}
+              ariaLabel="Pilih Bulan Sprint"
+              value={selectedMonth}
+              onValueChange={setSelectedMonth}
               shape="capsule"
               variant="gray"
+              options={[{ value: "ALL", label: "Semua Bulan" }, ...monthOptions]}
+            />
+
+            <SegmentedControl
+              className="hidden md:inline-flex"
+              value={selectedWeek === "ALL" ? "ALL" : String(selectedWeek)}
+              onChange={(v) => setSelectedWeek(v === "ALL" ? "ALL" : (Number(v) as SprintWeek))}
               options={[
                 { value: "ALL", label: "Semua Pekan" },
-                ...sprints.map((sp) => ({ value: sp.id, label: sp.title })),
+                ...SPRINT_WEEKS.map((w) => ({ value: String(w), label: `Pekan ${w}` })),
               ]}
             />
 
-            {!onlyMine && (
+            {scopeFilter === "TEAM" && (
               <PopUpSelect
                 ariaLabel="Filter Anggota"
                 value={selectedAssigneeId}
@@ -661,8 +724,9 @@ export function TaskBoardClient({
             />
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2.5 xl:justify-end">
+          <div className="flex flex-wrap items-center justify-between gap-2.5 xl:shrink-0 xl:justify-end">
             <SegmentedControl
+              className="flex-nowrap"
               value={viewMode}
               onChange={setViewMode}
               options={[
@@ -756,17 +820,7 @@ export function TaskBoardClient({
                       </div>
 
                       <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-[12.5px]">
-                        <div className="flex items-center gap-2">
-                          <UserAvatar
-                            name={task.assignee.name}
-                            avatarColor={task.assignee.avatarColor}
-                            size="sm"
-                          />
-                          <span className="font-medium text-[#1D1D1F]">
-                            {task.assignee.name}
-                          </span>
-                          <span className="text-[#6E6E73]">· {task.assignee.division}</span>
-                        </div>
+                        <AssigneeInline task={task} showDivision />
 
                         <div className="flex items-center gap-2.5 shrink-0">
                           <span
@@ -842,15 +896,8 @@ export function TaskBoardClient({
 
                           {/* 2 & 3. Avatar + Nama & Tenggat */}
                           <div className="mt-3 flex items-center justify-between gap-2">
-                            <div className="flex min-w-0 items-center gap-2">
-                              <UserAvatar
-                                name={task.assignee.name}
-                                avatarColor={task.assignee.avatarColor}
-                                size="sm"
-                              />
-                              <span className="truncate text-[12.5px] font-medium text-[#1D1D1F]">
-                                {task.assignee.name}
-                              </span>
+                            <div className="min-w-0 text-[12.5px]">
+                              <AssigneeInline task={task} />
                             </div>
                             <span className="inline-flex shrink-0 items-center gap-1 text-[11.5px] text-[#6E6E73] tabular-nums">
                               <Calendar className="h-3 w-3" strokeWidth={1.75} />
@@ -896,9 +943,12 @@ export function TaskBoardClient({
                   <button type="button" className={M_ROW} onClick={() => openTask(task, true)} data-task-card={task.id}>
                     <span className="min-w-0 flex-1">
                       <span className="line-clamp-2 text-[14px] font-semibold leading-snug text-[#0F172A]">{task.title}</span>
-                      <span className="mt-0.5 block truncate text-xs tabular-nums text-[#64748B]">
-                        {task.assignee.name} · tenggat {formatTanggalSingkat(task.dueDate)}
-                        {isValidHttpUrl(task.driveLink) ? " · Drive ✓" : ""}
+                      <span className="mt-1 flex min-w-0 items-center gap-1.5 text-xs tabular-nums text-[#64748B]">
+                        {isAllTeam(task) && <AllTeamBadge />}
+                        <span className="truncate">
+                          {isAllTeam(task) ? "" : `${task.assignee?.name ?? "-"} · `}tenggat {formatTanggalSingkat(task.dueDate)}
+                          {isValidHttpUrl(task.driveLink) ? " · Drive ✓" : ""}
+                        </span>
                       </span>
                     </span>
                     <Badge pop={poppedTaskId === task.id} className={cn("shrink-0 whitespace-nowrap", meta.badgeClass)}>{meta.label}</Badge>
@@ -943,21 +993,25 @@ export function TaskBoardClient({
                           <p className="text-[12px] text-[#6E6E73]">{task.sprint.title}</p>
                         </td>
                         <td className="px-4 py-3.5">
-                          <div className="flex items-center gap-2.5">
-                            <UserAvatar
-                              name={task.assignee.name}
-                              avatarColor={task.assignee.avatarColor}
-                              size="sm"
-                            />
-                            <div>
-                              <p className="text-[13.5px] font-medium text-[#1D1D1F]">
-                                {task.assignee.name}
-                              </p>
-                              <p className="text-[11.5px] text-[#6E6E73]">
-                                {task.assignee.division}
-                              </p>
+                          {isAllTeam(task) || !task.assignee ? (
+                            <AllTeamBadge />
+                          ) : (
+                            <div className="flex items-center gap-2.5">
+                              <UserAvatar
+                                name={task.assignee.name}
+                                avatarColor={task.assignee.avatarColor}
+                                size="sm"
+                              />
+                              <div>
+                                <p className="text-[13.5px] font-medium text-[#1D1D1F]">
+                                  {task.assignee.name}
+                                </p>
+                                <p className="text-[11.5px] text-[#6E6E73]">
+                                  {task.assignee.division}
+                                </p>
+                              </div>
                             </div>
-                          </div>
+                          )}
                         </td>
                         <td className="px-4 py-3.5">
                           <Badge pop={poppedTaskId === task.id} className={meta.badgeClass}>
@@ -993,13 +1047,49 @@ export function TaskBoardClient({
       )}
 
       {/* Slide-Over Detail & Edit Tugas (untuk Mode Papan, Daftar, dan Mobile) */}
+      {mobile ? (
+        <MobileSheet
+          open={sheetOpen && Boolean(selectedTask)}
+          onOpenChange={(v) => !savingEdit && setSheetOpen(v)}
+          title={selectedTask?.title ?? "Detail Tugas"}
+          description={
+            selectedTask
+              ? `${selectedTask.sprint.title} · ${selectedTask.assignee ? `Divisi ${selectedTask.assignee.division}` : "Seluruh Tim"}`
+              : undefined
+          }
+          dataSheet="task-edit"
+          footer={
+            selectedTask && (
+              <div className="flex items-center gap-2">
+                {(canReview || selectedTask.assigneeId === currentUser.id) && (
+                  <button
+                    type="button"
+                    aria-label="Pindah ke Sampah"
+                    title="Pindah ke Sampah"
+                    disabled={savingEdit}
+                    onClick={handleDeleteTask}
+                    className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-rose-200 bg-white text-rose-600 transition active:scale-95 disabled:opacity-50"
+                  >
+                    <Trash2 className="h-5 w-5" strokeWidth={1.8} />
+                  </button>
+                )}
+                <MobilePrimaryButton type="submit" form="sheet-task-form" disabled={savingEdit} className="min-h-[48px] flex-1" data-task-edit-submit="">
+                  {savingEdit ? "Menyimpan..." : "Simpan Perubahan"}
+                </MobilePrimaryButton>
+              </div>
+            )
+          }
+        >
+          {InspectorForm("sheet-task-form")}
+        </MobileSheet>
+      ) : (
       <SlideOverSheet
         open={sheetOpen && Boolean(selectedTask)}
         onOpenChange={setSheetOpen}
         title={selectedTask?.title ?? "Detail Tugas"}
         subtitle={
           selectedTask
-            ? `${selectedTask.sprint.title} · Divisi ${selectedTask.assignee.division}`
+            ? `${selectedTask.sprint.title} · ${selectedTask.assignee ? `Divisi ${selectedTask.assignee.division}` : "Seluruh Tim"}`
             : undefined
         }
         footer={
@@ -1039,113 +1129,17 @@ export function TaskBoardClient({
       >
         {InspectorForm("sheet-task-form")}
       </SlideOverSheet>
+      )}
 
-      {/* Modal Tugas Baru */}
-      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Buat Tugas Baru</DialogTitle>
-            <DialogDescription>
-              Tambahkan pekerjaan baru ke papan sprint pekan ini.
-            </DialogDescription>
-          </DialogHeader>
-
-          <form onSubmit={handleCreateTask} className="space-y-4">
-            {createError && (
-              <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-[13px] text-rose-700">
-                {createError}
-              </div>
-            )}
-
-            <div>
-              <Label htmlFor="newTaskTitle">Judul Tugas</Label>
-              <Input
-                id="newTaskTitle"
-                required
-                value={newTitle}
-                onChange={(e) => setNewTitle(e.target.value)}
-                placeholder="Contoh: Desain banner promosi Ramadhan"
-              />
-            </div>
-
-            <div>
-              <Label htmlFor="newTaskDesc">Deskripsi Singkat</Label>
-              <Textarea
-                id="newTaskDesc"
-                required
-                value={newDescription}
-                onChange={(e) => setNewDescription(e.target.value)}
-                placeholder="Jelaskan hasil akhir yang diharapkan..."
-              />
-            </div>
-
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div>
-                <Label>Sprint Mingguan</Label>
-                <PopUpSelect
-                  ariaLabel="Sprint Mingguan"
-                  value={newSprintId}
-                  onValueChange={setNewSprintId}
-                  shape="roundedRect"
-                  variant="field"
-                  options={sprints.map((s) => ({ value: s.id, label: s.title }))}
-                />
-              </div>
-              <div>
-                <Label>Penanggung Jawab</Label>
-                <PopUpSelect
-                  ariaLabel="Penanggung Jawab"
-                  value={newAssigneeId}
-                  onValueChange={setNewAssigneeId}
-                  shape="roundedRect"
-                  variant="field"
-                  options={members.map((m) => ({
-                    value: m.id,
-                    label: `${m.name} (${m.division})`,
-                  }))}
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div>
-                <Label htmlFor="newTaskDue">Tenggat Waktu</Label>
-                <Input
-                  id="newTaskDue"
-                  type="date"
-                  required
-                  value={newDueDate}
-                  onChange={(e) => setNewDueDate(e.target.value)}
-                />
-              </div>
-              <div>
-                <Label htmlFor="newTaskDrive">Link Google Drive (Opsional)</Label>
-                <Input
-                  id="newTaskDrive"
-                  type="url"
-                  value={newDriveLink}
-                  onChange={(e) => setNewDriveLink(e.target.value)}
-                  placeholder="https://drive.google.com/..."
-                />
-              </div>
-            </div>
-
-            <div className="flex justify-end gap-2 pt-2">
-              <Button
-                type="button"
-                variant="plain"
-                shape="roundedRect"
-                onClick={() => setCreateOpen(false)}
-              >
-                Batal
-              </Button>
-              <Button type="submit" variant="filled" shape="roundedRect" disabled={creating}>
-                {creating ? "Menyimpan..." : "Simpan Tugas"}
-              </Button>
-            </div>
-          </form>
-        </DialogContent>
-      </Dialog>
+      <TaskCreateDialog<TaskItem>
+        open={createOpen}
+        onOpenChange={setCreateOpen}
+        members={members}
+        currentUser={currentUser}
+        title="Buat Tugas Baru"
+        description="Tambahkan pekerjaan baru ke papan sprint."
+        onCreated={handleCreated}
+      />
     </div>
   );
 }

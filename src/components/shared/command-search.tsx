@@ -24,7 +24,7 @@ interface SearchTaskResult {
   id: string;
   title: string;
   status: TaskStatus;
-  assignee: { name: string };
+  assignee: { name: string } | null;
 }
 
 interface SearchLeadResult {
@@ -182,7 +182,7 @@ export function CommandSearch({ open, onOpenChange }: CommandSearchProps) {
                         <p className="truncate text-[14px] font-medium text-[#1D1D1F]">
                           {task.title}
                         </p>
-                        <p className="text-[12px] text-[#6E6E73]">PIC: {task.assignee.name}</p>
+                        <p className="text-[12px] text-[#6E6E73]">PIC: {task.assignee?.name ?? "Seluruh Tim"}</p>
                       </div>
                       <Badge className={meta.badgeClass}>{meta.label}</Badge>
                     </button>

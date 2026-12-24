@@ -16,6 +16,7 @@ import { Input } from "@/components/ui/input";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { ContextualEmptyGuide } from "@/components/shared/contextual-guide";
 import { UserAvatar } from "@/components/shared/user-avatar";
+import { AllTeamBadge } from "@/components/tugas/task-fields";
 import { notifyWorkspaceMutation } from "@/components/shared/auto-live-sync";
 import { LEAD_STAGE_META, TASK_STATUS_META } from "@/lib/constants";
 import { formatTanggalSingkat } from "@/lib/utils";
@@ -25,7 +26,7 @@ export interface TrashedTaskItem {
   title: string;
   description: string;
   status: TaskStatus;
-  assigneeId: string;
+  assigneeId: string | null;
   deletedAt: string;
   sprint: { id: string; title: string };
   assignee: {
@@ -34,7 +35,7 @@ export interface TrashedTaskItem {
     fullName: string;
     division: string;
     avatarColor: string;
-  };
+  } | null;
   deletedBy: {
     id: string;
     name: string;
@@ -115,7 +116,7 @@ export function TrashClient({
               if (!q) return true;
               return (
                 t.title.toLowerCase().includes(q) ||
-                t.assignee.name.toLowerCase().includes(q) ||
+                (t.assignee?.name ?? "seluruh tim").toLowerCase().includes(q) ||
                 t.sprint.title.toLowerCase().includes(q)
               );
             })
@@ -316,12 +317,18 @@ export function TrashClient({
                     </h3>
 
                     <div className="flex flex-wrap items-center gap-2 text-[12.5px] text-[#6E6E73]">
-                      <UserAvatar
-                        name={t.assignee.name}
-                        avatarColor={t.assignee.avatarColor}
-                        size="sm"
-                      />
-                      <span className="font-medium text-[#1D1D1F]">{t.assignee.name}</span>
+                      {t.assignee ? (
+                        <>
+                          <UserAvatar
+                            name={t.assignee.name}
+                            avatarColor={t.assignee.avatarColor}
+                            size="sm"
+                          />
+                          <span className="font-medium text-[#1D1D1F]">{t.assignee.name}</span>
+                        </>
+                      ) : (
+                        <AllTeamBadge />
+                      )}
                       <span>· Diarsipkan {formatTanggalSingkat(t.deletedAt)}</span>
                       {t.deletedBy && <span>oleh {t.deletedBy.name}</span>}
                     </div>

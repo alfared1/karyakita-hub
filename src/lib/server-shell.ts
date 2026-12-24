@@ -72,7 +72,13 @@ export async function requirePageContext() {
     redirect("/login?session_ended=1");
   }
 
-  const activeSprint = sprints[0] ?? null;
+  // Sprint aktif = pekan yang sedang berjalan; sprint pekan mendatang (dibuat otomatis dari tenggat) tidak menggesernya.
+  const now = Date.now();
+  const activeSprint =
+    sprints.find((s) => s.startDate.getTime() <= now && s.endDate.getTime() >= now) ??
+    sprints.find((s) => s.startDate.getTime() <= now) ??
+    sprints[sprints.length - 1] ??
+    null;
 
   return {
     user: {

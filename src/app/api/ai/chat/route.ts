@@ -15,6 +15,13 @@ const requestSchema = z.object({
   mode: z.enum(["cepat", "mendalam"]),
   presetId: z.enum(["proposal", "kontrak", "copywriting", "syura"]).nullable(),
   scopes: z.array(z.enum(["tugas", "klien", "keuangan", "monev", "academy"])).max(5),
+  /** Nama halaman Hub yang sedang dibuka (tombol AI melayang); hanya huruf, angka, dan tanda baca ringan. */
+  page: z
+    .string()
+    .trim()
+    .max(60)
+    .regex(/^[\p{L}\p{N} &·,()\-]*$/u)
+    .optional(),
   messages: z
     .array(
       z.object({
@@ -57,7 +64,7 @@ export async function POST(req: NextRequest) {
 
   const parsed = requestSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return fail(400, "invalid", "Pesan tidak bisa diproses. Periksa isi dan lampirannya.");
-  const { mode, presetId, scopes, messages } = parsed.data;
+  const { mode, presetId, scopes, messages, page } = parsed.data;
   const inline = messages.flatMap((m) => m.files ?? []).reduce((sum, f) => sum + f.data.length, 0);
   if (inline > AI_LIMITS.inlineBase64Chars) return tooLarge();
 
@@ -113,7 +120,13 @@ export async function POST(req: NextRequest) {
         for await (const event of streamGemini({
           apiKey,
           config,
-          system: buildSystemPrompt({ mode, presetId, dataHub: hub.text }),
+          system: buildSystemPrompt({
+            mode,
+            presetId,
+            dataHub: page
+              ? `${hub.text}\n\n# Konteks Halaman\nPengguna (${user.role}) sedang membuka halaman "${page}" di KaryaKita Hub. Jawab ringkas; panel obrolan ini sempit.`
+              : hub.text,
+          }),
           messages: trimHistory(messages, config.historyChars),
           signal: upstream.signal,
         })) {

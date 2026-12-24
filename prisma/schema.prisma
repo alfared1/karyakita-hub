@@ -98,8 +98,10 @@ model Task {
   id           String       @id @default(cuid())
   sprintId     String
   sprint       WeeklySprint @relation(fields: [sprintId], references: [id], onDelete: Cascade)
-  assigneeId   String
-  assignee     User         @relation("TaskAssignee", fields: [assigneeId], references: [id])
+  // Kosong bila assignScope = "ALL_TEAM" (1 kartu bersama untuk seluruh anggota tim)
+  assigneeId   String?
+  assignee     User?        @relation("TaskAssignee", fields: [assigneeId], references: [id], onDelete: Restrict)
+  assignScope  String       @default("INDIVIDUAL") // "INDIVIDUAL" | "ALL_TEAM"
   title        String
   description  String
   status       TaskStatus   @default(TODO)

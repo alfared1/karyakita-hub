@@ -9,6 +9,15 @@ import {
 } from "@/lib/rbac";
 import { isValidHttpUrl } from "@/lib/utils";
 import { updateTaskSchema } from "@/lib/validators";
+import {
+  ALL_TEAM,
+  ALL_TEAM_EDIT_FORBIDDEN,
+  ALL_TEAM_FORBIDDEN,
+  TASK_INCLUDE,
+  canAssignAllTeam,
+  isActiveMember,
+  resolveWeeklySprint,
+} from "@/lib/task-server";
 
 export async function PATCH(
   req: NextRequest,
@@ -69,6 +78,37 @@ export async function PATCH(
     );
   }
 
+  // Cakupan penugasan: "Seluruh Tim" khusus Super Admin, termasuk mengubah tugas bersama yang sudah ada.
+  const isSuper = canAssignAllTeam(session.user.role);
+  const wasAllTeam = existing.assignScope === ALL_TEAM;
+  if (parsed.data.assignScope === ALL_TEAM && !isSuper) {
+    return forbiddenResponse(ALL_TEAM_FORBIDDEN);
+  }
+  if (wasAllTeam && !isSuper && (parsed.data.assignScope !== undefined || parsed.data.assigneeId !== undefined)) {
+    return forbiddenResponse(ALL_TEAM_EDIT_FORBIDDEN);
+  }
+  const nextScope = parsed.data.assignScope ?? (wasAllTeam && parsed.data.assigneeId ? "INDIVIDUAL" : existing.assignScope);
+  const scopeChanged = nextScope !== existing.assignScope;
+  const nextAssigneeId = nextScope === ALL_TEAM ? null : parsed.data.assigneeId ?? existing.assigneeId;
+  if (nextScope !== ALL_TEAM) {
+    if (!nextAssigneeId) {
+      return NextResponse.json(
+        { error: "Penanggung jawab wajib dipilih.", fieldErrors: { assigneeId: ["Penanggung jawab wajib dipilih."] } },
+        { status: 400 }
+      );
+    }
+    if (nextAssigneeId !== existing.assigneeId && !(await isActiveMember(nextAssigneeId))) {
+      return NextResponse.json(
+        { error: "Penanggung jawab tidak ditemukan atau sudah nonaktif.", fieldErrors: { assigneeId: ["Pilih anggota tim yang aktif."] } },
+        { status: 400 }
+      );
+    }
+  }
+
+  // Pekan Sprint disimpan persis sesuai pilihan; bulannya mengikuti tanggal tenggat (baru atau lama).
+  const dueYmd = parsed.data.dueDate?.slice(0, 10) ?? existing.dueDate.toISOString().slice(0, 10);
+  const nextSprintId = parsed.data.sprintWeek ? await resolveWeeklySprint(dueYmd, parsed.data.sprintWeek) : undefined;
+
   const shouldSetReviewer =
     canReviewTasks(session.user.role) &&
     (nextStatus === TaskStatus.DONE || parsed.data.reviewNote !== undefined);
@@ -78,24 +118,17 @@ export async function PATCH(
     data: {
       ...(parsed.data.title !== undefined ? { title: parsed.data.title } : {}),
       ...(parsed.data.description !== undefined ? { description: parsed.data.description } : {}),
-      ...(parsed.data.assigneeId !== undefined ? { assigneeId: parsed.data.assigneeId } : {}),
+      ...(scopeChanged || parsed.data.assigneeId !== undefined
+        ? { assignScope: nextScope, assigneeId: nextAssigneeId }
+        : {}),
+      ...(nextSprintId ? { sprintId: nextSprintId } : {}),
       ...(parsed.data.status !== undefined ? { status: parsed.data.status } : {}),
       ...(parsed.data.driveLink !== undefined ? { driveLink: nextDriveLink } : {}),
       ...(parsed.data.reviewNote !== undefined ? { reviewNote: parsed.data.reviewNote } : {}),
-      ...(parsed.data.dueDate !== undefined ? { dueDate: new Date(parsed.data.dueDate) } : {}),
+      ...(parsed.data.dueDate !== undefined ? { dueDate: new Date(dueYmd) } : {}),
       ...(shouldSetReviewer ? { reviewedById: session.user.id } : {}),
     },
-    include: {
-      assignee: {
-        select: { id: true, name: true, fullName: true, division: true, avatarColor: true },
-      },
-      reviewedBy: {
-        select: { id: true, name: true, fullName: true },
-      },
-      sprint: {
-        select: { id: true, title: true, isAcademicFreeze: true },
-      },
-    },
+    include: TASK_INCLUDE,
   });
 
   return NextResponse.json({ task });

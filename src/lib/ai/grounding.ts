@@ -56,7 +56,7 @@ const LEAD_CAP = 60;
 
 async function loadTasks(): Promise<string> {
   const [sprint, open] = await Promise.all([
-    prisma.weeklySprint.findFirst({ orderBy: { startDate: "desc" }, select: { id: true, title: true } }),
+    prisma.weeklySprint.findFirst({ where: { startDate: { lte: new Date() } }, orderBy: { startDate: "desc" }, select: { id: true, title: true } }),
     prisma.task.findMany({
       where: { deletedAt: null, status: { not: TaskStatus.DONE } },
       orderBy: { dueDate: "asc" },
@@ -86,13 +86,13 @@ async function loadTasks(): Promise<string> {
   const rows = open.slice(0, TASK_CAP).map((t) => {
     const late = dayKey.format(t.dueDate) < today ? " | LEWAT TENGGAT" : "";
     const note = t.reviewNote ? ` | catatan cek: ${clean(t.reviewNote, 100)}` : "";
-    return `- ${clean(t.title)} | ${TASK_STATUS_META[t.status].label} | PJ ${clean(t.assignee.name)} | tenggat ${day(t.dueDate)}${late} | ${clean(t.sprint.title)} | ${clean(t.description, 120)}${note}`;
+    return `- ${clean(t.title)} | ${TASK_STATUS_META[t.status].label} | PJ ${t.assignee ? clean(t.assignee.name) : "Seluruh Tim"} | tenggat ${day(t.dueDate)}${late} | ${clean(t.sprint.title)} | ${clean(t.description, 120)}${note}`;
   });
   return [
     `Tugas belum selesai (${open.length > TASK_CAP ? `${TASK_CAP} terdekat dari lebih banyak` : open.length}):`,
     ...(rows.length ? rows : ["- (tidak ada)"]),
     `Selesai pada sprint terbaru${sprint ? ` "${clean(sprint.title)}"` : ""} (${done.length === 40 ? "40 terbaru" : done.length}):`,
-    ...(done.length ? done.map((t) => `- ${clean(t.title)} | ${clean(t.assignee.name)}`) : ["- (tidak ada)"]),
+    ...(done.length ? done.map((t) => `- ${clean(t.title)} | ${t.assignee ? clean(t.assignee.name) : "Seluruh Tim"}`) : ["- (tidak ada)"]),
   ].join("\n");
 }
 

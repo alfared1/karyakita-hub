@@ -53,7 +53,7 @@ export interface MonevSprint {
     assignee: {
       name: string;
       division: string;
-    };
+    } | null;
   }>;
   mediaMetrics: Array<{
     id: string;
@@ -542,7 +542,7 @@ export function MonevClient({
                         {task.title}
                       </p>
                       <p className="text-[12px] text-[#6E6E73]">
-                        {task.assignee.name} · {task.assignee.division}
+                        {task.assignee ? `${task.assignee.name} · ${task.assignee.division}` : "Seluruh Tim"}
                       </p>
                     </div>
                     <Badge className={meta.badgeClass}>{meta.label}</Badge>

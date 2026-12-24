@@ -161,7 +161,16 @@ const FAB_HIDDEN = ["/laporan-keuangan", "/tim", "/sampah"];
  * FAB `+` kontekstual: memicu tombol tambah utama halaman aktif (penanda `data-fab-action`).
  * Di Beranda tanpa penanda, FAB membuka form Tambah Tugas cepat dari shell.
  */
-export function MobileFab({ mainRef, onDefault }: { mainRef: React.RefObject<HTMLElement | null>; onDefault: (() => void) | null }) {
+export function MobileFab({
+  mainRef,
+  onDefault,
+  onPresenceChange,
+}: {
+  mainRef: React.RefObject<HTMLElement | null>;
+  onDefault: (() => void) | null;
+  /** Dipakai tombol AI melayang agar bergeser ke atas saat FAB `+` tampil. */
+  onPresenceChange?: (visible: boolean) => void;
+}) {
   const pathname = usePathname();
   const [label, setLabel] = useState<string | null>(null);
   const hidden = FAB_HIDDEN.some((p) => pathname.startsWith(p));
@@ -189,6 +198,10 @@ export function MobileFab({ mainRef, onDefault }: { mainRef: React.RefObject<HTM
       cancelAnimationFrame(raf);
     };
   }, [pathname, hidden, mainRef, onDefault]);
+
+  useEffect(() => {
+    onPresenceChange?.(Boolean(label));
+  }, [label, onPresenceChange]);
 
   if (!label) return null;
   return (

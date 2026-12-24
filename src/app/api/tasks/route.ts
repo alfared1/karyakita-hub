@@ -1,8 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
 import { TaskStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { getActiveSession, unauthorizedResponse } from "@/lib/rbac";
+import { forbiddenResponse, getActiveSession, unauthorizedResponse } from "@/lib/rbac";
 import { createTaskSchema } from "@/lib/validators";
+import { getSprintWeekFromDate } from "@/lib/sprint-week";
+import {
+  ALL_TEAM,
+  ALL_TEAM_FORBIDDEN,
+  TASK_INCLUDE,
+  canAssignAllTeam,
+  isActiveMember,
+  resolveWeeklySprint,
+  visibleToMember,
+} from "@/lib/task-server";
 
 export async function GET(req: NextRequest) {
   const session = await getActiveSession();
@@ -12,28 +22,21 @@ export async function GET(req: NextRequest) {
   const sprintId = searchParams.get("sprintId") || undefined;
   const assigneeId = searchParams.get("assigneeId") || undefined;
   const statusParam = searchParams.get("status") as TaskStatus | null;
+  const scope = searchParams.get("assignScope");
 
   const tasks = await prisma.task.findMany({
     where: {
       deletedAt: null,
       ...(sprintId ? { sprintId } : {}),
-      ...(assigneeId ? { assigneeId } : {}),
+      // Tugas Seluruh Tim ikut tampil untuk setiap anggota (termasuk filter "Tugas Saya").
+      ...(assigneeId ? visibleToMember(assigneeId) : {}),
+      ...(scope === ALL_TEAM ? { assignScope: ALL_TEAM } : {}),
       ...(statusParam && Object.values(TaskStatus).includes(statusParam)
         ? { status: statusParam }
         : {}),
     },
     orderBy: [{ dueDate: "asc" }, { createdAt: "desc" }],
-    include: {
-      assignee: {
-        select: { id: true, name: true, fullName: true, division: true, avatarColor: true },
-      },
-      reviewedBy: {
-        select: { id: true, name: true, fullName: true },
-      },
-      sprint: {
-        select: { id: true, title: true, isAcademicFreeze: true },
-      },
-    },
+    include: TASK_INCLUDE,
   });
 
   return NextResponse.json({ tasks });
@@ -54,28 +57,40 @@ export async function POST(req: NextRequest) {
       { status: 400 }
     );
   }
+  const data = parsed.data;
+  const allTeam = data.assignScope === ALL_TEAM;
+
+  if (allTeam && !canAssignAllTeam(session.user.role)) {
+    return forbiddenResponse(ALL_TEAM_FORBIDDEN);
+  }
+  if (!allTeam && !(await isActiveMember(data.assigneeId!))) {
+    return NextResponse.json(
+      { error: "Penanggung jawab tidak ditemukan atau sudah nonaktif.", fieldErrors: { assigneeId: ["Pilih anggota tim yang aktif."] } },
+      { status: 400 }
+    );
+  }
+
+  const dueYmd = data.dueDate.slice(0, 10);
+  let sprintId = data.sprintId;
+  if (data.sprintWeek) {
+    // Pekan pilihan pengguna disimpan apa adanya; bulannya mengikuti tanggal tenggat.
+    sprintId = await resolveWeeklySprint(dueYmd, data.sprintWeek);
+  } else if (!(await prisma.weeklySprint.findUnique({ where: { id: sprintId! }, select: { id: true } }))) {
+    sprintId = await resolveWeeklySprint(dueYmd, getSprintWeekFromDate(dueYmd));
+  }
 
   const task = await prisma.task.create({
     data: {
-      sprintId: parsed.data.sprintId,
-      assigneeId: parsed.data.assigneeId,
-      title: parsed.data.title,
-      description: parsed.data.description,
-      status: parsed.data.status,
-      driveLink: parsed.data.driveLink?.trim() || null,
-      dueDate: new Date(parsed.data.dueDate),
+      sprintId: sprintId!,
+      assignScope: allTeam ? ALL_TEAM : "INDIVIDUAL",
+      assigneeId: allTeam ? null : data.assigneeId!,
+      title: data.title,
+      description: data.description,
+      status: data.status,
+      driveLink: data.driveLink?.trim() || null,
+      dueDate: new Date(dueYmd),
     },
-    include: {
-      assignee: {
-        select: { id: true, name: true, fullName: true, division: true, avatarColor: true },
-      },
-      reviewedBy: {
-        select: { id: true, name: true, fullName: true },
-      },
-      sprint: {
-        select: { id: true, title: true, isAcademicFreeze: true },
-      },
-    },
+    include: TASK_INCLUDE,
   });
 
   return NextResponse.json({ task }, { status: 201 });

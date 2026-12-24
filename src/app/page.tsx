@@ -23,6 +23,8 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { UserAvatar } from "@/components/shared/user-avatar";
+import { AllTeamBadge } from "@/components/tugas/task-fields";
+import { visibleToMember } from "@/lib/task-server";
 import {
   GRADUATION_CASH_TARGET_IDR,
   ROLE_META,
@@ -59,7 +61,7 @@ export default async function HomePage() {
       : Promise.resolve([]),
     prisma.task.findMany({
       where: {
-        assigneeId: user.id,
+        ...visibleToMember(user.id),
         status: { not: TaskStatus.DONE },
         deletedAt: null,
       },
@@ -384,6 +386,7 @@ export default async function HomePage() {
                           {task.title}
                         </p>
                         <div className="mt-1 flex flex-wrap items-center gap-2 text-[12px] text-[#6E6E73]">
+                          {task.assignScope === "ALL_TEAM" && <AllTeamBadge />}
                           <span className="inline-flex items-center gap-1">
                             <Clock className="h-3.5 w-3.5" strokeWidth={1.75} />
                             Tenggat {formatTanggalSingkat(task.dueDate)}

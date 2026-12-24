@@ -19,6 +19,25 @@ const optionalUrlSchema = z
   .optional()
   .nullable();
 
+/** Tanggal tenggat `YYYY-MM-DD` (boleh diikuti jam ISO) yang benar-benar ada di kalender. */
+const dueDateSchema = z
+  .string()
+  .min(1, "Tenggat waktu wajib diisi.")
+  .refine((v) => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(v);
+    if (!m || Number(m[1]) < 2020 || Number(m[1]) > 2100) return false;
+    const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+    return d.getUTCMonth() === Number(m[2]) - 1 && d.getUTCDate() === Number(m[3]) && !Number.isNaN(new Date(v).getTime());
+  }, "Tenggat waktu tidak valid.");
+
+const sprintWeekSchema = z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)], {
+  errorMap: () => ({ message: "Pekan Sprint harus Pekan 1, 2, 3, atau 4." }),
+});
+
+const assignScopeSchema = z.enum(["INDIVIDUAL", "ALL_TEAM"], {
+  errorMap: () => ({ message: "Cakupan penugasan tidak valid." }),
+});
+
 const requiredUrlSchema = z
   .string()
   .trim()
@@ -37,15 +56,23 @@ const requiredUrlSchema = z
 
 export const createTaskSchema = z
   .object({
-    sprintId: z.string().min(1, "Sprint wajib dipilih."),
-    assigneeId: z.string().min(1, "Penanggung jawab wajib dipilih."),
+    sprintId: z.string().min(1).optional(),
+    sprintWeek: sprintWeekSchema.optional(),
+    assignScope: assignScopeSchema.default("INDIVIDUAL"),
+    assigneeId: z.string().min(1, "Penanggung jawab wajib dipilih.").optional().nullable(),
     title: z.string().trim().min(3, "Judul tugas minimal 3 karakter.").max(140, "Judul terlalu panjang."),
     description: z.string().trim().min(3, "Deskripsi tugas minimal 3 karakter.").max(2000),
     status: z.nativeEnum(TaskStatus).default(TaskStatus.TODO),
     driveLink: optionalUrlSchema,
-    dueDate: z.string().min(1, "Tenggat waktu wajib diisi."),
+    dueDate: dueDateSchema,
   })
   .superRefine((data, ctx) => {
+    if (!data.sprintId && !data.sprintWeek) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["sprintWeek"], message: "Pekan Sprint wajib dipilih." });
+    }
+    if (data.assignScope === "INDIVIDUAL" && !data.assigneeId) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["assigneeId"], message: "Penanggung jawab wajib dipilih." });
+    }
     if ((data.status === TaskStatus.IN_REVIEW || data.status === TaskStatus.DONE) && !data.driveLink?.trim()) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
@@ -60,10 +87,12 @@ export const updateTaskSchema = z
     title: z.string().trim().min(3, "Judul minimal 3 karakter.").max(140).optional(),
     description: z.string().trim().min(3, "Deskripsi minimal 3 karakter.").max(2000).optional(),
     assigneeId: z.string().min(1).optional(),
+    assignScope: assignScopeSchema.optional(),
+    sprintWeek: sprintWeekSchema.optional(),
     status: z.nativeEnum(TaskStatus).optional(),
     driveLink: optionalUrlSchema,
     reviewNote: z.string().trim().max(1000).optional().nullable(),
-    dueDate: z.string().optional(),
+    dueDate: dueDateSchema.optional(),
   })
   .superRefine((data, ctx) => {
     if ((data.status === TaskStatus.IN_REVIEW || data.status === TaskStatus.DONE) && !data.driveLink?.trim()) {

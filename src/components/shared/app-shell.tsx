@@ -27,34 +27,24 @@ import {
   Wallet,
   X,
 } from "lucide-react";
-import { Role, TaskStatus } from "@prisma/client";
+import { Role } from "@prisma/client";
 import { ScrollFadeArea } from "@/components/shared/scroll-fade";
 import { MobileAccountSheet, MobileBottomNav, MobileFab, MobileTopBar } from "@/components/shared/mobile-chrome";
 import { KaryaLogo } from "@/components/shared/karya-logo";
 import { FirstRunOnboarding } from "@/components/FirstRunOnboarding";
 import { LogoutConfirmDialog } from "@/components/auth/logout-dialog";
+import { TaskCreateDialog } from "@/components/tugas/task-create-dialog";
+import { FloatingAIAssistant } from "@/components/FloatingAIAssistant";
 import { UserAvatar } from "@/components/shared/user-avatar";
 import { CommandSearch } from "@/components/shared/command-search";
 import { AutoLiveSync, notifyWorkspaceMutation } from "@/components/shared/auto-live-sync";
 import { ExamModeSwitch } from "@/components/shared/exam-mode-switch";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { PopUpSelect } from "@/components/ui/popup-select";
 import { PullDownMenu } from "@/components/ui/pulldown-menu";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { getCoFounderProfile } from "@/lib/team-profiles";
 import { ROLE_META } from "@/lib/constants";
 import { cn } from "@/lib/utils";
-import { createTaskSchema } from "@/lib/validators";
 
 interface AppShellProps {
   children: React.ReactNode;
@@ -97,7 +87,6 @@ export function AppShell({
   children,
   user,
   activeSprint,
-  sprints = [],
   teamMembers = [],
   trashCount = 0,
 }: AppShellProps) {
@@ -118,18 +107,7 @@ export function AppShell({
 
   // Quick Add Task modal state
   const [quickTaskOpen, setQuickTaskOpen] = useState(false);
-  const [qTitle, setQTitle] = useState("");
-  const [qDesc, setQDesc] = useState("");
-  const [qSprintId, setQSprintId] = useState(activeSprint?.id ?? sprints[0]?.id ?? "");
-  const [qAssigneeId, setQAssigneeId] = useState(user.id);
-  const [qDueDate, setQDueDate] = useState(() => {
-    const d = new Date();
-    d.setDate(d.getDate() + 3);
-    return d.toISOString().slice(0, 10);
-  });
-  const [qDriveLink, setQDriveLink] = useState("");
-  const [qError, setQError] = useState<string | null>(null);
-  const [qSaving, setQSaving] = useState(false);
+  const [fabVisible, setFabVisible] = useState(false);
 
   const canToggleExam = user.role === "SUPER_ADMIN" || user.role === "OPS_ADMIN";
   const activeProfile = getCoFounderProfile(user.name, user.division);
@@ -143,12 +121,8 @@ export function AppShell({
   }, [activeSprint?.isAcademicFreeze]);
 
   const openQuickTask = useCallback(() => {
-    if (sprints.length === 0 && !activeSprint) {
-      router.push("/tugas");
-    } else {
-      setQuickTaskOpen(true);
-    }
-  }, [sprints.length, activeSprint, router]);
+    setQuickTaskOpen(true);
+  }, []);
 
   function startRouteFeedback(href: string) {
     const targetPath = href.split("?")[0];
@@ -197,52 +171,13 @@ export function AppShell({
     }
   }
 
-  async function handleQuickCreateTask(e: React.FormEvent) {
-    e.preventDefault();
-    const sprintTarget = qSprintId || activeSprint?.id || sprints[0]?.id || "";
-    const payload = {
-      sprintId: sprintTarget,
-      assigneeId: qAssigneeId || user.id,
-      title: qTitle,
-      description: qDesc,
-      status: TaskStatus.TODO,
-      driveLink: qDriveLink.trim() || null,
-      dueDate: qDueDate,
-    };
-
-    const parsed = createTaskSchema.safeParse(payload);
-    if (!parsed.success) {
-      setQError(parsed.error.issues[0]?.message ?? "Periksa kembali isian tugas.");
-      return;
-    }
-
-    setQSaving(true);
-    setQError(null);
-    try {
-      const res = await fetch("/api/tasks", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setQError(data.error ?? "Gagal menambah tugas.");
-        return;
-      }
-      setQuickTaskOpen(false);
-      setQTitle("");
-      setQDesc("");
-      setQDriveLink("");
-      notifyWorkspaceMutation();
-      if (pathname !== "/tugas") {
-        router.push(`/tugas?taskId=${data.task.id}`);
-      } else {
-        router.refresh();
-      }
-    } catch {
-      setQError("Gangguan jaringan saat menyimpan tugas.");
-    } finally {
-      setQSaving(false);
+  function handleQuickCreated(task: { id: string }) {
+    setQuickTaskOpen(false);
+    notifyWorkspaceMutation();
+    if (pathname !== "/tugas") {
+      router.push(`/tugas?taskId=${task.id}`);
+    } else {
+      router.refresh();
     }
   }
 
@@ -464,7 +399,7 @@ export function AppShell({
       {toastMessage && (
         <div
           role="status"
-          className="fixed bottom-20 right-4 z-50 flex items-center gap-2 rounded-full border border-[#0F4C3A]/15 bg-white px-4 py-2.5 max-md:bottom-[calc(9.5rem+env(safe-area-inset-bottom))] max-md:left-4 text-[13.5px] font-medium text-[#1D1D1F] shadow-xl lg:bottom-6 lg:right-6 animate-in fade-in-0 slide-in-from-bottom-3"
+          className="fixed bottom-20 right-4 z-50 flex items-center gap-2 rounded-full border border-[#0F4C3A]/15 bg-white px-4 py-2.5 max-md:bottom-[calc(13rem+env(safe-area-inset-bottom))] max-md:left-4 text-[13.5px] font-medium text-[#1D1D1F] shadow-xl lg:bottom-24 lg:right-6 animate-in fade-in-0 slide-in-from-bottom-3"
         >
           <CheckCircle2 className="h-4 w-4 shrink-0 text-[#0F4C3A]" strokeWidth={1.75} />
           <span>{toastMessage}</span>
@@ -613,7 +548,7 @@ export function AppShell({
         navigatingHref={navigatingHref}
         onNavigate={startRouteFeedback}
       />
-      <MobileFab mainRef={mainRef} onDefault={pathname === "/" ? openQuickTask : null} />
+      <MobileFab mainRef={mainRef} onDefault={pathname === "/" ? openQuickTask : null} onPresenceChange={setFabVisible} />
       <MobileAccountSheet
         open={accountOpen}
         onOpenChange={setAccountOpen}
@@ -659,119 +594,17 @@ export function AppShell({
       </nav>
 
       {/* Modal + Tambah Tugas dari Sticky Header */}
-      <Dialog open={quickTaskOpen} onOpenChange={setQuickTaskOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Tambah Tugas Baru</DialogTitle>
-            <DialogDescription>
-              Buat tugas baru untuk sprint berjalan tanpa meninggalkan halaman ini.
-            </DialogDescription>
-          </DialogHeader>
+      <TaskCreateDialog
+        open={quickTaskOpen}
+        onOpenChange={setQuickTaskOpen}
+        members={teamMembers}
+        currentUser={{ id: user.id, role: user.role, name: user.name, division: user.division }}
+        title="Tambah Tugas Baru"
+        description="Buat tugas baru untuk sprint tanpa meninggalkan halaman ini."
+        onCreated={handleQuickCreated}
+      />
 
-          <form onSubmit={handleQuickCreateTask} className="space-y-4">
-            {qError && (
-              <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-[13px] text-rose-700">
-                {qError}
-              </div>
-            )}
-
-            <div>
-              <Label htmlFor="quickTaskTitle">Judul Tugas</Label>
-              <Input
-                id="quickTaskTitle"
-                required
-                value={qTitle}
-                onChange={(e) => setQTitle(e.target.value)}
-                placeholder="Contoh: Finalisasi proposal klien Sentul"
-              />
-            </div>
-
-            <div>
-              <Label htmlFor="quickTaskDesc">Deskripsi Tugas</Label>
-              <Textarea
-                id="quickTaskDesc"
-                required
-                value={qDesc}
-                onChange={(e) => setQDesc(e.target.value)}
-                placeholder="Jelaskan hasil akhir yang diharapkan..."
-              />
-            </div>
-
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div>
-                <Label>Pekan Sprint</Label>
-                <PopUpSelect
-                  ariaLabel="Pekan Sprint"
-                  value={qSprintId}
-                  onValueChange={setQSprintId}
-                  shape="roundedRect"
-                  variant="field"
-                  options={(sprints.length > 0
-                    ? sprints
-                    : activeSprint
-                    ? [activeSprint]
-                    : []
-                  ).map((sp) => ({ value: sp.id, label: sp.title }))}
-                />
-              </div>
-              <div>
-                <Label>Penanggung Jawab</Label>
-                <PopUpSelect
-                  ariaLabel="Penanggung Jawab"
-                  value={qAssigneeId}
-                  onValueChange={setQAssigneeId}
-                  shape="roundedRect"
-                  variant="field"
-                  options={(teamMembers.length > 0
-                    ? teamMembers
-                    : [{ id: user.id, name: user.name, division: user.division }]
-                  ).map((m) => ({
-                    value: m.id,
-                    label: `${m.name} (${m.division})`,
-                  }))}
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div>
-                <Label htmlFor="quickTaskDue">Tenggat Waktu</Label>
-                <Input
-                  id="quickTaskDue"
-                  type="date"
-                  required
-                  value={qDueDate}
-                  onChange={(e) => setQDueDate(e.target.value)}
-                />
-              </div>
-              <div>
-                <Label htmlFor="quickTaskDrive">Link Google Drive (Opsional)</Label>
-                <Input
-                  id="quickTaskDrive"
-                  type="url"
-                  value={qDriveLink}
-                  onChange={(e) => setQDriveLink(e.target.value)}
-                  placeholder="https://drive.google.com/..."
-                />
-              </div>
-            </div>
-
-            <div className="flex justify-end gap-2 pt-2">
-              <Button
-                type="button"
-                variant="plain"
-                shape="roundedRect"
-                onClick={() => setQuickTaskOpen(false)}
-              >
-                Batal
-              </Button>
-              <Button type="submit" variant="filled" shape="roundedRect" disabled={qSaving}>
-                {qSaving ? "Menyimpan..." : "Simpan Tugas"}
-              </Button>
-            </div>
-          </form>
-        </DialogContent>
-      </Dialog>
+      <FloatingAIAssistant fabVisible={fabVisible} />
     </div>
   );
 }
