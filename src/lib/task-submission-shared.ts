@@ -139,15 +139,50 @@ export function primaryLink(links: TaskLinkItem[]): string | null {
   return (drive ?? links[0])?.url ?? null;
 }
 
+/** Bukti hasil yang sah untuk diajukan review: minimal 1 file/foto ATAU 1 link (catatan saja tidak cukup). */
 export const hasEvidence = (driveLink: string | null | undefined, links: unknown[], attachments: unknown[]) =>
   isHttpUrl(driveLink) || links.length > 0 || attachments.length > 0;
+
+/**
+ * Lengkapi link yang ditempel tanpa skema ("www.canva.com/…", "canva.com/…") dengan https://.
+ * Teks yang bukan alamat web dikembalikan apa adanya (validasi tetap menolaknya).
+ */
+export function normalizeLinkInput(raw: string): string {
+  const v = raw.trim();
+  if (!v || /^[a-z][a-z0-9+.-]*:/i.test(v)) return v;
+  if (/^(www\.)?[a-z0-9-]+(\.[a-z0-9-]+)+([/?#:].*)?$/i.test(v)) return `https://${v}`;
+  return v;
+}
+
+export const LINK_DRAFT_INVALID = "Link belum valid. Tempel alamat lengkap, mis. https://www.canva.com/design/…";
+
+/**
+ * Link yang masih diketik di kolom URL (belum ditekan "Tambah Link") ikut dikumpulkan saat menyimpan,
+ * agar tidak hilang diam-diam. Kolom kosong → daftar tetap; isi tidak valid → error.
+ */
+export function commitLinkDraft(
+  links: TaskLinkItem[],
+  draft: { label: string; url: string },
+  newId: () => string
+): { links: TaskLinkItem[]; error: string | null; added: boolean } {
+  const url = normalizeLinkInput(draft.url);
+  if (!url) return { links, error: null, added: false };
+  if (!isHttpUrl(url)) return { links, error: LINK_DRAFT_INVALID, added: false };
+  if (links.some((l) => l.url === url)) return { links, error: null, added: false };
+  if (links.length >= TASK_LINK_MAX) return { links, error: `Maksimal ${TASK_LINK_MAX} link hasil.`, added: false };
+  return {
+    links: [...links, { id: newId(), label: draft.label.trim().slice(0, 60) || detectLinkLabel(url), url }],
+    error: null,
+    added: true,
+  };
+}
 
 /** Hasil kerja yang sah untuk diajukan: catatan hasil, ATAU bukti (file / link / link Drive). */
 export const hasResult = (note: string | null | undefined, driveLink: string | null | undefined, links: unknown[], attachments: unknown[]) =>
   !!note?.trim() || hasEvidence(driveLink, links, attachments);
 
 export const EVIDENCE_REQUIRED =
-  "Isi Catatan Hasil atau lampirkan minimal 1 bukti (file, link hasil, atau link Google Drive) sebelum status diubah ke Menunggu Review atau Selesai.";
+  "Lampirkan minimal 1 bukti hasil kerja: unggah file/foto ATAU sertakan link, sebelum mengajukan ke Menunggu Review atau Selesai.";
 
 const WIB_TIME = new Intl.DateTimeFormat("id-ID", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Jakarta" });
 const WIB_DATE = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Jakarta" });

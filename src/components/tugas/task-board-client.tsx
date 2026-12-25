@@ -26,7 +26,7 @@ import { PopUpSelect } from "@/components/ui/popup-select";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { SlideOverSheet } from "@/components/ui/sheet";
 import { ExpandableTextarea } from "@/components/ui/expandable-textarea";
-import { autoSubmitStatus, isAllTeamTask, isAwaitingReview, isMemberAwaitingReview, taskPermissions, teamProgress } from "@/lib/task-permissions";
+import { DONE_FORBIDDEN, autoSubmitStatus, isAllTeamTask, isAwaitingReview, isMemberAwaitingReview, taskPermissions, teamProgress } from "@/lib/task-permissions";
 import { UserAvatar } from "@/components/shared/user-avatar";
 import { Chip, ChipRow, M_ROW, MobilePrimaryButton, MobileSheet, useIsMobile } from "@/components/shared/mobile-sheet";
 import { TaskCreateDialog } from "@/components/tugas/task-create-dialog";
@@ -37,15 +37,20 @@ import {
   REVISION_BADGE,
   TaskAttachmentField,
   TaskCardIndicators,
+  TaskEvidenceList,
   TaskLinksField,
   TaskReviewCard,
+  EMPTY_LINK_DRAFT,
   attachSlotsFrom,
+  newLinkId,
   type AttachSlot,
+  type LinkDraft,
 } from "@/components/tugas/task-submission";
 import { MeetingPhotoLightbox } from "@/components/monev/meeting-photos";
 import {
   EVIDENCE_REQUIRED,
   TASK_NOTE_MAX,
+  commitLinkDraft,
   mergedLinks,
   primaryLink,
   readAttachments,
@@ -167,6 +172,8 @@ export interface TeamMemberOption {
   fullName: string;
   division: string;
   avatarColor: string;
+  /** false = slot belum diklaim (belum login Google); tidak dihitung dalam progres Seluruh Tim. */
+  claimed?: boolean;
 }
 
 interface TaskBoardClientProps {
@@ -307,7 +314,14 @@ export function TaskBoardClient({
   const [editNote, setEditNote] = useState(initialSelected?.submissionNote ?? "");
   const [editSlots, setEditSlots] = useState<AttachSlot[]>(() => attachSlotsFrom(readAttachments(initialSelected?.submissionAttachments)));
   const [editLinks, setEditLinks] = useState<TaskLinkItem[]>(() => (initialSelected ? mergedLinks(initialSelected) : []));
+  const editLinksState = editLinks;
   const [editBlocked, setEditBlocked] = useState(Boolean(initialSelected?.isBlocked));
+  // Link yang masih diketik (belum "Tambah Link") — ikut tersimpan saat menyimpan.
+  const [linkDraft, setLinkDraft] = useState<LinkDraft>(EMPTY_LINK_DRAFT);
+  // Cara mengumpulkan bukti: unggah file/foto ATAU sertakan link (cukup salah satu).
+  const [evidenceMode, setEvidenceMode] = useState<"file" | "link">(() =>
+    initialSelected && !readAttachments(initialSelected.submissionAttachments).length && mergedLinks(initialSelected).length ? "link" : "file"
+  );
   const [savingReview, setSavingReview] = useState(false);
   const [deciding, setDeciding] = useState<"APPROVE" | "REVISE" | null>(null);
   // Review per anggota (tugas Seluruh Tim)
@@ -345,7 +359,8 @@ export function TaskBoardClient({
   const canAllTeam = currentUser.role === Role.SUPER_ADMIN;
   /** Hak akses tugas (sumber yang sama dengan API): definisi khusus pembuat, progres untuk penerima & pembuat. */
   const permsOf = (t: TaskItem) => taskPermissions(t, currentUser);
-  const activeIds = useMemo(() => members.map((m) => m.id), [members]);
+  // Progres Seluruh Tim hanya menghitung anggota aktif yang sudah mengklaim akun (sama dengan API).
+  const activeIds = useMemo(() => members.filter((m) => m.claimed !== false).map((m) => m.id), [members]);
   const mySubOf = (t: TaskItem) => t.memberSubmissions?.find((m) => m.userId === currentUser.id) ?? null;
   const progressOf = (t: TaskItem): ProgressView => {
     if (!isAllTeamTask(t)) {
@@ -438,8 +453,13 @@ export function TaskBoardClient({
       setEditStatus(pv.status);
       setEditReviewNote(selectedTask.reviewNote ?? "");
       setEditNote(pv.submissionNote ?? "");
-      setEditSlots(attachSlotsFrom(readAttachments(pv.submissionAttachments)));
-      setEditLinks(mergedLinks(pv));
+      const savedAtts = readAttachments(pv.submissionAttachments);
+      const savedLinks = mergedLinks(pv);
+      setEditSlots(attachSlotsFrom(savedAtts));
+      setEditLinks(savedLinks);
+      setLinkDraft(EMPTY_LINK_DRAFT);
+      // Tampilkan tab yang berisi bukti tersimpan agar peninjau langsung melihatnya.
+      setEvidenceMode(!savedAtts.length && savedLinks.length ? "link" : "file");
       setEditBlocked(pv.isBlocked);
       setReviewError(null);
       setEditAssigneeId(selectedTask.assigneeId ?? currentUser.id);
@@ -516,20 +536,29 @@ export function TaskBoardClient({
   }
 
   // Hasil sah untuk Menunggu Review / Selesai: catatan hasil ATAU bukti (lampiran / link).
-  const editHasEvidence = () => editNote.trim().length > 0 || editLinks.length > 0 || editSlots.some((x) => x.item);
+  /** Bukti sah: minimal 1 file/foto terunggah ATAU 1 link (termasuk link yang masih di kolom ketik). */
+  const editHasEvidence = () =>
+    editLinks.length > 0 || editSlots.some((x) => x.item) || commitLinkDraft(editLinks, linkDraft, newLinkId).added;
 
   function handleStatusButtonClick(nextStatus: TaskStatus | "BLOCKED") {
-    setStatusTouched(true);
+    // statusTouched hanya ditandai bila pilihan diterima; klik yang ditolak (mis. belum ada bukti)
+    // tidak boleh mematikan kenaikan status otomatis saat hasil dikumpulkan.
     if (nextStatus === "BLOCKED") {
+      setStatusTouched(true);
       setEditBlocked(true);
       if (editStatus === TaskStatus.IN_REVIEW || editStatus === TaskStatus.DONE) setEditStatus(TaskStatus.IN_PROGRESS);
       setDriveError(null);
+      return;
+    }
+    if (nextStatus === TaskStatus.DONE && selectedTask && !permsOf(selectedTask).canDecide) {
+      triggerDriveShake(DONE_FORBIDDEN);
       return;
     }
     if ((nextStatus === TaskStatus.IN_REVIEW || nextStatus === TaskStatus.DONE) && !editHasEvidence()) {
       triggerDriveShake(EVIDENCE_REQUIRED);
       return;
     }
+    setStatusTouched(true);
     setDriveError(null);
     setEditBlocked(false);
     setEditStatus(nextStatus);
@@ -542,6 +571,18 @@ export function TaskBoardClient({
     if (editSlots.some((x) => !x.item && !x.error)) {
       setSheetError("Tunggu unggahan lampiran selesai sebelum menyimpan.");
       return;
+    }
+    // Link yang sudah ditempel tetapi belum ditekan "Tambah Link" ikut dikumpulkan (tidak hilang diam-diam).
+    const committed = permsOf(selectedTask).canProgress ? commitLinkDraft(editLinksState, linkDraft, newLinkId) : null;
+    if (committed?.error) {
+      setEvidenceMode("link");
+      triggerDriveShake(committed.error);
+      return;
+    }
+    const editLinks: TaskLinkItem[] = committed?.added ? committed.links : editLinksState;
+    if (committed?.added) {
+      setEditLinks(editLinks);
+      setLinkDraft(EMPTY_LINK_DRAFT);
     }
     if ((editStatus === TaskStatus.IN_REVIEW || editStatus === TaskStatus.DONE) && !editHasEvidence()) {
       triggerDriveShake(EVIDENCE_REQUIRED);
@@ -906,13 +947,16 @@ export function TaskBoardClient({
           {STATUS_COLUMNS.map((status) => {
             const meta = TASK_STATUS_META[status];
             const selected = editStatus === status && !editBlocked;
+            // Selesai diberikan pemutus review; penerima cukup mengajukan Menunggu Review.
+            const doneLocked = status === TaskStatus.DONE && !perms.canDecide;
             return (
               <button
                 key={status}
                 type="button"
                 onClick={() => handleStatusButtonClick(status)}
                 aria-pressed={selected}
-                disabled={!canEditMeta}
+                disabled={!canEditMeta || doneLocked}
+                title={doneLocked ? "Selesai diberikan pembuat tugas setelah review" : undefined}
                 className={cn(
                   "flex min-h-[44px] items-center gap-2 rounded-[12px] px-3 py-2.5 text-left text-[13px] font-medium transition-all active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-60 md:min-h-0",
                   selected
@@ -943,6 +987,11 @@ export function TaskBoardClient({
             Terkendala / Butuh Bantuan
           </button>
         </div>
+        {executor && !perms.canDecide && (
+          <p className="mt-2 text-[12px] leading-snug text-[#6E6E73]" data-task-done-locked="">
+            Status <span className="font-semibold">Selesai</span> diberikan oleh pembuat tugas setelah meninjau hasil Anda.
+          </p>
+        )}
         {autoHint && (
           <p className="mt-2 text-[12px] leading-snug text-[#6E6E73]" data-task-auto-status={autoHint}>
             Saat hasil dikumpulkan, status otomatis menjadi <span className="font-semibold text-[#0F4C3A] dark:text-emerald-300">{TASK_STATUS_META[autoHint].label}</span>. Pilih status lain bila perlu.
@@ -987,17 +1036,76 @@ export function TaskBoardClient({
           }
           data-task-submission-note=""
         />
-        <TaskAttachmentField
-          slots={editSlots}
-          onChange={setEditSlots}
-          mobile={mobile}
-          disabled={!executor}
-          onOpenImage={(url) => {
-            const urls = editSlots.filter((s) => s.item && !s.isPdf).map((s) => s.item!.url);
-            setLightbox({ urls, index: Math.max(0, urls.indexOf(url)) });
-          }}
-        />
-        <TaskLinksField links={editLinks} onChange={(v) => { setEditLinks(v); if (driveError) setDriveError(null); }} disabled={!executor} />
+        {executor ? (
+          <div className="space-y-3" data-evidence-picker="">
+            <div>
+              <p className="text-[12.5px] font-semibold text-[#3A3A3C] dark:text-slate-300">Bukti Hasil Kerja</p>
+              <p className="mt-0.5 text-[12px] leading-snug text-[#6E6E73]" data-evidence-rule="">
+                Pilih salah satu: unggah file/foto <span className="font-semibold">atau</span> sertakan link. Minimal 1 bukti agar bisa direview.
+              </p>
+            </div>
+            <div className="grid grid-cols-2 gap-1 rounded-2xl bg-[#767680]/[0.12] p-1" role="tablist" aria-label="Cara mengumpulkan bukti" data-evidence-mode={evidenceMode}>
+              {([
+                ["file", "Unggah File / Foto", editSlots.length],
+                ["link", "Sertakan Link", editLinks.length],
+              ] as const).map(([mode, label, count]) => {
+                const active = evidenceMode === mode;
+                return (
+                  <button
+                    key={mode}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setEvidenceMode(mode)}
+                    className={cn(
+                      "inline-flex h-11 min-w-0 items-center justify-center gap-1.5 rounded-xl px-2 text-[13px] font-semibold transition-all active:scale-[0.98] md:h-9",
+                      active ? "bg-white text-[#0F4C3A] shadow-[0_1px_4px_rgba(0,0,0,0.08)]" : "text-[#6E6E73] hover:text-[#1D1D1F]"
+                    )}
+                    data-evidence-tab={mode}
+                  >
+                    <span className="truncate">{label}</span>
+                    {count > 0 && (
+                      <span className="inline-flex h-5 min-w-[20px] shrink-0 items-center justify-center rounded-full bg-[#0F4C3A] px-1.5 text-[11px] font-bold tabular-nums text-white" data-evidence-tab-count={count}>
+                        {count}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+            {evidenceMode === "file" ? (
+              <TaskAttachmentField
+                slots={editSlots}
+                onChange={setEditSlots}
+                mobile={mobile}
+                onOpenImage={(url) => {
+                  const urls = editSlots.filter((s) => s.item && !s.isPdf).map((s) => s.item!.url);
+                  setLightbox({ urls, index: Math.max(0, urls.indexOf(url)) });
+                }}
+              />
+            ) : (
+              <TaskLinksField
+                links={editLinks}
+                onChange={(v) => { setEditLinks(v); if (driveError) setDriveError(null); }}
+                draft={linkDraft}
+                onDraftChange={(d) => { setLinkDraft(d); if (driveError) setDriveError(null); }}
+              />
+            )}
+          </div>
+        ) : (
+          <div className="space-y-2" data-evidence-readonly="">
+            <p className="text-[12.5px] font-semibold text-[#3A3A3C] dark:text-slate-300">Bukti Hasil Kerja</p>
+            {editLinks.length || editSlots.some((x) => x.item) ? (
+              <TaskEvidenceList
+                links={editLinks}
+                attachments={editSlots.filter((x) => x.item).map((x) => x.item!)}
+                onOpenImage={(urls, index) => setLightbox({ urls, index })}
+              />
+            ) : (
+              <p className="text-[12.5px] text-[#6E6E73]" data-evidence-empty="">Belum ada file atau link yang dikumpulkan.</p>
+            )}
+          </div>
+        )}
         {driveError && <p className="text-[12.5px] font-medium text-rose-600" data-task-evidence-error="">{driveError}</p>}
         {!mobile && (
           <button
@@ -1126,6 +1234,16 @@ export function TaskBoardClient({
           placeholder="Tulis apresiasi, atau jelaskan bagian yang perlu diperbaiki..."
           data-task-decision-note=""
         />
+        {evidenceReady && (
+          <div className="space-y-1.5" data-task-decision-evidence="">
+            <p className="text-[12px] font-semibold text-[#3A3A3C] dark:text-slate-300">Bukti yang dikumpulkan</p>
+            <TaskEvidenceList
+              links={mergedLinks(selectedTask)}
+              attachments={readAttachments(selectedTask.submissionAttachments)}
+              onOpenImage={(urls, index) => setLightbox({ urls, index })}
+            />
+          </div>
+        )}
         {!evidenceReady && (
           <p className="text-[12px] leading-snug text-[#B45309]" data-task-decision-no-evidence="">
             Belum ada bukti hasil (lampiran atau link). Minta revisi agar penerima melengkapi bukti sebelum disetujui.
@@ -1160,7 +1278,7 @@ export function TaskBoardClient({
     const shownSubs = teamSubs
       .filter((m) => activeIds.includes(m.userId) && (m.submittedAt || m.isBlocked || m.status !== TaskStatus.TODO))
       .sort((a, b) => Number(isMemberAwaitingReview(b)) - Number(isMemberAwaitingReview(a)) || (b.submittedAt ?? "").localeCompare(a.submittedAt ?? ""));
-    const notStarted = members.filter((mm) => !shownSubs.some((x) => x.userId === mm.id));
+    const notStarted = members.filter((mm) => activeIds.includes(mm.id) && !shownSubs.some((x) => x.userId === mm.id));
     const teamPanel = team && (
       <section className="space-y-3 rounded-2xl border border-[#0F4C3A]/10 bg-white p-4 dark:border-white/10 dark:bg-white/[0.02]" data-team-panel="">
         <div className="flex flex-wrap items-end justify-between gap-2">
@@ -1184,7 +1302,6 @@ export function TaskBoardClient({
               const meta = TASK_STATUS_META[m.status];
               const atts = readAttachments(m.submissionAttachments);
               const links = mergedLinks(m);
-              const images = atts.filter((a) => a.mimeType !== "application/pdf").map((a) => a.url);
               const waiting = isMemberAwaitingReview(m);
               const canDecideHere = perms.canDecide && waiting;
               const name = members.find((mm) => mm.id === m.userId)?.name ?? m.userName ?? "Anggota";
@@ -1206,30 +1323,8 @@ export function TaskBoardClient({
                     <p className="mt-2 whitespace-pre-line break-words text-[12.5px] leading-relaxed text-[#475569] dark:text-slate-300" data-member-note="">{m.submissionNote}</p>
                   )}
                   {(links.length > 0 || atts.length > 0) && (
-                    <div className="mt-2 flex min-w-0 flex-wrap gap-1.5" data-member-evidence="">
-                      {links.map((l) => (
-                        <a key={l.id} href={l.url} target="_blank" rel="noopener noreferrer" className="inline-flex max-w-full items-center gap-1 truncate rounded-full bg-white px-2.5 py-1 text-[11.5px] font-semibold text-[#0F4C3A] ring-1 ring-inset ring-[#0F4C3A]/15 dark:bg-white/[0.06] dark:text-emerald-200">
-                          {l.label}
-                        </a>
-                      ))}
-                      {atts.map((a) =>
-                        a.mimeType === "application/pdf" ? (
-                          <a key={a.id} href={a.url} target="_blank" rel="noopener noreferrer" className="inline-flex max-w-full items-center gap-1 truncate rounded-full bg-white px-2.5 py-1 text-[11.5px] font-semibold text-[#3A3A3C] ring-1 ring-inset ring-black/10">
-                            PDF · {a.name}
-                          </a>
-                        ) : (
-                          <button
-                            key={a.id}
-                            type="button"
-                            onClick={() => setLightbox({ urls: images, index: Math.max(0, images.indexOf(a.url)) })}
-                            className="h-12 w-12 overflow-hidden rounded-xl ring-1 ring-black/10"
-                            aria-label={`Lihat lampiran ${a.name}`}
-                          >
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img src={a.url} alt="" className="h-full w-full object-cover" />
-                          </button>
-                        )
-                      )}
+                    <div className="mt-2" data-member-evidence="">
+                      <TaskEvidenceList links={links} attachments={atts} compact onOpenImage={(urls, index) => setLightbox({ urls, index })} />
                     </div>
                   )}
                   {m.reviewNote && (

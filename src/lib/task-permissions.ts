@@ -8,7 +8,8 @@
  *    penerima tugas (PIC, atau setiap anggota untuk tugas Seluruh Tim) dan pembuat.
  * C. Catatan review: pembuat, CEO (Super Admin), atau COO (Admin Operasional).
  * D. Keputusan review (Setujui & Selesai / Minta Revisi) & antrean "Perlu Review": pembuat tugas;
- *    tugas lama tanpa pembuat oleh CEO atau COO.
+ *    tugas lama tanpa pembuat oleh CEO atau COO. Status "Selesai" hanya boleh diberikan pihak ini
+ *    (penerima mengajukan ke Menunggu Review); pembuat yang mengerjakan tugasnya sendiri boleh langsung Selesai.
  */
 export interface TaskPermissionSubject {
   createdById?: string | null;
@@ -25,6 +26,8 @@ export const DEFINITION_FORBIDDEN = "Hanya pembuat tugas yang dapat mengubah ara
 export const PROGRESS_FORBIDDEN = "Hanya penerima tugas atau pembuat tugas yang dapat mengumpulkan hasil dan memperbarui status.";
 export const REVIEW_FORBIDDEN = "Hanya pembuat tugas, CEO, atau COO yang dapat menulis catatan review.";
 export const DECISION_FORBIDDEN = "Hanya pembuat tugas yang dapat menyetujui hasil atau meminta revisi.";
+export const DONE_FORBIDDEN =
+  "Status Selesai diberikan oleh pembuat tugas setelah meninjau hasil. Kumpulkan hasil Anda agar masuk Menunggu Review.";
 
 /** Tugas Seluruh Tim: cakupan ALL_TEAM, atau tugas tanpa penanggung jawab individu. */
 export function isAllTeamTask(task: { assignScope?: string | null; assigneeId?: string | null }) {
@@ -49,6 +52,11 @@ export function taskPermissions(task: TaskPermissionSubject, user: TaskPermissio
   };
 }
 
+/** Boleh menandai Selesai langsung = pemutus review (pembuat / CEO-COO untuk tugas lama). */
+export function canMarkDone(task: TaskPermissionSubject, user: TaskPermissionUser) {
+  return taskPermissions(task, user).canDecide;
+}
+
 type DateLike = Date | string | null | undefined;
 const ms = (d: DateLike) => (d ? new Date(d).getTime() : 0);
 
@@ -71,9 +79,9 @@ export function isAwaitingReview(task: ReviewSubject) {
 /**
  * Status otomatis saat "Simpan & Kumpulkan Hasil" ditekan tanpa memilih status:
  * - Terkendala, Menunggu Review, atau Selesai → tidak diubah.
- * - Ada hasil (catatan atau bukti): pembuat yang mengerjakan tugasnya sendiri → Selesai;
+ * - Ada bukti (file/foto atau link): pembuat yang mengerjakan tugasnya sendiri → Selesai;
  *   penerima → Menunggu Review; pembuat yang bukan penerima (mis. menambah referensi) → tidak diubah.
- * - Tanpa hasil sama sekali: Belum Mulai → Dikerjakan.
+ * - Belum ada bukti (mis. baru catatan): Belum Mulai → Dikerjakan.
  */
 export function autoSubmitStatus(opts: {
   current: string;

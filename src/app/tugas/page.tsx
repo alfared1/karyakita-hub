@@ -23,7 +23,7 @@ export default async function TugasPage({ searchParams }: TugasPageProps) {
   // Tugas Seluruh Tim lama: hasil di kolom tugas dipetakan ke baris anggota pengumpulnya (sekali, idempoten).
   await backfillLegacyTeamSubmissions();
 
-  const [sprints, members, tasks] = await Promise.all([
+  const [sprints, memberRows, tasks] = await Promise.all([
     prisma.weeklySprint.findMany({
       orderBy: { startDate: "desc" },
       select: { id: true, title: true, isAcademicFreeze: true },
@@ -37,6 +37,7 @@ export default async function TugasPage({ searchParams }: TugasPageProps) {
         fullName: true,
         division: true,
         avatarColor: true,
+        email: true,
       },
     }),
     prisma.task.findMany({
@@ -62,6 +63,8 @@ export default async function TugasPage({ searchParams }: TugasPageProps) {
       },
     }),
   ]);
+  // Email tidak dikirim ke klien; cukup penanda sudah/belum klaim akun (untuk progres Seluruh Tim).
+  const members = memberRows.map(({ email, ...m }) => ({ ...m, claimed: Boolean(email) }));
 
   const serializedTasks = tasks.map((t) => ({
     ...t,

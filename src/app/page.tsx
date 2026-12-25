@@ -128,7 +128,8 @@ export default async function HomePage() {
     canPlanMonev ? listMeetingMembers() : Promise.resolve([]),
   ]);
 
-  const activeIds = coFounders.map((m) => m.id);
+  // Progres Seluruh Tim: hanya anggota yang sudah mengklaim akun (sama dengan perhitungan API).
+  const activeIds = coFounders.filter((m) => m.email).map((m) => m.id);
   const calendarTasks: CalendarTask[] = calendarRows.map((t) => {
     const allTeam = isAllTeamTask(t);
     const own = t.memberSubmissions.find((m) => m.userId === user.id);

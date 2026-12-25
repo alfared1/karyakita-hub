@@ -5,7 +5,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { forbiddenResponse, getActiveSession, unauthorizedResponse } from "@/lib/rbac";
 import { DECISION_FORBIDDEN, isAllTeamTask, isAwaitingReview, isMemberAwaitingReview, taskPermissions } from "@/lib/task-permissions";
-import { EVIDENCE_REQUIRED, TASK_REVIEW_MAX, hasResult, readAttachments, readLinks } from "@/lib/task-submission-shared";
+import { EVIDENCE_REQUIRED, TASK_REVIEW_MAX, hasEvidence, readAttachments, readLinks } from "@/lib/task-submission-shared";
 import { TASK_INCLUDE, backfillLegacyTeamSubmissions, recomputeTeamStatus } from "@/lib/task-server";
 
 export const dynamic = "force-dynamic";
@@ -61,7 +61,7 @@ export async function POST(req: NextRequest, context: { params: Promise<{ id: st
         { status: 409 }
       );
     }
-    if (approve && !hasResult(sub.submissionNote, sub.driveLink, readLinks(sub.submissionLinks), readAttachments(sub.submissionAttachments))) {
+    if (approve && !hasEvidence(sub.driveLink, readLinks(sub.submissionLinks), readAttachments(sub.submissionAttachments))) {
       return NextResponse.json({ error: EVIDENCE_REQUIRED }, { status: 400 });
     }
     const task = await prisma.$transaction(async (tx) => {
@@ -93,7 +93,7 @@ export async function POST(req: NextRequest, context: { params: Promise<{ id: st
     );
   }
 
-  if (approve && !hasResult(existing.submissionNote, existing.driveLink, readLinks(existing.submissionLinks), readAttachments(existing.submissionAttachments))) {
+  if (approve && !hasEvidence(existing.driveLink, readLinks(existing.submissionLinks), readAttachments(existing.submissionAttachments))) {
     return NextResponse.json({ error: EVIDENCE_REQUIRED }, { status: 400 });
   }
 

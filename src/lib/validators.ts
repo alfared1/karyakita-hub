@@ -94,7 +94,7 @@ export const updateTaskSchema = z
     submissionLinks: z.array(linkItemSchema).max(TASK_LINK_MAX, `Maksimal ${TASK_LINK_MAX} link hasil.`).optional(),
     isBlocked: z.boolean().optional(),
   });
-// Syarat hasil (catatan atau bukti) sebelum Menunggu Review / Selesai diperiksa di API & klien
+// Syarat bukti (minimal 1 file/foto ATAU 1 link) sebelum Menunggu Review / Selesai diperiksa di API & klien
 // memakai nilai gabungan (tersimpan + kiriman), termasuk pengumpulan per anggota tugas Seluruh Tim.
 
 export const createLeadSchema = z.object({

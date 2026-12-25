@@ -10,9 +10,8 @@ import {
   TASK_ATTACH_MAX_ORIGINAL,
   TASK_ATTACH_MAX_UPLOAD,
   TASK_LINK_MAX,
-  detectLinkLabel,
+  commitLinkDraft,
   formatBytes,
-  isHttpUrl,
   wibDateTime,
   type TaskAttachmentItem,
   type TaskLinkItem,
@@ -228,29 +227,50 @@ export function TaskAttachmentField({
 let linkSeq = 0;
 export const newLinkId = () => `l${Date.now().toString(36)}${++linkSeq}`;
 
-export function TaskLinksField({ links, onChange, disabled }: { links: TaskLinkItem[]; onChange: (v: TaskLinkItem[]) => void; disabled?: boolean }) {
-  const [label, setLabel] = useState("");
-  const [url, setUrl] = useState("");
+export type LinkDraft = { label: string; url: string };
+export const EMPTY_LINK_DRAFT: LinkDraft = { label: "", url: "" };
+
+/**
+ * Daftar link hasil + kolom tambah. Draf (label & URL yang sedang diketik) bisa dikendalikan induk
+ * agar ikut tersimpan saat "Simpan & Kumpulkan Hasil" walau tombol "Tambah Link" belum ditekan.
+ * (Sengaja tidak ditambahkan saat kolom ditinggalkan: daftar yang memanjang akan menggeser tombol
+ * Simpan tepat ketika diklik sehingga klik meleset.)
+ */
+export function TaskLinksField({
+  links,
+  onChange,
+  disabled,
+  draft: draftProp,
+  onDraftChange,
+}: {
+  links: TaskLinkItem[];
+  onChange: (v: TaskLinkItem[]) => void;
+  disabled?: boolean;
+  draft?: LinkDraft;
+  onDraftChange?: (d: LinkDraft) => void;
+}) {
+  const [innerDraft, setInnerDraft] = useState<LinkDraft>(EMPTY_LINK_DRAFT);
+  const draft = draftProp ?? innerDraft;
+  const setDraft = onDraftChange ?? setInnerDraft;
   const [error, setError] = useState<string | null>(null);
   const full = links.length >= TASK_LINK_MAX;
 
   const add = () => {
-    const u = url.trim();
-    if (!isHttpUrl(u)) {
-      setError("Tempel link yang diawali https:// (Canva, Figma, Drive, Sheets, dll.).");
+    if (!draft.url.trim()) {
+      setError("Tempel link hasil kerja terlebih dahulu.");
       return;
     }
-    if (links.some((l) => l.url === u)) {
+    const res = commitLinkDraft(links, draft, newLinkId);
+    if (res.error) {
+      setError(res.error);
+      return;
+    }
+    if (!res.added) {
       setError("Link ini sudah ada di daftar.");
       return;
     }
-    if (full) {
-      setError(`Maksimal ${TASK_LINK_MAX} link hasil.`);
-      return;
-    }
-    onChange([...links, { id: newLinkId(), label: label.trim().slice(0, 60) || detectLinkLabel(u), url: u }]);
-    setLabel("");
-    setUrl("");
+    onChange(res.links);
+    setDraft(EMPTY_LINK_DRAFT);
     setError(null);
   };
 
@@ -260,7 +280,7 @@ export function TaskLinksField({ links, onChange, disabled }: { links: TaskLinkI
   return (
     <div className="space-y-2.5" data-task-links-field="">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[12.5px] font-semibold text-[#3A3A3C] dark:text-slate-300">Link Hasil Kerja</span>
+        <span className="text-[12.5px] font-semibold text-[#3A3A3C] dark:text-slate-300">Link Hasil Kerja (Canva, Figma, Drive, Sheets, dll.)</span>
         <span className="text-[12px] tabular-nums text-[#6E6E73]" data-link-count="">{links.length}/{TASK_LINK_MAX}</span>
       </div>
 
@@ -289,13 +309,16 @@ export function TaskLinksField({ links, onChange, disabled }: { links: TaskLinkI
       {!disabled && !full && (
         <div className="space-y-2 rounded-2xl bg-[#F8FAF9] p-2.5 dark:bg-white/[0.03]">
           <div className="grid grid-cols-1 gap-2 md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.6fr)]">
-            <input value={label} onChange={(e) => setLabel(e.target.value)} maxLength={60} placeholder="Label (opsional)" className={field} data-link-label-input="" aria-label="Label link" />
+            <input value={draft.label} onChange={(e) => setDraft({ ...draft, label: e.target.value })} maxLength={60} placeholder="Label (opsional)" className={field} data-link-label-input="" aria-label="Label link" />
             <input
-              value={url}
-              onChange={(e) => { setUrl(e.target.value); if (error) setError(null); }}
+              value={draft.url}
+              onChange={(e) => { setDraft({ ...draft, url: e.target.value }); if (error) setError(null); }}
               onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); add(); } }}
               placeholder="https://www.canva.com/design/..."
               inputMode="url"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
               className={field}
               data-link-url-input=""
               aria-label="URL link hasil"
@@ -304,8 +327,69 @@ export function TaskLinksField({ links, onChange, disabled }: { links: TaskLinkI
           <button type="button" onClick={add} className="inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-[#0F4C3A]/15 bg-white text-[13px] font-semibold text-[#0F4C3A] transition hover:bg-[#F2F7F5] active:scale-[0.99] md:h-9" data-link-add="">
             <Plus className="h-4 w-4" /> Tambah Link
           </button>
-          {error && <p className="text-[12px] font-medium text-rose-600" data-link-error="">{error}</p>}
+          {error ? (
+            <p className="text-[12px] font-medium text-rose-600" data-link-error="">{error}</p>
+          ) : (
+            <p className="text-[11.5px] leading-snug text-[#6E6E73]" data-link-hint="">Link yang sudah ditempel otomatis ikut tersimpan saat Anda menekan Simpan.</p>
+          )}
         </div>
+      )}
+    </div>
+  );
+}
+
+/** Bukti terkumpul (link + lampiran) dalam bentuk ringkas untuk peninjau. */
+export function TaskEvidenceList({
+  links,
+  attachments,
+  onOpenImage,
+  compact = false,
+}: {
+  links: TaskLinkItem[];
+  attachments: TaskAttachmentItem[];
+  onOpenImage: (urls: string[], index: number) => void;
+  compact?: boolean;
+}) {
+  if (!links.length && !attachments.length) return null;
+  const images = attachments.filter((a) => a.mimeType !== "application/pdf").map((a) => a.url);
+  const chip =
+    "inline-flex min-h-[32px] max-w-full items-center gap-1.5 rounded-full bg-white px-3 py-1 text-[12px] font-semibold ring-1 ring-inset transition hover:bg-[#F2F7F5] dark:bg-white/[0.06]";
+  return (
+    <div className={cn("flex min-w-0 flex-wrap items-center gap-1.5", !compact && "gap-2")} data-evidence-list="">
+      {links.map((l) => (
+        <a
+          key={l.id}
+          href={l.url}
+          target="_blank"
+          rel="noopener noreferrer nofollow"
+          title={l.url}
+          className={cn(chip, "text-[#0F4C3A] ring-[#0F4C3A]/15 dark:text-emerald-200")}
+          data-evidence-link=""
+        >
+          <Link2 className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
+          <span className="truncate">{l.label}</span>
+          <ExternalLink className="h-3 w-3 shrink-0 opacity-70" strokeWidth={2} />
+        </a>
+      ))}
+      {attachments.map((a) =>
+        a.mimeType === "application/pdf" ? (
+          <a key={a.id} href={a.url} target="_blank" rel="noopener noreferrer" className={cn(chip, "text-[#3A3A3C] ring-black/10 dark:text-slate-200")} data-evidence-pdf="">
+            <FileText className="h-3.5 w-3.5 shrink-0 text-[#B45309]" strokeWidth={2} />
+            <span className="truncate">{a.name}</span>
+          </a>
+        ) : (
+          <button
+            key={a.id}
+            type="button"
+            onClick={() => onOpenImage(images, Math.max(0, images.indexOf(a.url)))}
+            className={cn("overflow-hidden rounded-xl ring-1 ring-black/10", compact ? "h-12 w-12" : "h-14 w-14")}
+            aria-label={`Lihat lampiran ${a.name}`}
+            data-evidence-image=""
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={a.url} alt="" className="h-full w-full object-cover" />
+          </button>
+        )
       )}
     </div>
   );

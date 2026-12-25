@@ -29,8 +29,13 @@ export const TASK_INCLUDE = {
 
 type Tx = Prisma.TransactionClient | typeof prisma;
 
+/**
+ * Anggota yang dihitung dalam progres tugas Seluruh Tim: aktif DAN sudah mengklaim akun (email
+ * terhubung). Slot yang belum diklaim tidak bisa mengumpulkan hasil, jadi tidak boleh menahan
+ * tugas tim di status "Dikerjakan" selamanya.
+ */
 export async function activeMemberIds(db: Tx = prisma) {
-  return (await db.user.findMany({ where: { isActive: true }, select: { id: true } })).map((u) => u.id);
+  return (await db.user.findMany({ where: { isActive: true, email: { not: null } }, select: { id: true } })).map((u) => u.id);
 }
 
 /** Hitung ulang status induk (agregat) & tanda Terkendala tugas Seluruh Tim dari baris anggota. */

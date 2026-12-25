@@ -10,6 +10,7 @@ import {
 } from "@/lib/rbac";
 import {
   DEFINITION_FORBIDDEN,
+  DONE_FORBIDDEN,
   PROGRESS_FORBIDDEN,
   REVIEW_FORBIDDEN,
   autoSubmitStatus,
@@ -22,7 +23,7 @@ import {
   EVIDENCE_REQUIRED,
   attachmentIdFromUrl,
   detectLinkLabel,
-  hasResult,
+  hasEvidence,
   readAttachments,
   readLinks,
   taskAttachmentPath,
@@ -146,7 +147,7 @@ export async function PATCH(
       ? (autoSubmitStatus({
           current: base.status,
           blocked: parsed.data.isBlocked ?? base.isBlocked,
-          evidence: hasResult(nextNote, nextDriveLink, nextLinks, nextAttachments),
+          evidence: hasEvidence(nextDriveLink, nextLinks, nextAttachments),
           isCreator: perm.isCreator,
           isRecipient: perm.isRecipient,
         }) as TaskStatus)
@@ -154,9 +155,13 @@ export async function PATCH(
   const statusToSave = parsed.data.status ?? (autoStatus && autoStatus !== base.status ? autoStatus : undefined);
   const nextStatus = statusToSave ?? base.status;
 
+  // Menunggu Review / Selesai wajib punya bukti: minimal 1 file/foto ATAU 1 link (catatan saja tidak cukup).
   if (
+    // Diperiksa saat status berpindah ke sana, atau saat hasil diubah sementara status sudah di sana
+    // (bukti tidak boleh dihapus habis). Mengubah hal lain pada tugas lama tidak terhalang.
+    (statusToSave !== undefined || submissionChanged) &&
     (nextStatus === TaskStatus.IN_REVIEW || nextStatus === TaskStatus.DONE) &&
-    !hasResult(nextNote, nextDriveLink, nextLinks, nextAttachments)
+    !hasEvidence(nextDriveLink, nextLinks, nextAttachments)
   ) {
     return NextResponse.json(
       { error: EVIDENCE_REQUIRED, fieldErrors: { driveLink: [EVIDENCE_REQUIRED] } },
@@ -193,6 +198,11 @@ export async function PATCH(
     (parsed.data.driveLink !== undefined && nextDriveLink !== base.driveLink);
   if (progressChanged && !perm.canProgress) {
     return forbiddenResponse(PROGRESS_FORBIDDEN);
+  }
+
+  // Selesai hanya dari pemutus review (pembuat / CEO-COO untuk tugas lama); penerima mengajukan review.
+  if (statusToSave === TaskStatus.DONE && base.status !== TaskStatus.DONE && !perm.canDecide) {
+    return forbiddenResponse(DONE_FORBIDDEN);
   }
 
   // Kelompok C — catatan review: pembuat tugas, CEO (Super Admin), atau COO (Admin Operasional).
