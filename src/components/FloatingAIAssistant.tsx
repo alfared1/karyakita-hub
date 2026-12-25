@@ -103,6 +103,8 @@ export function FloatingAIAssistant({ fabVisible }: { fabVisible: boolean }) {
           "drop-shadow-[0_10px_20px_rgba(15,76,58,0.28)] hover:-translate-y-1 hover:scale-[1.03] active:scale-95",
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/40 focus-visible:ring-offset-2",
           "md:right-6 md:z-50 md:h-14 md:w-14 print:hidden",
+          // Mode Gelap: K-bubble putih di wadah kaca berasap agar menonjol ala Apple.
+          "dark:border dark:border-white/15 dark:bg-[#142620]/90 dark:p-2.5 dark:backdrop-blur-xl dark:drop-shadow-[0_12px_24px_rgba(0,0,0,0.45)] dark:focus-visible:ring-white/40 dark:focus-visible:ring-offset-[#08110E]",
           // Pembukuan punya status bar menempel di bawah layar desktop; tombol naik agar teksnya tidak tertutup.
           withStatusBar ? "md:bottom-32 lg:bottom-[72px]" : "md:bottom-24 lg:bottom-6",
           fabVisible ? "bottom-[calc(148px+env(safe-area-inset-bottom))]" : "bottom-[calc(84px+env(safe-area-inset-bottom))]"

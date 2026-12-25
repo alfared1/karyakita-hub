@@ -69,6 +69,17 @@ html.dark .aiw {
   background-size: 260% 100%;
   animation: aiShimmer 2.2s linear infinite, aiPulse 1.8s ease-in-out infinite;
 }
+/* Mode Gelap: emblem putih bersih, K warna kanvas (logo putih resmi). */
+html.dark .ai-mark {
+  background: #ffffff;
+}
+html.dark .ai-mark[data-active="true"] {
+  background: linear-gradient(115deg, #ffffff 0%, #ffffff 35%, #fbbf24 55%, #ffffff 80%);
+  background-size: 260% 100%;
+}
+html.dark .ai-mark .ai-mark-k {
+  fill: #08110e;
+}
 @keyframes aiShimmer {
   from {
     background-position: 130% 0;

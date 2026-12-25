@@ -117,8 +117,7 @@ export function MobileTopBar({
               data-topbar-ai=""
               className={orb}
             >
-              <KaryaKitaAIIcon size={28} className="dark:hidden" />
-              <KaryaKitaAIIcon size={28} variant="inverse" className="hidden dark:block" />
+              <KaryaKitaAIIcon size={28} />
             </button>
           )}
           <AvatarQuickMenu user={user} onAccount={onAccount} onLogout={onLogout} />

@@ -287,6 +287,22 @@
 [data-mode="dark"] [class~="via-white"]:not(:where(.kk-keep-light, .kk-keep-light *)) { --tw-gradient-to: rgb(15 29 25 / 0) var(--tw-gradient-to-position); --tw-gradient-stops: var(--tw-gradient-from), rgb(15 29 25) var(--tw-gradient-via-position), var(--tw-gradient-to); }
 /* @dark-theme:end */
 
+/* Logo KaryaKita & K-bubble AI di Mode Gelap: putih bersih, huruf K warna kanvas (logo putih resmi BRAND/LOGO BARU). */
+.dark .kk-logo-tile:not(:where(.kk-keep-light *)),
+.dark .kk-ai-bubble:not(:where(.kk-keep-light *)) {
+  fill: #ffffff;
+}
+.dark .kk-logo-k:not(:where(.kk-keep-light *)),
+.dark .kk-ai-k:not(:where(.kk-keep-light *)) {
+  fill: #08110e;
+}
+.dark .kk-ai-gloss:not(:where(.kk-keep-light *)) {
+  display: none;
+}
+.dark .kk-ai-dot:not(:where(.kk-keep-light *)) {
+  fill: #f59e0b;
+}
+
 @tailwind utilities;
 
 :root {
