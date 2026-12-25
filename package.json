@@ -43,6 +43,7 @@
     "marked": "^18.4.4",
     "next": "^15.3.3",
     "next-auth": "5.0.0-beta.32",
+    "nodemailer": "^10.6.11",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "react-markdown": "^10.1.0",
@@ -55,6 +56,7 @@
   "devDependencies": {
     "@eslint/eslintrc": "^3.3.1",
     "@types/node": "^22.15.24",
+    "@types/nodemailer": "^8.0.2",
     "@types/react": "^19.1.6",
     "@types/react-dom": "^19.1.5",
     "autoprefixer": "^10.4.21",
@@ -68,5 +70,8 @@
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
+  },
+  "overrides": {
+    "nodemailer": "$nodemailer"
   }
 }

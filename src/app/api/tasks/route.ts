@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
 import { TaskStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { forbiddenResponse, getActiveSession, unauthorizedResponse } from "@/lib/rbac";
@@ -13,6 +13,10 @@ import {
   resolveWeeklySprint,
   visibleToMember,
 } from "@/lib/task-server";
+import { sendTaskCreatedNotification } from "@/lib/mail";
+
+// nodemailer butuh Node.js runtime (bukan Edge).
+export const runtime = "nodejs";
 
 export async function GET(req: NextRequest) {
   const session = await getActiveSession();
@@ -93,6 +97,16 @@ export async function POST(req: NextRequest) {
       dueDate: new Date(dueYmd),
     },
     include: TASK_INCLUDE,
+  });
+
+  // Satu titik pusat untuk Papan Tugas, Kalender Beranda, dan draf AI. Email dikirim setelah respons
+  // terkirim (after) dan tidak pernah membuat penyimpanan tugas gagal.
+  after(async () => {
+    try {
+      await sendTaskCreatedNotification({ task, creatorName: session.user.name });
+    } catch (err) {
+      console.error("[Mail] Notifikasi tugas baru gagal:", err instanceof Error ? err.message : err);
+    }
   });
 
   return NextResponse.json({ task }, { status: 201 });
