@@ -586,8 +586,13 @@ export function AppShell({
               variant="filled"
               shape="capsule"
               size="sm"
-              onClick={openQuickTask}
+              onClick={() => {
+                const boardNew = pathname.startsWith("/tugas") ? document.querySelector<HTMLElement>("[data-task-new]") : null;
+                if (boardNew) boardNew.click();
+                else openQuickTask();
+              }}
               className="px-3.5"
+              data-header-new-task=""
             >
               <Plus className="h-4 w-4" strokeWidth={1.75} />
               <span className="hidden sm:inline">Tambah Tugas</span>

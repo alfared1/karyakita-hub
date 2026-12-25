@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 
 export interface SegmentedOption<T extends string> {
   value: T;
-  label: string;
+  label: React.ReactNode;
   /** Label ringkas untuk layar sangat sempit (< 400px), mis. "Split" untuk "Split Screen". */
   shortLabel?: string;
   icon?: React.ReactNode;

@@ -350,6 +350,9 @@ export function MobileFab({
 }) {
   const pathname = usePathname();
   const [label, setLabel] = useState<string | null>(null);
+  // Tombol tambah berlabel penuh di halaman (data-fab-inline) yang masih terlihat → FAB disembunyikan
+  // agar tidak pernah ada dua tombol tambah sekaligus di layar.
+  const [inlineVisible, setInlineVisible] = useState(false);
   const hidden = FAB_HIDDEN.some((p) => pathname.startsWith(p));
 
   useEffect(() => {
@@ -359,12 +362,22 @@ export function MobileFab({
       return;
     }
     let raf = 0;
+    let watched: HTMLElement | null = null;
+    setInlineVisible(false); // status halaman sebelumnya tidak boleh terbawa saat pindah halaman
+    const io = new IntersectionObserver((entries) => setInlineVisible(entries.some((e) => e.isIntersecting)));
     const scan = () => {
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(() => {
         const el = main.querySelector<HTMLElement>("[data-fab-action]");
         const usable = el && !el.matches(":disabled");
         setLabel(usable ? el.dataset.fabLabel || el.textContent?.trim() || "Tambah" : onDefault ? "Tambah Tugas" : null);
+        const inline = el && el.hasAttribute("data-fab-inline") ? el : null;
+        if (inline !== watched) {
+          if (watched) io.unobserve(watched);
+          watched = inline;
+          if (inline) io.observe(inline);
+          else setInlineVisible(false);
+        }
       });
     };
     scan();
@@ -372,15 +385,17 @@ export function MobileFab({
     mo.observe(main, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-fab-action", "disabled"] });
     return () => {
       mo.disconnect();
+      io.disconnect();
       cancelAnimationFrame(raf);
     };
   }, [pathname, hidden, mainRef, onDefault]);
 
+  const show = Boolean(label) && !inlineVisible;
   useEffect(() => {
-    onPresenceChange?.(Boolean(label));
-  }, [label, onPresenceChange]);
+    onPresenceChange?.(show);
+  }, [show, onPresenceChange]);
 
-  if (!label) return null;
+  if (!show || !label) return null;
   return (
     <button
       type="button"

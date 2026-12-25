@@ -199,8 +199,14 @@ const SCOPE_FILTERS: Array<{ value: ScopeFilter; label: string }> = [
   { value: "REVIEW", label: "Perlu Review" },
   { value: "BLOCKED", label: "Terkendala" },
 ];
-/** Desktop: segmen cakupan tetap 3 opsi (toolbar lama utuh); Terkendala jadi tombol terpisah. */
+/** Tab Fokus Kerja (desktop & HP): Semua | Tugas Saya | Seluruh Tim | Perlu Review; Terkendala jadi tombol filter terpisah. */
 const DESKTOP_SCOPE_FILTERS = SCOPE_FILTERS.filter((f) => f.value !== "BLOCKED");
+const MOBILE_SCOPE_FILTERS = DESKTOP_SCOPE_FILTERS;
+/** Toolbar desktop: semua kontrol setinggi 36px (wadah h-9 = segmen h-7 + padding 4px). */
+const TOOLBAR_SEG = "h-9 flex-nowrap p-1";
+const TOOLBAR_SEG_ITEM = "h-7 min-h-0 sm:h-7 whitespace-nowrap px-2.5 text-xs md:text-[12.5px]";
+/** Dropdown & tombol filter toolbar desktop: tinggi, padding, dan teks sama dengan segmen. */
+const TOOLBAR_CTRL = "h-9 w-auto gap-1.5 px-3 text-[12.5px]";
 
 /** Ringkasan bukti untuk kartu: jumlah lampiran & link (termasuk driveLink lama). */
 const evidenceOf = (t: TaskItem) => {
@@ -467,8 +473,6 @@ export function TaskBoardClient({
     return entries.sort((a, b) => b.latest.localeCompare(a.latest));
   }, [tasks, currentUser]);
   const reviewCount = reviewQueue.reduce((n, e) => n + (e.pending ? e.pending.length : 1), 0);
-  const scopeLabel = (f: { value: ScopeFilter; label: string }) =>
-    f.value === "REVIEW" ? `${f.label} (${reviewCount})` : f.label;
   const needsRevisionOf = (t: TaskItem) => {
     const pv = progressOf(t);
     return !!pv.revisionRequestedAt && pv.status !== TaskStatus.DONE;
@@ -1419,51 +1423,154 @@ export function TaskBoardClient({
     </section>
   );
 
+  /** Perlu Review (N): angka pudar saat 0, pil emerald mungil saat > 0 (Calm UI). Teks tetap "Perlu Review (N)". */
+  const scopeContent = (f: { value: ScopeFilter; label: string }, onEmerald: boolean): React.ReactNode => {
+    if (f.value !== "REVIEW") return f.label;
+    return (
+      <span>
+        {f.label}{" "}
+        {reviewCount > 0 ? (
+          <span
+            className={cn(
+              "ml-0.5 inline-block h-[18px] min-w-[18px] rounded-full px-1.5 text-center align-[1px] text-[10.5px] font-bold leading-[18px] tabular-nums",
+              onEmerald ? "bg-white/20 text-white" : "bg-[#0F4C3A] text-white dark:bg-[#34D399]/20 dark:text-[#34D399]"
+            )}
+            data-review-count={reviewCount}
+          >
+            {/* Kurung tak terlihat agar teks & pembaca layar tetap "Perlu Review (N)". */}
+            <span className="text-[0px]">(</span>
+            {reviewCount}
+            <span className="text-[0px]">)</span>
+          </span>
+        ) : (
+          <span className={cn("tabular-nums", onEmerald ? "text-white/70" : "text-[#94A3B8] dark:text-[#64748B]")} data-review-count="0">
+            (0)
+          </span>
+        )}
+      </span>
+    );
+  };
+
+  const selectTone = "dark:bg-white/10 dark:text-emerald-50";
+  const monthSelect = (cls: string) => (
+    <PopUpSelect
+      ariaLabel="Pilih Bulan Sprint"
+      value={selectedMonth}
+      onValueChange={setSelectedMonth}
+      shape="capsule"
+      variant="gray"
+      className={cn(cls, selectTone)}
+      options={[{ value: "ALL", label: "Semua Bulan" }, ...monthOptions]}
+    />
+  );
+  const assigneeSelect = (cls: string) => (
+    <PopUpSelect
+      ariaLabel="Filter Anggota"
+      value={selectedAssigneeId}
+      onValueChange={setSelectedAssigneeId}
+      shape="capsule"
+      variant="gray"
+      className={cn(cls, selectTone)}
+      options={[{ value: "SEMUA", label: "Semua Co-Founder" }, ...members.map((m) => ({ value: m.id, label: `${m.name} (${m.division})` }))]}
+    />
+  );
+  const divisionSelect = (cls: string) => (
+    <PopUpSelect
+      ariaLabel="Filter Divisi"
+      value={selectedDivision}
+      onValueChange={setSelectedDivision}
+      shape="capsule"
+      variant="gray"
+      className={cn(cls, selectTone)}
+      options={[{ value: "SEMUA", label: "Semua Divisi" }, ...DIVISIONS.map((div) => ({ value: div, label: div }))]}
+    />
+  );
+  /** Terkendala: netral tenang saat 0, Warm Amber saat > 0, amber solid saat filter aktif. */
+  const blockedButton = (cls: string) => {
+    const active = scopeFilter === "BLOCKED";
+    const tone = active ? "active" : blockedCount > 0 ? "alert" : "calm";
+    return (
+      <button
+        type="button"
+        aria-pressed={active}
+        onClick={() => changeScope(active ? "TEAM" : "BLOCKED")}
+        className={cn(
+          "inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-semibold transition active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B45309]/30",
+          tone === "active" && "border-[#B45309] bg-[#B45309] text-white dark:border-[#F59E0B] dark:bg-[#F59E0B] dark:text-[#08110E]",
+          tone === "alert" &&
+            "border-[#B45309]/30 bg-[#B45309]/[0.12] text-[#B45309] hover:bg-[#B45309]/[0.18] dark:border-[#F59E0B]/30 dark:bg-[#F59E0B]/15 dark:text-[#F59E0B]",
+          tone === "calm" &&
+            "border-[#0F4C3A]/10 bg-[#F2F7F5] text-[#64748B] hover:text-[#475569] dark:border-white/10 dark:bg-white/[0.04] dark:text-[#94A3B8]",
+          cls
+        )}
+        data-task-blocked-filter=""
+        data-blocked-tone={tone}
+      >
+        <AlertTriangle className="h-3.5 w-3.5" strokeWidth={2.2} />
+        Terkendala
+        <span className="tabular-nums">({blockedCount})</span>
+      </button>
+    );
+  };
+  const viewSwitcher = (cls: string, itemCls: string) => (
+    <SegmentedControl
+      className={cn(cls, "dark:bg-white/10")}
+      itemClassName={itemCls}
+      value={viewMode}
+      onChange={setViewMode}
+      options={[
+        { value: "SPLIT", label: "Split Screen", shortLabel: "Split", icon: <Columns3 className="h-3.5 w-3.5" strokeWidth={1.75} /> },
+        { value: "KANBAN", label: "Papan", icon: <LayoutGrid className="h-3.5 w-3.5" strokeWidth={1.75} /> },
+        { value: "LIST", label: "Daftar", icon: <List className="h-3.5 w-3.5" strokeWidth={1.75} /> },
+      ]}
+    />
+  );
+
   return (
     <div className="space-y-5">
-      <div className="apple-card p-4 sm:p-5" data-task-filters="">
-        {/* HP: chip cakupan & pekan yang bisa digeser horizontal */}
+      <div className="apple-card p-4" data-task-filters="">
+        {/* HP (< 768px): cakupan & pekan sebagai deret kapsul 44px yang bisa digeser horizontal */}
         <div className="mb-3 space-y-2 md:hidden">
           <ChipRow label="Cakupan tugas">
-            {SCOPE_FILTERS.map((f) => (
-              <Chip key={f.value} active={scopeFilter === f.value} onClick={() => changeScope(f.value)}>
+            {MOBILE_SCOPE_FILTERS.map((f) => (
+              <Chip key={f.value} active={scopeFilter === f.value} onClick={() => changeScope(f.value)} className="h-11 px-4 text-[13px]">
                 {f.value === "ALL_TEAM" && <Users className="mr-1 h-3.5 w-3.5" strokeWidth={2} aria-hidden />}
-                <span data-scope-chip={f.value}>{scopeLabel(f)}</span>
+                <span data-scope-chip={f.value}>{scopeContent(f, scopeFilter === f.value)}</span>
               </Chip>
             ))}
           </ChipRow>
           <ChipRow label="Pekan Sprint">
-            <Chip active={selectedWeek === "ALL"} onClick={() => setSelectedWeek("ALL")}>Semua Pekan</Chip>
+            <Chip active={selectedWeek === "ALL"} onClick={() => setSelectedWeek("ALL")} className="h-11 px-4 text-[13px]">Semua Pekan</Chip>
             {SPRINT_WEEKS.map((w) => (
-              <Chip key={w} active={selectedWeek === w} onClick={() => setSelectedWeek(w)}>
+              <Chip key={w} active={selectedWeek === w} onClick={() => setSelectedWeek(w)} className="h-11 px-4 text-[13px]">
                 Pekan {w}
               </Chip>
             ))}
           </ChipRow>
         </div>
-        {/* HP (< 768px): semua kontrol menumpuk selebar kartu; md+ kembali ke toolbar horizontal semula */}
-        <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
-          <div className="flex min-w-0 flex-col gap-3 md:flex-row md:flex-wrap md:items-center md:gap-2.5" data-task-filter-stack="">
-            <SegmentedControl
-              className="hidden md:inline-flex"
-              value={scopeFilter}
-              onChange={changeScope}
-              options={DESKTOP_SCOPE_FILTERS.map((f) => ({ value: f.value, label: scopeLabel(f) }))}
-            />
 
-            <PopUpSelect
-              ariaLabel="Pilih Bulan Sprint"
-              value={selectedMonth}
-              onValueChange={setSelectedMonth}
-              shape="capsule"
-              variant="gray"
-              // Desktop: Bulan pindah ke baris dropdown (setelah segmen pekan) agar tidak tersisa sendirian di satu baris.
-              className="h-11 w-full px-4 sm:h-11 md:order-1 md:h-9 md:w-auto md:px-3.5 dark:bg-white/10 dark:text-emerald-50"
-              options={[{ value: "ALL", label: "Semua Bulan" }, ...monthOptions]}
-            />
+        {/* md+: Baris 1 — Fokus Kerja (kiri) & Mode Tampilan (kanan), dipisah hairline dari Baris 2 */}
+        <div
+          className="hidden items-center justify-between gap-4 border-b border-[#0F4C3A]/[0.08] pb-3.5 dark:border-white/[0.08] md:flex"
+          data-toolbar-row="focus"
+        >
+          <SegmentedControl
+            className={cn(TOOLBAR_SEG, "min-w-0")}
+            itemClassName={TOOLBAR_SEG_ITEM}
+            value={scopeFilter}
+            onChange={changeScope}
+            options={DESKTOP_SCOPE_FILTERS.map((f) => ({ value: f.value, label: scopeContent(f, false) }))}
+          />
+          {viewSwitcher(cn(TOOLBAR_SEG, "shrink-0"), TOOLBAR_SEG_ITEM)}
+        </div>
 
+        {/* md+: Baris 2 — Filter Waktu (kiri) & Atribut + Status Mendesak (kanan) */}
+        {/* ≥ 1280px: selalu satu garis — sisi kiri tetap utuh, dropdown kanan memendek rapi (elipsis) bila label panjang. */}
+        <div className="hidden flex-wrap items-center justify-between gap-x-2 gap-y-3 pt-3.5 md:flex xl:flex-nowrap" data-toolbar-row="filters">
+          <div className="flex shrink-0 flex-wrap items-center gap-2" data-toolbar-side="time">
             <SegmentedControl
-              className="hidden md:inline-flex"
+              className={TOOLBAR_SEG}
+              itemClassName={TOOLBAR_SEG_ITEM}
               value={selectedWeek === "ALL" ? "ALL" : String(selectedWeek)}
               onChange={(v) => setSelectedWeek(v === "ALL" ? "ALL" : (Number(v) as SprintWeek))}
               options={[
@@ -1471,100 +1578,41 @@ export function TaskBoardClient({
                 ...SPRINT_WEEKS.map((w) => ({ value: String(w), label: `Pekan ${w}` })),
               ]}
             />
-
-            {scopeFilter === "TEAM" && (
-              <PopUpSelect
-                ariaLabel="Filter Anggota"
-                value={selectedAssigneeId}
-                onValueChange={setSelectedAssigneeId}
-                shape="capsule"
-                variant="gray"
-                className="h-11 w-full px-4 sm:h-11 md:order-1 md:h-9 md:w-auto md:px-3.5 dark:bg-white/10 dark:text-emerald-50"
-                options={[
-                  { value: "SEMUA", label: "Semua Co-Founder" },
-                  ...members.map((m) => ({
-                    value: m.id,
-                    label: `${m.name} (${m.division})`,
-                  })),
-                ]}
-              />
-            )}
-
-            <PopUpSelect
-              ariaLabel="Filter Divisi"
-              value={selectedDivision}
-              onValueChange={setSelectedDivision}
-              shape="capsule"
-              variant="gray"
-              className="h-11 w-full px-4 sm:h-11 md:order-1 md:h-9 md:w-auto md:px-3.5 dark:bg-white/10 dark:text-emerald-50"
-              options={[
-                { value: "SEMUA", label: "Semua Divisi" },
-                ...DIVISIONS.map((div) => ({
-                  value: div,
-                  label: `Divisi ${div}`,
-                })),
-              ]}
-            />
-
-            <button
-              type="button"
-              aria-pressed={scopeFilter === "BLOCKED"}
-              onClick={() => changeScope(scopeFilter === "BLOCKED" ? "TEAM" : "BLOCKED")}
-              className={cn(
-                "hidden h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold transition active:scale-[0.97] md:order-1 md:inline-flex",
-                scopeFilter === "BLOCKED"
-                  ? "bg-[#B45309] text-white"
-                  : "bg-[#FEF3C7]/70 text-[#B45309] hover:bg-[#FEF3C7]"
-              )}
-              data-task-blocked-filter=""
-            >
-              <AlertTriangle className="h-3.5 w-3.5" strokeWidth={2.2} />
-              Terkendala
-              <span className="tabular-nums">({blockedCount})</span>
-            </button>
+            {monthSelect(TOOLBAR_CTRL)}
           </div>
-
-          <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-center md:justify-between md:gap-2.5 xl:shrink-0 xl:justify-end">
-            <SegmentedControl
-              className="w-full flex-nowrap md:w-auto dark:bg-white/10"
-              itemClassName="min-w-0 flex-1 justify-center whitespace-nowrap px-2 text-xs sm:text-sm md:flex-none md:px-3.5 md:text-[13px]"
-              value={viewMode}
-              onChange={setViewMode}
-              options={[
-                {
-                  value: "SPLIT",
-                  label: "Split Screen",
-                  shortLabel: "Split",
-                  icon: <Columns3 className="h-3.5 w-3.5" strokeWidth={1.75} />,
-                },
-                {
-                  value: "KANBAN",
-                  label: "Papan",
-                  icon: <LayoutGrid className="h-3.5 w-3.5" strokeWidth={1.75} />,
-                },
-                {
-                  value: "LIST",
-                  label: "Daftar",
-                  icon: <List className="h-3.5 w-3.5" strokeWidth={1.75} />,
-                },
-              ]}
-            />
-
-            <Button
-              data-fab-action=""
-              data-fab-label="Tugas Baru"
-              data-task-new=""
-              type="button"
-              variant="filled"
-              shape="capsule"
-              onClick={() => setCreateOpen(true)}
-              className="h-11 w-full justify-center gap-2 px-5 font-semibold max-md:hover:bg-[#15634D] sm:h-11 md:h-10 md:w-auto"
-            >
-              <Plus className="h-4 w-4" strokeWidth={1.75} />
-              Tugas Baru
-            </Button>
+          <div className="flex min-w-0 flex-wrap items-center justify-end gap-2 xl:flex-1 xl:flex-nowrap" data-toolbar-side="attr">
+            {scopeFilter === "TEAM" && assigneeSelect(cn(TOOLBAR_CTRL, "min-w-0 max-w-[176px] shrink"))}
+            {divisionSelect(cn(TOOLBAR_CTRL, "min-w-0 max-w-[168px] shrink"))}
+            {blockedButton(cn(TOOLBAR_CTRL, "gap-1"))}
           </div>
         </div>
+
+        {/* HP: Bulan | Divisi simetris 2 kolom; Co-Founder (nama panjang) & Terkendala selebar kartu; lalu Mode Tampilan & satu Tugas Baru */}
+        <div className="flex flex-col gap-2.5 md:hidden" data-task-filter-stack="">
+          <div className="grid grid-cols-2 gap-2.5">
+            {monthSelect("h-11 w-full min-w-0 px-4")}
+            {divisionSelect("h-11 w-full min-w-0 px-4")}
+            {scopeFilter === "TEAM" && assigneeSelect("col-span-2 h-11 w-full min-w-0 px-4")}
+            {blockedButton("col-span-2 h-11 w-full justify-center")}
+          </div>
+          {viewSwitcher("h-11 w-full flex-nowrap", "h-9 min-h-0 sm:h-9 min-w-0 flex-1 justify-center whitespace-nowrap px-2 text-[13px]")}
+        </div>
+
+        {/* Satu-satunya tombol tambah di HP. Desktop memakai "Tambah Tugas" di header (mengklik tombol ini). */}
+        <Button
+          data-fab-action=""
+          data-fab-inline=""
+          data-fab-label="Tugas Baru"
+          data-task-new=""
+          type="button"
+          variant="filled"
+          shape="capsule"
+          onClick={() => setCreateOpen(true)}
+          className="mt-2.5 h-11 w-full justify-center gap-2 px-5 font-semibold hover:bg-[#15634D] md:hidden"
+        >
+          <Plus className="h-4 w-4" strokeWidth={1.75} />
+          Tugas Baru
+        </Button>
       </div>
 
       {/* Bantuan Kontekstual saat Papan Tugas masih kosong */}

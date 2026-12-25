@@ -94,7 +94,7 @@ export default async function TugasPage({ searchParams }: TugasPageProps) {
             Papan Tugas Mingguan
           </h2>
           <p className="mt-1 text-[14px] text-[#6E6E73]">
-            Pilih tugas untuk menempel Link Google Drive dan memperbarui status progres secara langsung.
+            Pilih tugas untuk melihat arahan, mengunggah bukti pengerjaan, memperbarui status, dan meninjau hasil tim.
           </p>
         </div>
 
