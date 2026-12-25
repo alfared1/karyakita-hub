@@ -1,9 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useTransition } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 
 const POLL_INTERVAL_MS = 5000;
+const REFRESH_NUDGE_MS = 1000;
 
 /**
  * Sinkronisasi otomatis lintas perangkat:
@@ -14,7 +15,16 @@ export function AutoLiveSync() {
   const router = useRouter();
   const lastVersionRef = useRef<string | null>(null);
   const checkingRef = useRef(false);
-  const [, startTransition] = useTransition();
+  const [refreshing, startTransition] = useTransition();
+  const [, setNudge] = useState(0);
+
+  // Di Beranda React bisa kehilangan sinyal "data siap" sehingga router.refresh() tertahan sampai ada
+  // interaksi. Pembaruan state kecil selama refresh berjalan membuat React mencobanya lagi.
+  useEffect(() => {
+    if (!refreshing) return;
+    const timer = window.setInterval(() => setNudge((n) => n + 1), REFRESH_NUDGE_MS);
+    return () => window.clearInterval(timer);
+  }, [refreshing]);
 
   const checkForUpdates = useCallback(
     async (refreshOnChange = true) => {

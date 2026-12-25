@@ -2,6 +2,7 @@
 
 import React, { useRef, useState } from "react";
 import { Camera, ExternalLink, FileText, ImagePlus, Link2, Loader2, MessageSquareText, Paperclip, Plus, Trash2, Upload, X, CheckCircle2, AlertTriangle, RotateCcw } from "lucide-react";
+import { BLOCKED_BADGE } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import { shrinkImage } from "@/lib/client-image";
 import {
@@ -324,7 +325,7 @@ export function TaskReviewCard({ note, by, at }: { note: string; by: string | nu
   );
 }
 
-export const BLOCKED_BADGE = "bg-[#B45309] text-white ring-1 ring-inset ring-[#B45309]";
+export { BLOCKED_BADGE };
 /** Penanda "Perlu Revisi" dari pembuat tugas: amber lembut (Terkendala tetap amber pekat). */
 export const REVISION_BADGE = "bg-[#B45309]/10 text-[#B45309] ring-1 ring-inset ring-[#B45309]/25";
 

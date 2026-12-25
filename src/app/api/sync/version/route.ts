@@ -33,7 +33,7 @@ export async function GET() {
   const session = await getActiveSession();
   if (!session) return unauthorizedResponse();
 
-  const [taskAgg, leadAgg, financeGroups, mediaAgg, sprints, users, academySig, articleSig, ledgerAgg] = await Promise.all([
+  const [taskAgg, leadAgg, financeGroups, mediaAgg, sprints, users, academySig, articleSig, ledgerAgg, memberSubAgg] = await Promise.all([
     prisma.task.aggregate({
       _count: { _all: true },
       _max: { updatedAt: true, deletedAt: true },
@@ -76,6 +76,8 @@ export async function GET() {
     prisma.financeTransaction
       .aggregate({ _count: { _all: true }, _max: { updatedAt: true } })
       .catch(() => null),
+    // Status pribadi tugas Seluruh Tim: tidak selalu mengubah Task.updatedAt (mis. persetujuan anggota kedua).
+    prisma.taskMemberSubmission.aggregate({ _count: { _all: true }, _max: { updatedAt: true } }),
   ]);
 
   const finSig = financeGroups
@@ -93,6 +95,7 @@ export async function GET() {
 
   const version = [
     `t:${taskAgg._count._all}:${taskAgg._max.updatedAt?.getTime() ?? 0}:${taskAgg._max.deletedAt?.getTime() ?? 0}`,
+    `tm:${memberSubAgg._count._all}:${memberSubAgg._max.updatedAt?.getTime() ?? 0}`,
     `l:${leadAgg._count._all}:${leadAgg._max.updatedAt?.getTime() ?? 0}:${leadAgg._max.deletedAt?.getTime() ?? 0}`,
     `f:${finSig}`,
     `fl:${ledgerAgg?._count._all ?? 0}:${ledgerAgg?._max.updatedAt?.getTime() ?? 0}`,

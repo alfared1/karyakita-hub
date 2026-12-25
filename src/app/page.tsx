@@ -28,7 +28,7 @@ import { Button } from "@/components/ui/button";
 import { UserAvatar } from "@/components/shared/user-avatar";
 import { AllTeamBadge } from "@/components/tugas/task-fields";
 import { backfillLegacyTeamSubmissions, visibleToMember } from "@/lib/task-server";
-import { isAllTeamTask, isAwaitingReview, isMemberAwaitingReview } from "@/lib/task-permissions";
+import { isAllTeamTask, isAwaitingReview, isMemberAwaitingReview, teamProgress } from "@/lib/task-permissions";
 import {
   GRADUATION_CASH_TARGET_IDR,
   ROLE_META,
@@ -38,6 +38,8 @@ import { prisma } from "@/lib/prisma";
 import { requirePageContext } from "@/lib/server-shell";
 import { resolveToolAudience } from "@/lib/role-tools";
 import { QuickToolsDock } from "@/components/beranda/quick-tools-dock";
+import { TaskCalendarCard } from "@/components/beranda/task-calendar-card";
+import { wibYmd, type CalendarTask } from "@/lib/task-calendar";
 import { BUSINESS_LINES, getCoFounderProfile } from "@/lib/team-profiles";
 import { formatRupiah, formatTanggalSingkat } from "@/lib/utils";
 
@@ -59,7 +61,7 @@ export default async function HomePage() {
   const { user, activeSprint, sprints, teamMembers, trashCount, financePendingCount } = await requirePageContext();
   await backfillLegacyTeamSubmissions();
 
-  const [sprintTasks, myTasksRaw, leads, ledgerRows, coFounders] = await Promise.all([
+  const [sprintTasks, myTasksRaw, leads, ledgerRows, coFounders, calendarRows] = await Promise.all([
     activeSprint
       ? prisma.task.findMany({
           where: { sprintId: activeSprint.id, deletedAt: null },
@@ -104,7 +106,37 @@ export default async function HomePage() {
         },
       },
     }),
+    // Kalender Tugas: tabel Task yang sama dengan Papan Tugas; isi hasil kerja sengaja tidak ikut dikirim ke klien.
+    prisma.task.findMany({
+      where: { deletedAt: null },
+      orderBy: [{ dueDate: "asc" }, { createdAt: "desc" }],
+      select: {
+        id: true, title: true, dueDate: true, status: true, isBlocked: true, assignScope: true, assigneeId: true,
+        assignee: { select: { name: true } },
+        memberSubmissions: { select: { userId: true, status: true, isBlocked: true } },
+      },
+    }),
   ]);
+
+  const activeIds = coFounders.map((m) => m.id);
+  const calendarTasks: CalendarTask[] = calendarRows.map((t) => {
+    const allTeam = isAllTeamTask(t);
+    const own = t.memberSubmissions.find((m) => m.userId === user.id);
+    const progress = allTeam ? teamProgress(t.memberSubmissions, activeIds) : null;
+    return {
+      id: t.id,
+      title: t.title,
+      due: wibYmd(t.dueDate),
+      allTeam,
+      mine: allTeam || t.assigneeId === user.id,
+      status: t.status,
+      blocked: t.isBlocked,
+      myStatus: allTeam ? own?.status ?? TaskStatus.TODO : t.status,
+      myBlocked: allTeam ? own?.isBlocked ?? false : t.isBlocked,
+      assigneeName: t.assignee?.name ?? null,
+      team: progress && { done: progress.done, total: progress.total },
+    };
+  });
 
   // Tugas Seluruh Tim memakai status pribadi akun ini (bagian Anda yang sudah Selesai tidak dihitung "masih berjalan").
   const myTasks = myTasksRaw
@@ -385,6 +417,9 @@ export default async function HomePage() {
             </div>
           </Link>
         </section>
+
+        {/* Kalender Tugas — tenggat dari Papan Tugas (WIB) */}
+        <TaskCalendarCard tasks={calendarTasks} today={wibYmd(new Date())} />
 
         {/* Perangkat Kerja Cepat — pintasan platform sesuai jabatan */}
         <QuickToolsDock

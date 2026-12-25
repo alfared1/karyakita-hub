@@ -69,6 +69,9 @@ export const TASK_STATUS_META: Record<
   },
 };
 
+/** Penanda "Terkendala" (melengkapi status, bukan bagian enum TaskStatus). */
+export const BLOCKED_BADGE = "bg-[#B45309] text-white ring-1 ring-inset ring-[#B45309]";
+
 export const LEAD_STAGE_META: Record<
   LeadStage,
   { label: string; badgeClass: string; order: number }
