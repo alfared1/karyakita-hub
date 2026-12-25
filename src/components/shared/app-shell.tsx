@@ -45,6 +45,7 @@ import { CommandSearch } from "@/components/shared/command-search";
 import { AutoLiveSync, notifyWorkspaceMutation } from "@/components/shared/auto-live-sync";
 import { ExamModeSwitch } from "@/components/shared/exam-mode-switch";
 import { ThemeSegmentedControl } from "@/components/shared/theme-control";
+import { InstallAppButton } from "@/components/pwa/install-app-button";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { PullDownMenu } from "@/components/ui/pulldown-menu";
@@ -363,6 +364,7 @@ export function AppShell({
         <div data-sidebar-theme="">
           <p className="mb-1.5 px-1 text-[10.5px] font-semibold uppercase tracking-wider text-[#6E6E73]">Tema</p>
           <ThemeSegmentedControl size="sm" />
+          <InstallAppButton variant="desktop" className="mt-2" />
         </div>
 
         <PullDownMenu

@@ -30,6 +30,7 @@ import { UserAvatar } from "@/components/shared/user-avatar";
 import { ExamModeSwitch } from "@/components/shared/exam-mode-switch";
 import { ThemePreviewSwatches, ThemeSegmentedControl } from "@/components/shared/theme-control";
 import { MobileSheet } from "@/components/shared/mobile-sheet";
+import { InstallAppButton } from "@/components/pwa/install-app-button";
 import { lensMemory } from "@/components/shared/mobile-chrome-store";
 
 /**
@@ -480,6 +481,7 @@ export function MobileAccountSheet({
         </div>
         <ThemePreviewSwatches />
         <ThemeSegmentedControl className="mt-3" />
+        <InstallAppButton variant="mobile" className="mt-3" />
       </section>
 
       <p className="mb-1.5 mt-4 px-1 text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">Menu Lainnya</p>

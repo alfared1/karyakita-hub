@@ -12,7 +12,7 @@ const THEME_EVENT = "karyakita:theme";
 export const THEME_COLOR = { light: "#F8FAF9", dark: "#08110E" } as const;
 
 /** Skrip blocking kecil di <head>. Harus mandiri (tanpa import) dan tidak boleh melempar galat. */
-export const THEME_INIT_SCRIPT = `(function(){try{var k="${THEME_KEY}",p=localStorage.getItem(k);if(p!=="dark"&&p!=="system")p="light";var d=p==="dark"||(p==="system"&&window.matchMedia("(prefers-color-scheme: dark)").matches),e=document.documentElement;e.classList.toggle("dark",d);e.style.colorScheme=d?"dark":"light";e.setAttribute("data-theme",p);e.setAttribute("data-mode",d?"dark":"light");var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",d?"${THEME_COLOR.dark}":"${THEME_COLOR.light}")}catch(_){}})();`;
+export const THEME_INIT_SCRIPT = `(function(){try{var k="${THEME_KEY}",p=localStorage.getItem(k);if(p!=="dark"&&p!=="system")p="light";var d=p==="dark"||(p==="system"&&window.matchMedia("(prefers-color-scheme: dark)").matches),e=document.documentElement;e.classList.toggle("dark",d);e.style.colorScheme=d?"dark":"light";e.setAttribute("data-theme",p);e.setAttribute("data-mode",d?"dark":"light");var c=d?"${THEME_COLOR.dark}":"${THEME_COLOR.light}";document.querySelectorAll('meta[name="theme-color"]').forEach(function(m){m.setAttribute("content",c)})}catch(_){}})();`;
 
 const isPref = (v: unknown): v is ThemePref => v === "light" || v === "dark" || v === "system";
 
@@ -39,7 +39,10 @@ export function applyTheme(pref: ThemePref) {
   root.style.colorScheme = dark ? "dark" : "light";
   root.setAttribute("data-theme", pref);
   root.setAttribute("data-mode", dark ? "dark" : "light");
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? THEME_COLOR.dark : THEME_COLOR.light);
+  // Langsung (tanpa menunggu render React); <ThemeColorMeta /> menyusul dengan nilai yang sama.
+  document
+    .querySelectorAll('meta[name="theme-color"]')
+    .forEach((m) => m.setAttribute("content", dark ? THEME_COLOR.dark : THEME_COLOR.light));
   // Dua frame: gaya baru sudah dilukis sebelum transisi diaktifkan kembali.
   requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove("kk-theme-switching")));
 }

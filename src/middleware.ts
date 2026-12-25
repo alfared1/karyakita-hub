@@ -46,6 +46,11 @@ export default auth((req) => {
     pathname.startsWith("/api/public/qris/") ||
     pathname.startsWith("/_next") ||
     pathname.startsWith("/images") ||
+    // Aset PWA: harus terbaca Android/iOS sebelum login (manifest, service worker, ikon, offline)
+    pathname === "/manifest.webmanifest" ||
+    pathname === "/sw.js" ||
+    pathname === "/offline" ||
+    pathname.startsWith("/icons/") ||
     pathname === "/favicon.ico"
   ) {
     return NextResponse.next();
