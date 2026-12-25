@@ -42,6 +42,7 @@ import { UserAvatar } from "@/components/shared/user-avatar";
 import { MEDIA_CHANNELS, TASK_STATUS_META } from "@/lib/constants";
 import { formatRupiah, formatTanggalSingkat, isValidHttpUrl } from "@/lib/utils";
 import { createMediaMetricSchema, createSprintSchema } from "@/lib/validators";
+import { ExpandableTextarea } from "@/components/ui/expandable-textarea";
 
 export interface MonevSprint {
   id: string;
@@ -652,7 +653,7 @@ export function MonevClient({
                   </h4>
 
                   {metric.note && (
-                    <p className="mt-1.5 text-[12.5px] leading-relaxed text-[#6E6E73]">
+                    <p className="mt-1.5 whitespace-pre-line break-words text-[12.5px] leading-relaxed text-[#6E6E73]" data-media-note-text="">
                       {metric.note}
                     </p>
                   )}
@@ -778,15 +779,14 @@ export function MonevClient({
               />
             </div>
 
-            <div>
-              <Label htmlFor="mediaNote">Catatan Performa</Label>
-              <Textarea
-                id="mediaNote"
-                value={mediaNote}
-                onChange={(e) => setMediaNote(e.target.value)}
-                placeholder="Contoh: Mendapat 3 DM menanyakan harga jasa..."
-              />
-            </div>
+            <ExpandableTextarea
+              id="mediaNote"
+              label="Catatan Publikasi Media"
+              value={mediaNote}
+              onValueChange={setMediaNote}
+              placeholder="Contoh: Mendapat 3 DM menanyakan harga jasa..."
+              data-media-note=""
+            />
 
             <div className="flex justify-end gap-2 pt-2">
               <Button type="button" variant="plain" shape="roundedRect" onClick={() => setMediaModalOpen(false)}>

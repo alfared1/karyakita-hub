@@ -28,6 +28,7 @@ import { Button } from "@/components/ui/button";
 import { UserAvatar } from "@/components/shared/user-avatar";
 import { AllTeamBadge } from "@/components/tugas/task-fields";
 import { visibleToMember } from "@/lib/task-server";
+import { isAwaitingReview } from "@/lib/task-permissions";
 import {
   GRADUATION_CASH_TARGET_IDR,
   ROLE_META,
@@ -127,6 +128,19 @@ export default async function HomePage() {
     Math.max(0, Math.round((netCash / GRADUATION_CASH_TARGET_IDR) * 100))
   );
 
+  // Antrean "Perlu Review": hasil kerja tim pada tugas buatan akun ini (tugas lama tanpa pembuat: CEO/COO).
+  const legacyDecider = user.role === "SUPER_ADMIN" || user.role === "OPS_ADMIN";
+  const reviewCandidates = await prisma.task.findMany({
+    where: {
+      deletedAt: null,
+      status: { not: TaskStatus.DONE },
+      OR: [{ status: TaskStatus.IN_REVIEW }, { submittedAt: { not: null } }],
+      AND: [{ OR: [{ createdById: user.id }, ...(legacyDecider ? [{ createdById: null }] : [])] }],
+    },
+    select: { status: true, submittedAt: true, reviewedAt: true },
+  });
+  const myReviewQueue = reviewCandidates.filter(isAwaitingReview).length;
+
   const attentionItems: string[] = [];
   if (myTasks.length > 0) attentionItems.push(`${myTasks.length} tugas Anda masih berjalan`);
   if (reviewTasks > 0) attentionItems.push(`${reviewTasks} tugas menunggu pengecekan`);
@@ -193,9 +207,26 @@ export default async function HomePage() {
                 </p>
               )}
               <p className="text-[14px] leading-relaxed text-[#6E6E73]">
-                {attentionItems.length > 0
-                  ? `Ringkasan perhatian hari ini: ${attentionItems.join(" · ")}.`
-                  : "Seluruh pekerjaan pekanan dan pencatatan kas dalam kondisi rapi dan terkendali."}
+                {attentionItems.length > 0 || myReviewQueue > 0 ? (
+                  <>
+                    Ringkasan perhatian hari ini: {attentionItems.join(" · ")}
+                    {myReviewQueue > 0 && (
+                      <>
+                        {attentionItems.length > 0 ? " · " : ""}
+                        <Link
+                          href="/tugas?tab=review"
+                          className="font-semibold text-[#0F4C3A] underline decoration-[#0F4C3A]/30 underline-offset-2 transition hover:decoration-[#0F4C3A]"
+                          data-home-review-queue={myReviewQueue}
+                        >
+                          {myReviewQueue} tugas menunggu review Anda
+                        </Link>
+                      </>
+                    )}
+                    .
+                  </>
+                ) : (
+                  "Seluruh pekerjaan pekanan dan pencatatan kas dalam kondisi rapi dan terkendali."
+                )}
               </p>
             </div>
 
@@ -243,7 +274,7 @@ export default async function HomePage() {
             description="Data tugas, prospek klien, dan kas studio masih bersih. Mulai dari satu tugas pekanan agar progres 7 Co-Founder langsung terpantau."
             steps={[
               "Tambahkan tugas pekanan beserta tenggat dan PIC Co-Founder",
-              "Tempel Link Google Drive terbuka sebelum mengajukan Menunggu Cek",
+              "Tempel Link Google Drive terbuka sebelum mengajukan Menunggu Review",
               "Catat prospek klien UMKM dan transaksi kas dengan Maker-Checker",
             ]}
             actionLabel="Buat Tugas Pertama"

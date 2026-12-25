@@ -130,6 +130,10 @@ model Task {
   reviewedAt            DateTime?
   /// Pembuat tugas (dari sesi). Null untuk tugas lama.
   createdById           String?
+  /// Nama pembuat saat tugas dibuat (dari sesi). Null untuk tugas lama.
+  createdByName         String?
+  /// Diisi saat pembuat tugas menekan "Minta Revisi"; dikosongkan saat hasil dikumpulkan ulang / disetujui.
+  revisionRequestedAt   DateTime?
   dueDate               DateTime
   deletedAt             DateTime?
   deletedById           String?

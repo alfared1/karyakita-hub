@@ -38,6 +38,16 @@ export interface TaskComposerInitial {
   week?: SprintWeek;
 }
 
+/** Isian awal mode Tambah (mis. dari Draf Tugas Asisten AI). */
+export interface TaskComposerPrefill {
+  title: string;
+  description: string;
+  assignScope: AssignScope;
+  assigneeId: string | null;
+  dueDate: string;
+  week?: SprintWeek;
+}
+
 function defaultDue() {
   const t = todayParts();
   const d = new Date(Date.UTC(t.year, t.month0, t.day + 3));
@@ -64,6 +74,7 @@ export function TaskCreateDialog<T extends { id: string }>({
   onCreated,
   editTask,
   onSaved,
+  prefill,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -75,6 +86,8 @@ export function TaskCreateDialog<T extends { id: string }>({
   /** Isi untuk mode Edit Tugas. */
   editTask?: TaskComposerInitial | null;
   onSaved?: (task: T) => void;
+  /** Isian awal untuk mode Tambah. */
+  prefill?: TaskComposerPrefill | null;
 }) {
   const mobile = useIsMobile();
   const uid = useId();
@@ -118,6 +131,13 @@ export function TaskCreateDialog<T extends { id: string }>({
       setAssigneeId(editTask.assigneeId ?? currentUser.id);
       setDriveLink(editTask.driveLink ?? "");
       reset(editTask.dueDate.slice(0, 10), editTask.week);
+    } else if (prefill) {
+      setTaskTitle(prefill.title);
+      setTaskDesc(prefill.description);
+      setScope(prefill.assignScope === "ALL_TEAM" && canAllTeam ? "ALL_TEAM" : "INDIVIDUAL");
+      setAssigneeId(prefill.assigneeId ?? currentUser.id);
+      setDriveLink("");
+      reset(prefill.dueDate, prefill.week);
     } else {
       reset(defaultDue());
     }

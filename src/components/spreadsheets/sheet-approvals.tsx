@@ -13,6 +13,7 @@ import { notifyWorkspaceMutation } from "@/components/shared/auto-live-sync";
 import { cn } from "@/lib/utils";
 import { StatusBadge, SUBMISSION_TYPE_LABEL, TypeIcon, shortDate, signedAmount, type SubmissionDTO } from "@/components/finance-submissions/submission-ui";
 import type { TxnItem } from "@/components/spreadsheets/types";
+import { ExpandableTextarea } from "@/components/ui/expandable-textarea";
 
 const FILTERS: { id: FinanceStatus; label: string }[] = [
   { id: "PENDING", label: "Menunggu" },
@@ -142,18 +143,18 @@ export function SheetApprovals({
         </div>
       )}
       <div>
-        <label htmlFor="reject-note" className="mb-1.5 block text-[12.5px] font-semibold text-[#475569]">Alasan penolakan</label>
-        <textarea
+        <ExpandableTextarea
           id="reject-note"
-          rows={4}
+          label="Catatan Verifikasi / Alasan Penolakan"
           maxLength={500}
+          showCount={false}
+          minHeightClassName="min-h-[110px]"
           value={note}
-          onChange={(e) => {
-            setNote(e.target.value);
+          onValueChange={(v) => {
+            setNote(v);
             setRejectError(null);
           }}
           placeholder="Contoh: Bukti transfer belum dilampirkan, mohon unggah ulang."
-          className="min-h-[104px] w-full rounded-xl border border-[#0F4C3A]/15 bg-white px-3 py-2.5 text-base leading-snug text-[#0F172A] outline-none focus:border-[#0F4C3A]/40 focus:ring-2 focus:ring-[#0F4C3A]/15 md:text-[14px]"
           data-reject-note=""
           aria-invalid={!!rejectError}
           aria-describedby="reject-note-hint"
@@ -257,7 +258,7 @@ export function SheetApprovals({
                         <p className="mt-1.5 text-[12.5px] font-semibold text-[#0F4C3A]">Tercatat sebagai {s.postedCode}</p>
                       )}
                       {s.status === "REJECTED" && s.reviewNote && (
-                        <p className="mt-1.5 rounded-xl bg-[#FEF2F2] px-3 py-2 text-[12.5px] text-[#991B1B]">Alasan: {s.reviewNote}</p>
+                        <p className="mt-1.5 whitespace-pre-line break-words rounded-xl bg-[#FEF2F2] px-3 py-2 text-[12.5px] leading-relaxed text-[#991B1B]">Alasan: {s.reviewNote}</p>
                       )}
                       {s.status === "PENDING" && own && (
                         <p className="mt-1.5 text-[12px] text-[#64748B]" data-own-submission="">

@@ -104,7 +104,7 @@ export function MySubmissions({
                 )}
                 {s.status === "REJECTED" && (
                   <div className="mt-2 space-y-2">
-                    <p className="rounded-xl bg-[#FEF2F2] px-3 py-2 text-[12.5px] leading-snug text-[#991B1B]" data-submission-reject-note="">
+                    <p className="whitespace-pre-line break-words rounded-xl bg-[#FEF2F2] px-3 py-2 text-[12.5px] leading-relaxed text-[#991B1B]" data-submission-reject-note="">
                       <span className="font-semibold">Alasan{s.reviewedBy ? ` dari ${s.reviewedBy.name}` : ""}:</span> {s.reviewNote}
                     </p>
                     {onResubmit && (

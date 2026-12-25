@@ -7,6 +7,7 @@ import { AI_INLINE_MIME, AI_LIMITS, type AiErrorCode, type AiStreamEvent } from 
 import { takeAiSlot } from "@/lib/ai/rate-limit";
 import { buildSystemPrompt } from "@/lib/ai/system-prompt";
 import { getActiveSession } from "@/lib/rbac";
+import { buildTaskContext } from "@/lib/ai/task-context";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;
@@ -92,8 +93,12 @@ export async function POST(req: NextRequest) {
     .join("\n");
 
   let hub;
+  let taskContext = "";
   try {
-    hub = await buildDataHub(user, resolveScopes(scopes, presetId, recentUserText));
+    [hub, taskContext] = await Promise.all([
+      buildDataHub(user, resolveScopes(scopes, presetId, recentUserText)),
+      buildTaskContext({ id: user.id, name: user.name ?? null, role: String(user.role) }),
+    ]);
   } catch (err) {
     console.error("[Asisten AI] Gagal memuat data Hub:", err);
     return fail(503, "unavailable", "Data Hub sedang tidak bisa dimuat. Coba lagi sebentar lagi.", true);
@@ -123,6 +128,7 @@ export async function POST(req: NextRequest) {
           system: buildSystemPrompt({
             mode,
             presetId,
+            taskContext,
             dataHub: page
               ? `${hub.text}\n\n# Konteks Halaman\nPengguna (${user.role}) sedang membuka halaman "${page}" di KaryaKita Hub. Jawab ringkas; panel obrolan ini sempit.`
               : hub.text,

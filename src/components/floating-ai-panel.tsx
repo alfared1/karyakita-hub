@@ -7,6 +7,8 @@ import { ArrowUp, Loader2, Maximize2, RotateCcw, Square, X } from "lucide-react"
 import { cn } from "@/lib/utils";
 import { AI_LIMITS, parseAnswer, type AiScope, type AiStreamEvent } from "@/lib/ai/protocol";
 import { AiMarkdown } from "@/components/ai-workspace/AiMarkdown";
+import { TaskDraftCard } from "@/components/ai-workspace/TaskDraftCard";
+import { extractTaskDrafts } from "@/lib/ai/task-draft";
 import { KaryaKitaAIIcon } from "@/components/KaryaKitaAIIcon";
 import "@/components/ai-workspace/ai-workspace.css";
 
@@ -38,6 +40,31 @@ function scopesFor(pathname: string): AiScope[] {
 function answerText(content: string, streaming: boolean) {
   const p = parseAnswer(content, streaming);
   return [p.before, p.doc ? `**${p.doc.title}**\n\n${p.doc.body}` : "", p.after].filter(Boolean).join("\n\n");
+}
+
+function AssistantBubble({ content, streaming }: { content: string; streaming: boolean }) {
+  const { text, drafts, invalid, pending } = extractTaskDrafts(content, streaming);
+  const hasDrafts = drafts.length > 0 || pending || invalid > 0;
+  return (
+    <div className={cn("rounded-2xl rounded-bl-md bg-[#F1F5F3] px-3.5 py-2.5 text-[14px]", hasDrafts ? "w-full max-w-full" : "max-w-[92%]")}>
+      {text && <AiMarkdown text={answerText(text, streaming)} />}
+      {hasDrafts && (
+        <div className={cn("space-y-2.5", text && "mt-2.5")} data-ai-task-drafts="">
+          {drafts.map((d, i) => (
+            <TaskDraftCard key={`${i}-${d.title}`} draft={d} />
+          ))}
+          {pending && (
+            <p className="inline-flex items-center gap-2 text-[12.5px] text-[#475569]">
+              <Loader2 className="h-3.5 w-3.5 animate-spin" /> Menyusun draf tugas...
+            </p>
+          )}
+          {invalid > 0 && !pending && (
+            <p className="text-[12.5px] text-[#B45309]" data-ai-task-invalid="">Satu draf tugas tidak terbaca. Minta Asisten menyusun ulang.</p>
+          )}
+        </div>
+      )}
+    </div>
+  );
 }
 
 export function FloatingAIPanel({ open, onClose, pageLabel }: { open: boolean; onClose: () => void; pageLabel: string }) {
@@ -257,9 +284,7 @@ export function FloatingAIPanel({ open, onClose, pageLabel }: { open: boolean; o
                       Menyusun jawaban...
                     </p>
                   ) : (
-                    <div className="max-w-[92%] rounded-2xl rounded-bl-md bg-[#F1F5F3] px-3.5 py-2.5 text-[14px]">
-                      <AiMarkdown text={answerText(m.content, m.status === "streaming")} />
-                    </div>
+                    <AssistantBubble content={m.content} streaming={m.status === "streaming"} />
                   )}
                 </li>
               ))}

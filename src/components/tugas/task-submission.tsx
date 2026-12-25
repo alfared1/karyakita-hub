@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useRef, useState } from "react";
-import { Camera, ExternalLink, FileText, ImagePlus, Link2, Loader2, MessageSquareText, Paperclip, Plus, Trash2, Upload, X, CheckCircle2, AlertTriangle } from "lucide-react";
+import { Camera, ExternalLink, FileText, ImagePlus, Link2, Loader2, MessageSquareText, Paperclip, Plus, Trash2, Upload, X, CheckCircle2, AlertTriangle, RotateCcw } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { shrinkImage } from "@/lib/client-image";
 import {
@@ -325,15 +325,22 @@ export function TaskReviewCard({ note, by, at }: { note: string; by: string | nu
 }
 
 export const BLOCKED_BADGE = "bg-[#B45309] text-white ring-1 ring-inset ring-[#B45309]";
+/** Penanda "Perlu Revisi" dari pembuat tugas: amber lembut (Terkendala tetap amber pekat). */
+export const REVISION_BADGE = "bg-[#B45309]/10 text-[#B45309] ring-1 ring-inset ring-[#B45309]/25";
 
 /** Indikator mikro di kartu: Terkendala · jumlah lampiran · jumlah link · catatan terisi. */
-export function TaskCardIndicators({ blocked, attachments, links, hasNote, className }: { blocked: boolean; attachments: number; links: number; hasNote: boolean; className?: string }) {
-  if (!blocked && !attachments && !links && !hasNote) return null;
+export function TaskCardIndicators({ blocked, revision = false, attachments, links, hasNote, className }: { blocked: boolean; revision?: boolean; attachments: number; links: number; hasNote: boolean; className?: string }) {
+  if (!blocked && !revision && !attachments && !links && !hasNote) return null;
   return (
     <span className={cn("inline-flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[11.5px] text-[#6E6E73]", className)} data-task-indicators="">
       {blocked && (
         <span className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-semibold", BLOCKED_BADGE)} data-task-blocked-badge="">
           <AlertTriangle className="h-3 w-3" strokeWidth={2.2} /> Terkendala
+        </span>
+      )}
+      {revision && (
+        <span className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-semibold", REVISION_BADGE)} data-task-revision-badge="">
+          <RotateCcw className="h-3 w-3" strokeWidth={2.2} /> Perlu Revisi
         </span>
       )}
       {attachments > 0 && (

@@ -480,17 +480,61 @@
 @property --kk-fade-start { syntax: "<length>"; inherits: false; initial-value: 0px; }
 @property --kk-fade-end { syntax: "<length>"; inherits: false; initial-value: 0px; }
 
-.kk-thin-scroll {
-  scrollbar-width: thin;
-  scrollbar-color: transparent transparent;
-  transition: scrollbar-color 0.2s ease;
+/*
+ * Scrollbar interaktif ala macOS untuk SELURUH Hub (halaman, modal, drawer, tabel, Kanban, panel AI,
+ * textarea). Ramping 6px tanpa track, transparan saat diam, muncul halus saat kursor berada di area
+ * gulir / fokus di dalamnya / sedang digulir ([data-scrolling] dari ScrollFade).
+ * Celah scrollbar selalu sama lebarnya (hanya warna thumb yang berubah) → tanpa layout shift.
+ * Chrome/Edge/Safari memakai ::-webkit-scrollbar; Firefox memakai scrollbar-width/scrollbar-color.
+ * (Di Chrome, properti standar akan menonaktifkan ::-webkit-scrollbar, jadi keduanya dipisah lewat @supports.)
+ * `.kk-thin-scroll` dipertahankan sebagai penanda, gayanya kini berasal dari aturan global ini.
+ */
+@media (hover: hover) and (pointer: fine) {
+  @supports selector(::-webkit-scrollbar) {
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track,
+    ::-webkit-scrollbar-corner { background: transparent; }
+    ::-webkit-scrollbar-thumb {
+      background-color: transparent;
+      border-radius: 9999px;
+      transition: background-color 0.2s ease;
+    }
+    :hover::-webkit-scrollbar-thumb,
+    :focus-within::-webkit-scrollbar-thumb,
+    [data-scrolling]::-webkit-scrollbar-thumb,
+    .is-scrolling::-webkit-scrollbar-thumb { background-color: rgba(15, 76, 58, 0.22); }
+    ::-webkit-scrollbar-thumb:hover,
+    ::-webkit-scrollbar-thumb:active { background-color: rgba(15, 76, 58, 0.42); }
+
+    :is(.dark, .dark *):hover::-webkit-scrollbar-thumb,
+    :is(.dark, .dark *):focus-within::-webkit-scrollbar-thumb,
+    :is(.dark, .dark *)[data-scrolling]::-webkit-scrollbar-thumb,
+    :is(.dark, .dark *).is-scrolling::-webkit-scrollbar-thumb { background-color: rgba(255, 255, 255, 0.2); }
+    :is(.dark, .dark *)::-webkit-scrollbar-thumb:hover,
+    :is(.dark, .dark *)::-webkit-scrollbar-thumb:active { background-color: rgba(52, 211, 153, 0.42); }
+  }
+  @supports not selector(::-webkit-scrollbar) {
+    * { scrollbar-width: thin; scrollbar-color: transparent transparent; }
+    :hover, :focus-within, [data-scrolling], .is-scrolling { scrollbar-color: rgba(15, 76, 58, 0.22) transparent; }
+    :is(.dark, .dark *):is(:hover, :focus-within, [data-scrolling], .is-scrolling) { scrollbar-color: rgba(255, 255, 255, 0.2) transparent; }
+  }
 }
-.kk-thin-scroll:hover,
-.kk-thin-scroll:focus-within,
-.kk-thin-scroll[data-scrolling] {
-  scrollbar-color: rgba(15, 76, 58, 0.28) transparent;
+
+/* Layar sentuh: biarkan bersih edge-to-edge (indikator gulir bawaan sistem saja). */
+@media (pointer: coarse) {
+  ::-webkit-scrollbar { width: 0; height: 0; background: transparent; }
 }
-.kk-thin-scroll:active { scrollbar-color: rgba(15, 76, 58, 0.45) transparent; }
+
+/* Deretan chip/tab horizontal: tanpa scrollbar sama sekali (prioritas di atas aturan global). */
+.no-scrollbar {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
 
 .kk-edge-fade-y,
 .kk-edge-fade-x {

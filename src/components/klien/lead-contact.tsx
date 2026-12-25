@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Check, Copy, ExternalLink, MapPin, Search, UserRound } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { ExpandableTextarea } from "@/components/ui/expandable-textarea";
 
 /** Detail kontak calon klien yang dicatat tim internal KaryaKita (CRM internal). */
 export interface LeadContactValue {
@@ -42,14 +43,6 @@ const LABEL = "mb-1.5 block text-[12.5px] font-semibold text-[#3A3A3C] dark:text
 /** Isian Detail Kontak (Tambah & Edit Prospek). */
 export function LeadContactFields({ idPrefix, value, onChange }: { idPrefix: string; value: LeadContactValue; onChange: (v: LeadContactValue) => void }) {
   const set = (k: keyof LeadContactValue, v: string) => onChange({ ...value, [k]: v });
-  const area = useRef<HTMLTextAreaElement>(null);
-  const grow = useCallback(() => {
-    const el = area.current;
-    if (!el) return;
-    el.style.height = "auto";
-    el.style.height = `${Math.min(el.scrollHeight + 2, 220)}px`;
-  }, []);
-  useLayoutEffect(grow, [grow, value.contactAddress]);
 
   return (
     <fieldset className="space-y-3" data-lead-contact-fields={idPrefix}>
@@ -68,23 +61,19 @@ export function LeadContactFields({ idPrefix, value, onChange }: { idPrefix: str
         <label htmlFor={`${idPrefix}-source`} className={LABEL}>Sumber / Jalur Perkenalan Prospek</label>
         <input id={`${idPrefix}-source`} value={value.leadSource} maxLength={160} onChange={(e) => set("leadSource", e.target.value)} placeholder="Contoh: Kunjungan lapangan (canvassing), DM IG, kenalan kampus, atau rekomendasi klien" className={FIELD} data-lead-field="leadSource" />
       </div>
-      <div className="min-w-0">
-        <label htmlFor={`${idPrefix}-address`} className={LABEL}>Alamat Kontak / Lokasi Calon Klien</label>
-        <textarea
-          ref={area}
-          id={`${idPrefix}-address`}
-          rows={2}
-          value={value.contactAddress}
-          maxLength={500}
-          onChange={(e) => set("contactAddress", e.target.value)}
-          placeholder="Contoh: Jl. Raya Pajajaran No. 45, Bogor Tengah — atau tempel link Google Maps"
-          className={cn(FIELD, "resize-none overflow-hidden leading-relaxed")}
-          data-lead-field="contactAddress"
-        />
-        <p className="mt-1.5 text-[12px] leading-snug text-[#6E6E73] dark:text-slate-400">
-          Catat alamat lengkap atau link Maps agar tim lain mudah saat follow-up atau kunjungan lapangan.
-        </p>
-      </div>
+      <ExpandableTextarea
+        id={`${idPrefix}-address`}
+        label="Alamat Kontak / Lokasi Calon Klien"
+        labelClassName="text-[#3A3A3C] dark:text-slate-300"
+        value={value.contactAddress}
+        maxLength={500}
+        showCount={false}
+        minHeightClassName="min-h-[88px]"
+        onValueChange={(v) => set("contactAddress", v)}
+        placeholder="Contoh: Jl. Raya Pajajaran No. 45, Bogor Tengah — atau tempel link Google Maps"
+        helper="Catat alamat lengkap atau link Maps agar tim lain mudah saat follow-up atau kunjungan lapangan."
+        data-lead-field="contactAddress"
+      />
     </fieldset>
   );
 }

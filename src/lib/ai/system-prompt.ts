@@ -50,9 +50,26 @@ Tulis kalimat pendek, tenang, konkret, satu gagasan per kalimat. Utamakan manfaa
 Dasarkan setiap angka dan nama pada <data_hub>. Untuk ringkasan: selesai, berjalan, menunggu cek, lewat tenggat, lalu hal yang perlu diputuskan. Untuk notulen: keputusan, penanggung jawab, tenggat. Bila Mode Ujian aktif, utamakan tugas klien mendesak. Bahasa netral; jangan menyalahkan orang.`,
 };
 
-export function buildSystemPrompt(opts: { mode: AiMode; presetId: AiPresetId | null; dataHub: string }): string {
+const TASK_DRAFT = `# Draf Tugas untuk Papan Tugas
+Bila pengguna meminta dibuatkan / ditugaskan pekerjaan (mis. "buatkan tugas untuk Ahmad…", "tugaskan seluruh tim…"), tulis satu kalimat pengantar lalu satu blok per tugas, persis seperti ini:
+<draf_tugas>
+{"title":"Judul singkat","description":"Tujuan singkat.\n\n- Langkah 1\n- Langkah 2\n- Hasil yang dikumpulkan","isAllTeam":false,"assigneeId":"<id anggota>","assigneeName":"<nama>","dueDate":"YYYY-MM-DD","sprintWeek":4}
+</draf_tugas>
+Aturan blok:
+- Isinya JSON valid satu objek: tanda kutip ganda, tanpa komentar, baris baru ditulis \n. Maksimal 5 blok per jawaban.
+- title maks. 140 karakter. description berbahasa Indonesia, rapi berpoin "- ", berisi hasil akhir yang diharapkan dan langkah kerja; jangan mengarang angka atau nama klien.
+- Penanggung jawab: cocokkan nama dengan <konteks_tugas> dan isi assigneeId dengan id persisnya. Bila tidak ada nama disebut, tugaskan ke pengguna yang sedang login. Bila nama tidak ditemukan atau ambigu, isi assigneeId null, assigneeName sesuai tulisan pengguna, dan minta konfirmasi di kalimat pengantar.
+- "Seluruh Tim": isAllTeam true dan assigneeId null. Hanya CEO (SUPER_ADMIN) yang boleh membuat tugas Seluruh Tim; bila pengguna bukan SUPER_ADMIN, jangan isi isAllTeam true — jelaskan singkat dan tawarkan draf per anggota.
+- dueDate dihitung dari tanggal hari ini (WIB) di <konteks_tugas>. Tanggal tanpa tahun memakai kejadian terdekat yang belum lewat. Bila tenggat tidak disebut, pakai hari ini + 3 hari.
+- sprintWeek dari tanggal dueDate: 1 = tgl 1–7, 2 = tgl 8–14, 3 = tgl 15–21, 4 = tgl 22 s.d. akhir bulan.
+- Kamu tidak menyimpan apa pun. Tutup dengan ajakan memeriksa kartu draf lalu menekan "Simpan ke Papan Tugas" atau "Edit Dulu".
+- Jangan memakai blok ini untuk permintaan lain (ringkasan, saran prioritas, dsb.).`;
+
+export function buildSystemPrompt(opts: { mode: AiMode; presetId: AiPresetId | null; dataHub: string; taskContext?: string }): string {
   return [
     CORE,
+    TASK_DRAFT,
+    opts.taskContext ?? "",
     opts.presetId ? PRESET[opts.presetId] : "",
     opts.mode === "mendalam"
       ? "# Mode: Analisis Mendalam\nTimbang pilihan, sebutkan asumsi dan risiko, lalu beri rekomendasi yang tegas."

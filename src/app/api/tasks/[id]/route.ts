@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { Prisma, TaskStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import {
@@ -7,7 +8,15 @@ import {
   getActiveSession,
   unauthorizedResponse,
 } from "@/lib/rbac";
+import {
+  DEFINITION_FORBIDDEN,
+  PROGRESS_FORBIDDEN,
+  REVIEW_FORBIDDEN,
+  autoSubmitStatus,
+  taskPermissions,
+} from "@/lib/task-permissions";
 import { updateTaskSchema } from "@/lib/validators";
+import { parseYmd, sprintTitle, type SprintWeek } from "@/lib/sprint-week";
 import {
   EVIDENCE_REQUIRED,
   attachmentIdFromUrl,
@@ -26,6 +35,14 @@ import {
   isActiveMember,
   resolveWeeklySprint,
 } from "@/lib/task-server";
+
+/** Pekan sprint yang dikirim ulang tanpa perubahan (bulan & pekan sama) bukan perubahan definisi. Tanpa efek samping. */
+async function sameSprint(existing: { sprintId: string; dueDate: Date }, week: number, dueDate?: string) {
+  const d = parseYmd(dueDate?.slice(0, 10) ?? existing.dueDate.toISOString().slice(0, 10));
+  if (!d) return false;
+  const sprint = await prisma.weeklySprint.findUnique({ where: { id: existing.sprintId }, select: { title: true } });
+  return sprint?.title === sprintTitle(d.year, d.month0, week as SprintWeek);
+}
 
 export async function PATCH(
   req: NextRequest,
@@ -64,7 +81,6 @@ export async function PATCH(
     );
   }
 
-  const nextStatus = parsed.data.status ?? existing.status;
   const nextDriveLink =
     parsed.data.driveLink !== undefined
       ? parsed.data.driveLink?.trim() || null
@@ -93,6 +109,27 @@ export async function PATCH(
   const nextNote =
     parsed.data.submissionNote !== undefined ? parsed.data.submissionNote?.trim() || null : existing.submissionNote;
 
+  const submissionChanged =
+    (parsed.data.submissionNote !== undefined && nextNote !== existing.submissionNote) ||
+    (linksProvided && JSON.stringify(nextLinks) !== JSON.stringify(storedLinks)) ||
+    (attachmentsProvided && JSON.stringify(nextAttachments) !== JSON.stringify(storedAttachments));
+  const perm = taskPermissions(existing, session.user);
+
+  // Status yang dipilih eksplisit selalu disimpan persis. Jika hasil dikumpulkan TANPA memilih status,
+  // status ikut maju otomatis (Menunggu Review / Selesai / Dikerjakan) agar tidak tertahan di "Belum Mulai".
+  const autoStatus =
+    parsed.data.status === undefined && submissionChanged
+      ? (autoSubmitStatus({
+          current: existing.status,
+          blocked: parsed.data.isBlocked ?? existing.isBlocked,
+          evidence: hasEvidence(nextDriveLink, nextLinks, nextAttachments),
+          isCreator: perm.isCreator,
+          isRecipient: perm.isRecipient,
+        }) as TaskStatus)
+      : undefined;
+  const statusToSave = parsed.data.status ?? (autoStatus && autoStatus !== existing.status ? autoStatus : undefined);
+  const nextStatus = statusToSave ?? existing.status;
+
   if (
     (nextStatus === TaskStatus.IN_REVIEW || nextStatus === TaskStatus.DONE) &&
     !hasEvidence(nextDriveLink, nextLinks, nextAttachments)
@@ -103,10 +140,6 @@ export async function PATCH(
     );
   }
 
-  const submissionChanged =
-    (parsed.data.submissionNote !== undefined && nextNote !== existing.submissionNote) ||
-    (linksProvided && JSON.stringify(nextLinks) !== JSON.stringify(storedLinks)) ||
-    (attachmentsProvided && JSON.stringify(nextAttachments) !== JSON.stringify(storedAttachments));
   // Status menunggu cek/selesai otomatis melepas tanda Terkendala.
   const nextBlocked =
     nextStatus === TaskStatus.IN_REVIEW || nextStatus === TaskStatus.DONE
@@ -114,38 +147,35 @@ export async function PATCH(
       : parsed.data.isBlocked ?? existing.isBlocked;
   const blockedChanged = nextBlocked !== existing.isBlocked;
 
-  // Pelaksana: penanggung jawab, siapa pun untuk tugas Seluruh Tim, atau CEO/COO.
-  const isExecutor =
-    existing.assigneeId === session.user.id || existing.assignScope === ALL_TEAM || canReviewTasks(session.user.role);
-  if ((submissionChanged || (blockedChanged && parsed.data.isBlocked !== undefined)) && !isExecutor) {
-    return forbiddenResponse("Hanya penanggung jawab tugas, CEO, atau COO yang dapat mengumpulkan hasil dan menandai kendala.");
-  }
-  // Status, penanggung jawab, tenggat & pekan: pelaksana, CEO/COO, atau pembuat tugas (bukan anggota lain).
-  const isCreator = !!existing.createdById && existing.createdById === session.user.id;
-  const metaChanged =
-    (parsed.data.status !== undefined && parsed.data.status !== existing.status) ||
-    (parsed.data.assigneeId !== undefined && parsed.data.assigneeId !== existing.assigneeId) ||
+  // Kelompok A — definisi tugas (judul, deskripsi, penanggung jawab, cakupan, tenggat, pekan): khusus pembuat.
+  // Dibandingkan per nilai, jadi payload yang mengirim ulang nilai lama tidak dianggap perubahan.
+  const definitionChanged =
+    (parsed.data.title !== undefined && parsed.data.title !== existing.title) ||
+    (parsed.data.description !== undefined && parsed.data.description !== existing.description) ||
+    (parsed.data.assigneeId !== undefined && (existing.assignScope === ALL_TEAM || parsed.data.assigneeId !== existing.assigneeId)) ||
     (parsed.data.assignScope !== undefined && parsed.data.assignScope !== existing.assignScope) ||
     (parsed.data.dueDate !== undefined && parsed.data.dueDate.slice(0, 10) !== existing.dueDate.toISOString().slice(0, 10)) ||
-    parsed.data.sprintWeek !== undefined;
-  if (metaChanged && !isExecutor && !isCreator) {
-    return forbiddenResponse("Hanya penanggung jawab tugas, pembuat tugas, CEO, atau COO yang dapat mengubah status dan jadwal tugas ini.");
+    (parsed.data.sprintWeek !== undefined && !(await sameSprint(existing, parsed.data.sprintWeek, parsed.data.dueDate)));
+  if (definitionChanged && !perm.canEditDefinition) {
+    return forbiddenResponse(DEFINITION_FORBIDDEN);
   }
 
-  // Review: CEO (Super Admin), COO (Admin Operasional), atau pembuat tugas.
+  // Kelompok B — progres & pengumpulan hasil: penerima tugas (PIC / anggota tugas Seluruh Tim) atau pembuat.
+  const progressChanged =
+    submissionChanged ||
+    // Percobaan mengubah Terkendala dihitung walau efektifnya diabaikan (mis. tugas sudah Menunggu Review).
+    (parsed.data.isBlocked !== undefined && parsed.data.isBlocked !== existing.isBlocked) ||
+    (parsed.data.status !== undefined && parsed.data.status !== existing.status) ||
+    (parsed.data.driveLink !== undefined && nextDriveLink !== existing.driveLink);
+  if (progressChanged && !perm.canProgress) {
+    return forbiddenResponse(PROGRESS_FORBIDDEN);
+  }
+
+  // Kelompok C — catatan review: pembuat tugas, CEO (Super Admin), atau COO (Admin Operasional).
   const nextReview = parsed.data.reviewNote !== undefined ? parsed.data.reviewNote?.trim() || null : existing.reviewNote;
   const reviewChanged = parsed.data.reviewNote !== undefined && nextReview !== existing.reviewNote;
-  const canReviewThis = canReviewTasks(session.user.role) || (!!existing.createdById && existing.createdById === session.user.id);
-  if (reviewChanged && !canReviewThis) {
-    return forbiddenResponse("Hanya CEO, COO, atau pembuat tugas yang dapat menulis catatan review.");
-  }
-
-  // Judul & deskripsi hanya boleh diubah penanggung jawab, Super Admin, atau Admin Operasional.
-  const contentChanged =
-    (parsed.data.title !== undefined && parsed.data.title !== existing.title) ||
-    (parsed.data.description !== undefined && parsed.data.description !== existing.description);
-  if (contentChanged && !canReviewTasks(session.user.role) && existing.assigneeId !== session.user.id) {
-    return forbiddenResponse("Hanya penanggung jawab, CEO, atau COO yang dapat mengubah judul dan deskripsi tugas.");
+  if (reviewChanged && !perm.canReview) {
+    return forbiddenResponse(REVIEW_FORBIDDEN);
   }
 
   // Cakupan penugasan: "Seluruh Tim" khusus Super Admin, termasuk mengubah tugas bersama yang sudah ada.
@@ -192,7 +222,11 @@ export async function PATCH(
         ? { assignScope: nextScope, assigneeId: nextAssigneeId }
         : {}),
       ...(nextSprintId ? { sprintId: nextSprintId } : {}),
-      ...(parsed.data.status !== undefined ? { status: parsed.data.status } : {}),
+      ...(statusToSave !== undefined ? { status: statusToSave } : {}),
+      // Penanda "Perlu Revisi" selesai begitu hasil dikumpulkan ulang atau tugas masuk review/selesai.
+      ...(existing.revisionRequestedAt && (submissionChanged || nextStatus === TaskStatus.IN_REVIEW || nextStatus === TaskStatus.DONE)
+        ? { revisionRequestedAt: null }
+        : {}),
       ...(parsed.data.driveLink !== undefined ? { driveLink: nextDriveLink } : {}),
       ...(reviewChanged ? { reviewNote: nextReview, reviewedByName: actorName, reviewedAt: now } : {}),
       ...(parsed.data.submissionNote !== undefined ? { submissionNote: nextNote } : {}),
@@ -206,6 +240,8 @@ export async function PATCH(
     include: TASK_INCLUDE,
   });
 
+  revalidatePath("/tugas");
+  revalidatePath("/");
   return NextResponse.json({ task });
 }
 
@@ -222,8 +258,8 @@ export async function DELETE(
     return NextResponse.json({ error: "Tugas tidak ditemukan." }, { status: 404 });
   }
 
-  if (!canReviewTasks(session.user.role) && existing.assigneeId !== session.user.id) {
-    return forbiddenResponse("Anda hanya dapat menghapus tugas milik sendiri atau sebagai Admin.");
+  if (!taskPermissions(existing, session.user).canEditDefinition) {
+    return forbiddenResponse(DEFINITION_FORBIDDEN);
   }
 
   await prisma.task.update({
@@ -233,5 +269,7 @@ export async function DELETE(
       deletedById: session.user.id,
     },
   });
+  revalidatePath("/tugas");
+  revalidatePath("/");
   return NextResponse.json({ ok: true, trashed: true });
 }

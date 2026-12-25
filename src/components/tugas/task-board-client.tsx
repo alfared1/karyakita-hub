@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import {
   AlertCircle,
   AlertTriangle,
+  ArrowRight,
   Calendar,
   CheckCircle2,
   Columns3,
@@ -24,7 +25,8 @@ import { Label } from "@/components/ui/label";
 import { PopUpSelect } from "@/components/ui/popup-select";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { SlideOverSheet } from "@/components/ui/sheet";
-import { Textarea } from "@/components/ui/textarea";
+import { ExpandableTextarea } from "@/components/ui/expandable-textarea";
+import { autoSubmitStatus, isAwaitingReview, taskPermissions } from "@/lib/task-permissions";
 import { UserAvatar } from "@/components/shared/user-avatar";
 import { Chip, ChipRow, M_ROW, MobilePrimaryButton, MobileSheet, useIsMobile } from "@/components/shared/mobile-sheet";
 import { TaskCreateDialog } from "@/components/tugas/task-create-dialog";
@@ -32,6 +34,7 @@ import { TaskShareActionButton, TaskShareIconButton, useTaskShare } from "@/comp
 import { announceTaskCreated } from "@/components/tugas/task-created-toast";
 import {
   BLOCKED_BADGE,
+  REVISION_BADGE,
   TaskAttachmentField,
   TaskCardIndicators,
   TaskLinksField,
@@ -99,6 +102,8 @@ export interface TaskItem {
   reviewedByName?: string | null;
   reviewedAt?: string | null;
   createdById?: string | null;
+  createdByName?: string | null;
+  revisionRequestedAt?: string | null;
   assignee: {
     id: string;
     name: string;
@@ -143,6 +148,7 @@ interface TaskBoardClientProps {
   initialTaskId?: string;
   initialAssigneeId?: string;
   initialMine?: boolean;
+  initialReview?: boolean;
   initialCreateOpen?: boolean;
 }
 
@@ -153,11 +159,12 @@ const STATUS_COLUMNS: TaskStatus[] = [
   TaskStatus.DONE,
 ];
 
-type ScopeFilter = "TEAM" | "MINE" | "ALL_TEAM" | "BLOCKED";
+type ScopeFilter = "TEAM" | "MINE" | "ALL_TEAM" | "REVIEW" | "BLOCKED";
 const SCOPE_FILTERS: Array<{ value: ScopeFilter; label: string }> = [
   { value: "TEAM", label: "Semua" },
   { value: "MINE", label: "Tugas Saya" },
   { value: "ALL_TEAM", label: "Seluruh Tim" },
+  { value: "REVIEW", label: "Perlu Review" },
   { value: "BLOCKED", label: "Terkendala" },
 ];
 /** Desktop: segmen cakupan tetap 3 opsi (toolbar lama utuh); Terkendala jadi tombol terpisah. */
@@ -169,30 +176,6 @@ const evidenceOf = (t: TaskItem) => {
   const links = mergedLinks(t).length;
   return { attachments, links, any: attachments + links > 0, note: !!t.submissionNote?.trim() };
 };
-
-/** Textarea yang tumbuh mengikuti isi (min. 110px). */
-function AutoGrowTextarea({ id, value, onChange, placeholder, readOnly, maxLength }: { id: string; value: string; onChange: (v: string) => void; placeholder: string; readOnly?: boolean; maxLength?: number }) {
-  const ref = React.useRef<HTMLTextAreaElement>(null);
-  React.useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    el.style.height = "auto";
-    el.style.height = `${Math.min(Math.max(el.scrollHeight + 2, 110), 420)}px`;
-  }, [value]);
-  return (
-    <textarea
-      ref={ref}
-      id={id}
-      value={value}
-      readOnly={readOnly}
-      maxLength={maxLength}
-      onChange={(e) => onChange(e.target.value)}
-      placeholder={placeholder}
-      className="block min-h-[110px] w-full resize-none rounded-[12px] border border-transparent bg-[#F5F5F7]/90 px-3.5 py-2.5 text-base leading-relaxed text-[#1D1D1F] outline-none transition placeholder:text-slate-400 focus:border-[#0F4C3A]/35 focus:bg-white focus:ring-2 focus:ring-[#0F4C3A]/15 read-only:cursor-default read-only:focus:ring-0 md:text-[14px] dark:bg-white/[0.06] dark:text-white dark:placeholder:text-slate-500"
-      data-task-submission-note=""
-    />
-  );
-}
 
 const isAllTeam = (t: Pick<TaskItem, "assignScope">) => t.assignScope === "ALL_TEAM";
 const weekOfTask = (t: TaskItem): SprintWeek => taskSprintSlot(t)?.week ?? getSprintWeekFromDate(t.dueDate.slice(0, 10));
@@ -218,6 +201,7 @@ export function TaskBoardClient({
   initialTaskId,
   initialAssigneeId,
   initialMine = false,
+  initialReview = false,
   initialCreateOpen = false,
 }: TaskBoardClientProps) {
   const router = useRouter();
@@ -229,7 +213,7 @@ export function TaskBoardClient({
   const [selectedAssigneeId, setSelectedAssigneeId] = useState<string>(
     initialAssigneeId || "SEMUA"
   );
-  const [scopeFilter, setScopeFilter] = useState<ScopeFilter>(initialMine ? "MINE" : "TEAM");
+  const [scopeFilter, setScopeFilter] = useState<ScopeFilter>(initialReview ? "REVIEW" : initialMine ? "MINE" : "TEAM");
   const onlyMine = scopeFilter === "MINE";
   const mobile = useIsMobile();
   const [viewMode, setViewMode] = useState<"SPLIT" | "KANBAN" | "LIST">("SPLIT");
@@ -255,6 +239,9 @@ export function TaskBoardClient({
   const [editLinks, setEditLinks] = useState<TaskLinkItem[]>(() => (initialSelected ? mergedLinks(initialSelected) : []));
   const [editBlocked, setEditBlocked] = useState(Boolean(initialSelected?.isBlocked));
   const [savingReview, setSavingReview] = useState(false);
+  const [deciding, setDeciding] = useState<"APPROVE" | "REVISE" | null>(null);
+  // true jika pengguna memilih status sendiri; jika tidak, status maju otomatis saat hasil dikumpulkan.
+  const [statusTouched, setStatusTouched] = useState(false);
   const [reviewError, setReviewError] = useState<string | null>(null);
   const [lightbox, setLightbox] = useState<{ urls: string[]; index: number } | null>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -281,11 +268,11 @@ export function TaskBoardClient({
   const [createOpen, setCreateOpen] = useState(initialCreateOpen);
   const [composerEditOpen, setComposerEditOpen] = useState(false);
 
-  const canReview =
-    currentUser.role === Role.SUPER_ADMIN || currentUser.role === Role.OPS_ADMIN;
   const canAllTeam = currentUser.role === Role.SUPER_ADMIN;
-  /** Judul & deskripsi: penanggung jawab, CEO, atau COO (sama dengan hak di API). */
-  const canEditContent = (t: TaskItem) => canReview || t.assigneeId === currentUser.id;
+  /** Hak akses tugas (sumber yang sama dengan API): definisi khusus pembuat, progres untuk penerima & pembuat. */
+  const permsOf = (t: TaskItem) => taskPermissions(t, currentUser);
+  const creatorNameOf = (t: TaskItem) =>
+    t.createdByName ?? (t.createdById ? members.find((m) => m.id === t.createdById)?.name ?? null : null);
 
   // Pilihan bulan untuk filter Pekan: bulan berjalan + bulan yang punya sprint/tugas.
   const monthOptions = useMemo(() => {
@@ -358,10 +345,21 @@ export function TaskBoardClient({
       setSheetError(null);
       setShakeDrive(false);
       setSavedNotice(false);
+      setStatusTouched(false);
     }
   }, [selectedTask, currentUser.id, resetEditSync]);
 
   const blockedCount = useMemo(() => tasks.filter((t) => t.isBlocked).length, [tasks]);
+  // Antrean "Perlu Review": hasil kerja pada tugas buatan akun ini yang menunggu keputusan (terbaru di atas).
+  const reviewQueue = useMemo(
+    () =>
+      tasks
+        .filter((t) => taskPermissions(t, currentUser).canDecide && isAwaitingReview(t))
+        .sort((a, b) => (b.submittedAt ?? "").localeCompare(a.submittedAt ?? "")),
+    [tasks, currentUser]
+  );
+  const scopeLabel = (f: { value: ScopeFilter; label: string }) =>
+    f.value === "REVIEW" ? `${f.label} (${reviewQueue.length})` : f.label;
 
   const filteredTasks = useMemo(() => {
     return tasks.filter((task) => {
@@ -403,6 +401,7 @@ export function TaskBoardClient({
   const editHasEvidence = () => editLinks.length > 0 || editSlots.some((x) => x.item);
 
   function handleStatusButtonClick(nextStatus: TaskStatus | "BLOCKED") {
+    setStatusTouched(true);
     if (nextStatus === "BLOCKED") {
       setEditBlocked(true);
       if (editStatus === TaskStatus.IN_REVIEW || editStatus === TaskStatus.DONE) setEditStatus(TaskStatus.IN_PROGRESS);
@@ -431,6 +430,7 @@ export function TaskBoardClient({
       return;
     }
 
+    const perms = permsOf(selectedTask);
     const wasShared = isAllTeam(selectedTask);
     const nextShared = canAllTeam ? editScope === "ALL_TEAM" : wasShared;
     // Non-Super Admin tidak mengirim perubahan penanggung jawab untuk tugas Seluruh Tim.
@@ -445,7 +445,7 @@ export function TaskBoardClient({
     const initialLinks = mergedLinks(selectedTask);
     const initialAttachments = readAttachments(selectedTask.submissionAttachments);
     const nextAttachments = editSlots.filter((x) => x.item).map((x) => x.item!);
-    const submission = isExecutor(selectedTask)
+    const submission = perms.canProgress
       ? {
           ...(editNote.trim() !== (selectedTask.submissionNote ?? "").trim() ? { submissionNote: editNote.trim() || null } : {}),
           ...(JSON.stringify(nextAttachments.map((a) => a.url)) !== JSON.stringify(initialAttachments.map((a) => a.url))
@@ -457,11 +457,13 @@ export function TaskBoardClient({
           ...(editBlocked !== Boolean(selectedTask.isBlocked) ? { isBlocked: editBlocked } : {}),
         }
       : {};
+    // Kirim hanya kelompok yang boleh diubah pengguna ini (selaras dengan aturan API).
+    // Status dikirim hanya bila dipilih/diubah; jika tidak, API memajukan status otomatis saat hasil dikumpulkan.
     const payload = {
-      status: editStatus,
-      ...assignment,
-      dueDate: editSync.dueDate,
-      ...(editSync.touched ? { sprintWeek: editSync.week } : {}),
+      ...(perms.canProgress && (statusTouched || editStatus !== selectedTask.status) ? { status: editStatus } : {}),
+      ...(perms.canEditDefinition
+        ? { ...assignment, dueDate: editSync.dueDate, ...(editSync.touched ? { sprintWeek: editSync.week } : {}) }
+        : {}),
       ...submission,
     };
 
@@ -505,10 +507,11 @@ export function TaskBoardClient({
       setTasks((prev) => prev.map((t) => (t.id === updated.id ? updated : t)));
       setSelectedTask(updated);
       setPoppedTaskId(updated.id);
+      const statusNote = updated.status !== selectedTask.status ? ` · Status: ${TASK_STATUS_META[updated.status].label}` : "";
       setToast(
         freshSubmit
-          ? `Hasil kerja terkumpul · Dikumpulkan oleh ${updated.submittedByName ?? "Anda"} · ${wibTime(updated.submittedAt!)}`
-          : "Perubahan tugas tersimpan."
+          ? `Hasil kerja terkumpul · Dikumpulkan oleh ${updated.submittedByName ?? "Anda"} · ${wibTime(updated.submittedAt!)}${statusNote}`
+          : `Perubahan tugas tersimpan.${statusNote}`
       );
       setSavedNotice(true);
       setTimeout(() => {
@@ -577,6 +580,38 @@ export function TaskBoardClient({
     }
   }
 
+  async function handleReviewDecision(action: "APPROVE" | "REVISE") {
+    if (!selectedTask || deciding) return;
+    setDeciding(action);
+    setReviewError(null);
+    try {
+      const res = await fetch(`/api/tasks/${selectedTask.id}/review`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action, reviewNote: editReviewNote.trim() || null }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        setReviewError(data?.error ?? "Keputusan review gagal disimpan.");
+        return;
+      }
+      const updated: TaskItem = data.task;
+      setTasks((prev) => prev.map((t) => (t.id === updated.id ? updated : t)));
+      setSelectedTask(updated);
+      setPoppedTaskId(updated.id);
+      setTimeout(() => setPoppedTaskId(null), 1500);
+      const who = isAllTeam(updated) ? "tim" : updated.assignee?.name ?? "penerima tugas";
+      setToast(action === "APPROVE" ? "Hasil disetujui · Tugas ditandai Selesai" : `Permintaan revisi terkirim ke ${who}`);
+      if (sheetOpen) setSheetOpen(false);
+      notifyWorkspaceMutation();
+      router.refresh();
+    } catch {
+      setReviewError("Terjadi gangguan jaringan saat menyimpan keputusan review.");
+    } finally {
+      setDeciding(null);
+    }
+  }
+
   function changeScope(next: ScopeFilter) {
     setScopeFilter(next);
     if (next !== "TEAM") setSelectedAssigneeId("SEMUA");
@@ -605,8 +640,7 @@ export function TaskBoardClient({
     router.refresh();
   }
 
-  const isExecutor = (t: TaskItem) => t.assigneeId === currentUser.id || isAllTeam(t) || canReview;
-  const canReviewThis = (t: TaskItem) => canReview || (!!t.createdById && t.createdById === currentUser.id);
+  const isExecutor = (t: TaskItem) => permsOf(t).canProgress;
 
   const InspectorForm = (formId: string, wide = false) => {
     if (!selectedTask) {
@@ -616,10 +650,14 @@ export function TaskBoardClient({
         </div>
       );
     }
-    const executor = isExecutor(selectedTask);
-    const reviewer = canReviewThis(selectedTask);
-    // Status & jadwal: pelaksana, CEO/COO, atau pembuat tugas (selaras dengan aturan API).
-    const canEditMeta = executor || (!!selectedTask.createdById && selectedTask.createdById === currentUser.id);
+    const perms = permsOf(selectedTask);
+    const executor = perms.canProgress;
+    const reviewer = perms.canReview;
+    const canEditMeta = perms.canProgress;
+    const owner = perms.canEditDefinition;
+    const decide = perms.canDecide && isAwaitingReview(selectedTask);
+    const needsRevision = !!selectedTask.revisionRequestedAt && selectedTask.status !== TaskStatus.DONE;
+    const creatorName = creatorNameOf(selectedTask);
     const submitLabel = savedNotice ? "Tersimpan ✓" : savingEdit ? "Menyimpan..." : executor ? "Simpan & Kumpulkan Hasil" : "Simpan Perubahan";
     const reviewBy = selectedTask.reviewedByName ?? selectedTask.reviewedBy?.name ?? null;
 
@@ -633,6 +671,11 @@ export function TaskBoardClient({
             {selectedTask.isBlocked && (
               <Badge className={BLOCKED_BADGE} data-task-detail-blocked="">
                 Terkendala
+              </Badge>
+            )}
+            {needsRevision && (
+              <Badge className={REVISION_BADGE} data-task-detail-revision="">
+                Perlu Revisi
               </Badge>
             )}
             <Badge pop={poppedTaskId === selectedTask.id} className={TASK_STATUS_META[selectedTask.status].badgeClass}>
@@ -653,7 +696,14 @@ export function TaskBoardClient({
         <p className="mt-1 whitespace-pre-line break-words text-[14px] leading-relaxed text-[#475569] dark:text-slate-300" data-task-detail-desc="">
           {selectedTask.description}
         </p>
-        {canEditContent(selectedTask) && (
+        {!owner && (
+          <p className="mt-3 border-t border-black/[0.06] pt-2.5 text-[12px] leading-snug text-[#6E6E73] dark:border-white/10 dark:text-white/50" data-task-creator-lock="">
+            {creatorName
+              ? <>Dibuat oleh <span className="font-semibold text-[#3A3A3C] dark:text-white/80">{creatorName}</span> · Arahan tugas hanya dapat diubah oleh pembuat</>
+              : "Tugas lama · Arahan tugas hanya dapat diubah oleh CEO"}
+          </p>
+        )}
+        {owner && (
           <button
             type="button"
             onClick={() => setComposerEditOpen(true)}
@@ -661,7 +711,7 @@ export function TaskBoardClient({
             data-task-edit-content=""
           >
             <Pencil className="h-3.5 w-3.5" strokeWidth={2} />
-            Edit Judul &amp; Deskripsi
+            Edit Tugas
           </button>
         )}
       </section>
@@ -674,11 +724,23 @@ export function TaskBoardClient({
       </div>
     );
 
+    const autoCandidate =
+      executor && !statusTouched && editStatus === selectedTask.status
+        ? (autoSubmitStatus({
+            current: selectedTask.status,
+            blocked: editBlocked,
+            evidence: editHasEvidence(),
+            isCreator: perms.isCreator,
+            isRecipient: perms.isRecipient,
+          }) as TaskStatus)
+        : null;
+    const autoHint = autoCandidate === TaskStatus.IN_REVIEW || autoCandidate === TaskStatus.DONE ? (autoCandidate !== selectedTask.status ? autoCandidate : null) : null;
+
     const statusBlock = (
       <div>
         <Label>Status Pengerjaan</Label>
         {!canEditMeta && (
-          <p className="mb-2 text-[12px] text-[#6E6E73]" data-task-readonly-note="">Hanya penanggung jawab, pembuat tugas, CEO, atau COO yang dapat mengubah status tugas ini.</p>
+          <p className="mb-2 text-[12px] text-[#6E6E73]" data-task-readonly-note="">Hanya penerima tugas atau pembuat tugas yang dapat mengubah status tugas ini.</p>
         )}
         <div className="grid grid-cols-2 gap-2" data-task-status-pills="">
           {STATUS_COLUMNS.map((status) => {
@@ -721,6 +783,11 @@ export function TaskBoardClient({
             Terkendala / Butuh Bantuan
           </button>
         </div>
+        {autoHint && (
+          <p className="mt-2 text-[12px] leading-snug text-[#6E6E73]" data-task-auto-status={autoHint}>
+            Saat hasil dikumpulkan, status otomatis menjadi <span className="font-semibold text-[#0F4C3A] dark:text-emerald-300">{TASK_STATUS_META[autoHint].label}</span>. Pilih status lain bila perlu.
+          </p>
+        )}
       </div>
     );
 
@@ -745,21 +812,21 @@ export function TaskBoardClient({
             </p>
           )}
         </div>
-        <div>
-          <Label htmlFor={`${formId}-note`}>Catatan Hasil &amp; Kendala</Label>
-          <AutoGrowTextarea
-            id={`${formId}-note`}
-            value={editNote}
-            onChange={setEditNote}
-            readOnly={!executor}
-            maxLength={TASK_NOTE_MAX}
-            placeholder={
-              executor
-                ? "Tulis ringkasan hasil pengerjaan, atau jelaskan secara jujur bagian/alat mana yang belum bisa dikerjakan beserta kendalanya..."
-                : "Belum ada catatan hasil."
-            }
-          />
-        </div>
+        <ExpandableTextarea
+          id={`${formId}-note`}
+          label="Catatan Hasil & Kendala"
+          value={editNote}
+          onValueChange={setEditNote}
+          readOnly={!executor}
+          maxLength={TASK_NOTE_MAX}
+          minHeightClassName="min-h-[120px] md:min-h-[150px]"
+          placeholder={
+            executor
+              ? "Tulis ringkasan hasil pengerjaan, atau jelaskan secara jujur bagian/alat mana yang belum bisa dikerjakan beserta kendalanya..."
+              : "Belum ada catatan hasil."
+          }
+          data-task-submission-note=""
+        />
         <TaskAttachmentField
           slots={editSlots}
           onChange={setEditSlots}
@@ -785,7 +852,22 @@ export function TaskBoardClient({
       </section>
     );
 
-    const metaBlock = (
+    const metaBlock = !owner ? (
+      <dl className="grid grid-cols-1 gap-3 rounded-2xl border border-[#0F4C3A]/10 p-4 text-[13px] dark:border-white/10" data-task-meta-readonly="">
+        <div className="flex items-center justify-between gap-3">
+          <dt className="text-[#6E6E73]">Penanggung Jawab</dt>
+          <dd className="text-right font-semibold text-[#1D1D1F] dark:text-white">{isAllTeam(selectedTask) ? "Seluruh Tim" : selectedTask.assignee?.name ?? "—"}</dd>
+        </div>
+        <div className="flex items-center justify-between gap-3">
+          <dt className="text-[#6E6E73]">Tanggal Tenggat</dt>
+          <dd className="text-right font-semibold tabular-nums text-[#1D1D1F] dark:text-white">{formatTanggalSingkat(selectedTask.dueDate)}</dd>
+        </div>
+        <div className="flex items-center justify-between gap-3">
+          <dt className="text-[#6E6E73]">Pekan Sprint</dt>
+          <dd className="text-right font-semibold text-[#1D1D1F] dark:text-white">{selectedTask.sprint.title}</dd>
+        </div>
+      </dl>
+    ) : (
       <div className="space-y-5">
         <div className="space-y-2">
           <Label>Penanggung Jawab</Label>
@@ -835,15 +917,15 @@ export function TaskBoardClient({
         ) : (
           <p className="text-[12.5px] text-[#6E6E73]" data-task-review-empty="">Belum ada catatan review dari CEO / Lead.</p>
         )}
-        {reviewer && (
+        {reviewer && !decide && (
           <div className="space-y-2" data-task-review-form="">
-            <Label htmlFor={`${formId}-review`}>{selectedTask.reviewNote ? "Perbarui Catatan Review" : "Tulis Catatan Review"}</Label>
-            <Textarea
+            <ExpandableTextarea
               id={`${formId}-review`}
+              label={selectedTask.reviewNote ? "Perbarui Catatan Review" : "Tulis Catatan Review"}
               value={editReviewNote}
               maxLength={1000}
-              className={cn(MOBILE_TEXT, "min-h-[88px]")}
-              onChange={(e) => setEditReviewNote(e.target.value)}
+              minHeightClassName="min-h-[120px] md:min-h-[120px]"
+              onValueChange={setEditReviewNote}
               placeholder="Tulis umpan balik, apresiasi, atau arahan lanjutan untuk pelaksana tugas..."
               data-task-review-input=""
             />
@@ -862,10 +944,61 @@ export function TaskBoardClient({
       </section>
     );
 
+    const evidenceReady = evidenceOf(selectedTask).any;
+    const reviewPanel = decide && (
+      <section className="space-y-3 rounded-2xl border border-[#0F4C3A]/15 bg-[#F2F7F5] p-4 dark:border-white/10 dark:bg-white/[0.04]" data-task-review-panel="">
+        <div>
+          <h4 className="font-heading text-[15px] font-semibold text-[#0F172A] dark:text-white">Panel Review Pembuat Tugas</h4>
+          <p className="mt-0.5 text-[12px] leading-snug text-[#6E6E73] dark:text-white/55">
+            {selectedTask.submittedAt
+              ? <>Dikumpulkan oleh <span className="font-semibold text-[#1D1D1F] dark:text-white">{selectedTask.submittedByName ?? "anggota tim"}</span> · {wibDateTime(selectedTask.submittedAt)}</>
+              : "Hasil kerja menunggu keputusan Anda."}
+          </p>
+        </div>
+        <ExpandableTextarea
+          id={`${formId}-decision`}
+          label="Catatan Review / Umpan Balik"
+          helper="Opsional saat menyetujui, dianjurkan saat meminta revisi."
+          value={editReviewNote}
+          maxLength={1000}
+          minHeightClassName="min-h-[120px] md:min-h-[120px]"
+          onValueChange={setEditReviewNote}
+          placeholder="Tulis apresiasi, atau jelaskan bagian yang perlu diperbaiki..."
+          data-task-decision-note=""
+        />
+        {!evidenceReady && (
+          <p className="text-[12px] leading-snug text-[#B45309]" data-task-decision-no-evidence="">
+            Belum ada bukti hasil (lampiran atau link). Minta revisi agar penerima melengkapi bukti sebelum disetujui.
+          </p>
+        )}
+        {reviewError && <p className="text-[12.5px] font-medium text-rose-600" data-task-decision-error="">{reviewError}</p>}
+        <div className="grid w-full grid-cols-2 gap-2.5 md:max-w-md" data-task-decision-actions="">
+          <button
+            type="button"
+            onClick={() => handleReviewDecision("REVISE")}
+            disabled={!!deciding}
+            className="inline-flex h-11 min-w-0 items-center justify-center gap-1.5 rounded-2xl border border-[#B45309]/25 bg-[#B45309]/10 px-3 text-[13px] font-semibold text-[#B45309] transition hover:bg-[#B45309]/15 active:scale-[0.98] disabled:opacity-50"
+            data-task-decision="REVISE"
+          >
+            {deciding === "REVISE" ? "Mengirim..." : "Minta Revisi"}
+          </button>
+          <button
+            type="button"
+            onClick={() => handleReviewDecision("APPROVE")}
+            disabled={!!deciding || !evidenceReady}
+            className="inline-flex h-11 min-w-0 items-center justify-center gap-1.5 rounded-2xl bg-[#0F4C3A] px-3 text-[13px] font-semibold text-white transition hover:bg-[#15634D] active:scale-[0.98] disabled:opacity-50"
+            data-task-decision="APPROVE"
+          >
+            {deciding === "APPROVE" ? "Menyimpan..." : "Setujui & Selesai"}
+          </button>
+        </div>
+      </section>
+    );
+
     const mobileActions = mobile && (
       <div className="grid grid-cols-2 gap-2.5 border-t border-[var(--ios-hairline)] pt-4" data-task-mobile-actions="">
         <TaskShareActionButton onShare={() => shareTask(selectedTask)} className="h-11 w-full rounded-2xl" />
-        {canReview || selectedTask.assigneeId === currentUser.id ? (
+        {owner ? (
           <button
             type="button"
             disabled={savingEdit}
@@ -889,6 +1022,7 @@ export function TaskBoardClient({
               {block1}
               {errorBox}
               {block2}
+              {reviewPanel}
             </div>
             <div className="min-w-0 space-y-5" data-task-col="right">
               {statusBlock}
@@ -902,6 +1036,7 @@ export function TaskBoardClient({
             {errorBox}
             {statusBlock}
             {block2}
+            {reviewPanel}
             {metaBlock}
             {block3}
           </>
@@ -910,7 +1045,7 @@ export function TaskBoardClient({
 
         {formId === "split-inspector-form" && (
           <div className="flex items-center justify-between gap-3 border-t border-[var(--ios-hairline)] pt-4">
-            {canReview || selectedTask.assigneeId === currentUser.id ? (
+            {owner ? (
               <Button type="button" variant="destructive" shape="roundedRect" size="sm" disabled={savingEdit} onClick={handleDeleteTask}>
                 <Trash2 className="h-4 w-4" strokeWidth={1.75} />
                 Pindah ke Sampah
@@ -925,6 +1060,59 @@ export function TaskBoardClient({
     );
   };
 
+  const reviewQueueView = (
+    <section className="space-y-3 pb-28 md:pb-0" data-review-queue="">
+      {reviewQueue.length === 0 ? (
+        <div className="apple-card px-5 py-12 text-center" data-review-queue-empty="">
+          <p className="font-heading text-[15px] font-semibold text-[#1D1D1F] dark:text-white">Tidak ada hasil kerja yang menunggu review Anda</p>
+          <p className="mx-auto mt-1 max-w-md text-[13px] leading-relaxed text-[#6E6E73]">
+            Tugas yang Anda buat akan muncul di sini begitu penerimanya mengumpulkan hasil kerja.
+          </p>
+        </div>
+      ) : (
+        <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+          {reviewQueue.map((task) => {
+            const ev = evidenceOf(task);
+            const meta = TASK_STATUS_META[task.status];
+            return (
+              <li key={task.id} className="apple-card flex min-w-0 flex-col gap-2.5 p-4" data-review-item={task.id}>
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="line-clamp-2 break-words font-heading text-[14.5px] font-semibold leading-snug text-[#1D1D1F] dark:text-white">{task.title}</p>
+                    <p className="mt-0.5 text-[12px] text-[#6E6E73]">
+                      {isAllTeam(task) ? "Seluruh Tim" : task.assignee?.name ?? "-"} · {task.sprint.title}
+                    </p>
+                  </div>
+                  <Badge pop={poppedTaskId === task.id} className={cn("shrink-0 whitespace-nowrap", meta.badgeClass)}>{meta.label}</Badge>
+                </div>
+                <p className="text-[12.5px] leading-snug text-[#475569] dark:text-slate-300" data-review-submitter="">
+                  Dikumpulkan oleh <span className="font-semibold text-[#1D1D1F] dark:text-white">{task.submittedByName ?? "anggota tim"}</span>
+                  {task.submittedAt ? ` · ${wibDateTime(task.submittedAt)}` : ""}
+                </p>
+                <p className="text-[12px] tabular-nums text-[#6E6E73]" data-review-evidence="">
+                  {ev.attachments} lampiran · {ev.links} link
+                </p>
+                {task.submissionNote?.trim() && (
+                  <p className="line-clamp-2 whitespace-pre-line break-words rounded-xl bg-[#F5F5F7] px-3 py-2 text-[12.5px] leading-relaxed text-[#475569] dark:bg-white/[0.05] dark:text-slate-300" data-review-note="">
+                    {task.submissionNote}
+                  </p>
+                )}
+                <button
+                  type="button"
+                  onClick={() => openTask(task, true)}
+                  className="mt-0.5 inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-2xl bg-[#0F4C3A] px-4 text-[13px] font-semibold text-white transition hover:bg-[#15634D] active:scale-[0.98] md:w-auto md:self-start"
+                  data-review-open={task.id}
+                >
+                  Buka &amp; Review Hasil <ArrowRight className="h-4 w-4" strokeWidth={2} />
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+
   return (
     <div className="space-y-5">
       <div className="apple-card p-4 sm:p-5" data-task-filters="">
@@ -934,7 +1122,7 @@ export function TaskBoardClient({
             {SCOPE_FILTERS.map((f) => (
               <Chip key={f.value} active={scopeFilter === f.value} onClick={() => changeScope(f.value)}>
                 {f.value === "ALL_TEAM" && <Users className="mr-1 h-3.5 w-3.5" strokeWidth={2} aria-hidden />}
-                {f.label}
+                <span data-scope-chip={f.value}>{scopeLabel(f)}</span>
               </Chip>
             ))}
           </ChipRow>
@@ -954,7 +1142,7 @@ export function TaskBoardClient({
               className="hidden md:inline-flex"
               value={scopeFilter}
               onChange={changeScope}
-              options={DESKTOP_SCOPE_FILTERS}
+              options={DESKTOP_SCOPE_FILTERS.map((f) => ({ value: f.value, label: scopeLabel(f) }))}
             />
 
             <PopUpSelect
@@ -963,7 +1151,8 @@ export function TaskBoardClient({
               onValueChange={setSelectedMonth}
               shape="capsule"
               variant="gray"
-              className="h-11 w-full px-4 sm:h-11 md:h-9 md:w-auto md:px-3.5 dark:bg-white/10 dark:text-emerald-50"
+              // Desktop: Bulan pindah ke baris dropdown (setelah segmen pekan) agar tidak tersisa sendirian di satu baris.
+              className="h-11 w-full px-4 sm:h-11 md:order-1 md:h-9 md:w-auto md:px-3.5 dark:bg-white/10 dark:text-emerald-50"
               options={[{ value: "ALL", label: "Semua Bulan" }, ...monthOptions]}
             />
 
@@ -984,7 +1173,7 @@ export function TaskBoardClient({
                 onValueChange={setSelectedAssigneeId}
                 shape="capsule"
                 variant="gray"
-                className="h-11 w-full px-4 sm:h-11 md:h-9 md:w-auto md:px-3.5 dark:bg-white/10 dark:text-emerald-50"
+                className="h-11 w-full px-4 sm:h-11 md:order-1 md:h-9 md:w-auto md:px-3.5 dark:bg-white/10 dark:text-emerald-50"
                 options={[
                   { value: "SEMUA", label: "Semua Co-Founder" },
                   ...members.map((m) => ({
@@ -1001,7 +1190,7 @@ export function TaskBoardClient({
               onValueChange={setSelectedDivision}
               shape="capsule"
               variant="gray"
-              className="h-11 w-full px-4 sm:h-11 md:h-9 md:w-auto md:px-3.5 dark:bg-white/10 dark:text-emerald-50"
+              className="h-11 w-full px-4 sm:h-11 md:order-1 md:h-9 md:w-auto md:px-3.5 dark:bg-white/10 dark:text-emerald-50"
               options={[
                 { value: "SEMUA", label: "Semua Divisi" },
                 ...DIVISIONS.map((div) => ({
@@ -1016,7 +1205,7 @@ export function TaskBoardClient({
               aria-pressed={scopeFilter === "BLOCKED"}
               onClick={() => changeScope(scopeFilter === "BLOCKED" ? "TEAM" : "BLOCKED")}
               className={cn(
-                "hidden h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold transition active:scale-[0.97] md:inline-flex",
+                "hidden h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold transition active:scale-[0.97] md:order-1 md:inline-flex",
                 scopeFilter === "BLOCKED"
                   ? "bg-[#B45309] text-white"
                   : "bg-[#FEF3C7]/70 text-[#B45309] hover:bg-[#FEF3C7]"
@@ -1082,7 +1271,7 @@ export function TaskBoardClient({
           steps={[
             "Klik Tugas Baru dan tentukan PIC Co-Founder serta tenggat",
             "Kerjakan tugas lalu tempel Link Google Drive yang sudah dibuka",
-            "Ubah status ke Menunggu Cek agar PIC/Operasional dapat meninjau",
+            "Kumpulkan hasil agar status otomatis menjadi Menunggu Review untuk ditinjau pembuat tugas",
           ]}
           actionLabel="Buat Tugas Pertama"
           onAction={() => setCreateOpen(true)}
@@ -1090,7 +1279,8 @@ export function TaskBoardClient({
       ) : (
         <>
           {/* Mode 1: Split Screen (Default Desktop) */}
-      {viewMode === "SPLIT" && (
+      {scopeFilter === "REVIEW" && reviewQueueView}
+      {scopeFilter !== "REVIEW" && viewMode === "SPLIT" && (
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
           <div className="apple-card overflow-hidden lg:col-span-6">
             <div className="border-b border-black/[0.06] bg-[#FAFAFB] px-5 py-3.5 flex items-center justify-between">
@@ -1141,7 +1331,7 @@ export function TaskBoardClient({
                         </Badge>
                       </div>
 
-                      <TaskCardIndicators blocked={!!task.isBlocked} attachments={ev.attachments} links={ev.links} hasNote={ev.note} className="mt-2" />
+                      <TaskCardIndicators blocked={!!task.isBlocked} revision={!!task.revisionRequestedAt && task.status !== TaskStatus.DONE} attachments={ev.attachments} links={ev.links} hasNote={ev.note} className="mt-2" />
                       <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 pr-11 text-[12.5px]">
                         <AssigneeInline task={task} showDivision />
 
@@ -1178,7 +1368,7 @@ export function TaskBoardClient({
       )}
 
       {/* Mode 2: Papan (Kanban 4 Kolom — maksimal 4 elemen bersih per kartu) */}
-      {viewMode === "KANBAN" && (
+      {scopeFilter !== "REVIEW" && viewMode === "KANBAN" && (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
           {STATUS_COLUMNS.map((status) => {
             const meta = TASK_STATUS_META[status];
@@ -1250,7 +1440,7 @@ export function TaskBoardClient({
                             >
                               {hasDrive ? "Bukti ✓" : "Belum ada bukti"}
                             </span>
-                            <TaskCardIndicators blocked={!!task.isBlocked} attachments={ev.attachments} links={ev.links} hasNote={ev.note} />
+                            <TaskCardIndicators blocked={!!task.isBlocked} revision={!!task.revisionRequestedAt && task.status !== TaskStatus.DONE} attachments={ev.attachments} links={ev.links} hasNote={ev.note} />
                           </div>
                         </button>
                         <TaskShareIconButton taskTitle={task.title} onShare={() => shareTask(task)} className="absolute right-1.5 top-1.5" />
@@ -1266,7 +1456,7 @@ export function TaskBoardClient({
       )}
 
       {/* Mode 3: Daftar (Borderless Table) */}
-      {viewMode === "LIST" && (
+      {scopeFilter !== "REVIEW" && viewMode === "LIST" && (
         <>
         <ul className="divide-y divide-[#0F4C3A]/[0.06] overflow-hidden rounded-2xl border border-[#0F4C3A]/10 bg-white md:hidden" data-task-mobile="">
           {filteredTasks.length === 0 ? (
@@ -1286,7 +1476,7 @@ export function TaskBoardClient({
                           {isAllTeam(task) ? "" : `${task.assignee?.name ?? "-"} · `}tenggat {formatTanggalSingkat(task.dueDate)}
                         </span>
                       </span>
-                      <TaskCardIndicators blocked={!!task.isBlocked} attachments={ev.attachments} links={ev.links} hasNote={ev.note} className="mt-1" />
+                      <TaskCardIndicators blocked={!!task.isBlocked} revision={!!task.revisionRequestedAt && task.status !== TaskStatus.DONE} attachments={ev.attachments} links={ev.links} hasNote={ev.note} className="mt-1" />
                     </span>
                     <Badge pop={poppedTaskId === task.id} className={cn("shrink-0 whitespace-nowrap", meta.badgeClass)}>{meta.label}</Badge>
                   </button>
@@ -1372,7 +1562,7 @@ export function TaskBoardClient({
                               Belum ada bukti
                             </span>
                           )}
-                          <TaskCardIndicators blocked={!!task.isBlocked} attachments={ev.attachments} links={ev.links} hasNote={ev.note} />
+                          <TaskCardIndicators blocked={!!task.isBlocked} revision={!!task.revisionRequestedAt && task.status !== TaskStatus.DONE} attachments={ev.attachments} links={ev.links} hasNote={ev.note} />
                           </div>
                         </td>
                         <td className="px-2 py-2">
@@ -1429,7 +1619,7 @@ export function TaskBoardClient({
         footer={
           selectedTask && (
             <div className="flex items-center justify-between gap-3">
-              {(canReview || selectedTask.assigneeId === currentUser.id) ? (
+              {permsOf(selectedTask).canEditDefinition ? (
                 <Button
                   type="button"
                   variant="destructive"

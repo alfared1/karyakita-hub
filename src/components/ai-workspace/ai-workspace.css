@@ -56,10 +56,7 @@
   outline: none;
 }
 
-.aiw .ai-scroll {
-  scrollbar-width: thin;
-  scrollbar-color: var(--ai-border) transparent;
-}
+/* Scrollbar .ai-scroll mengikuti aturan global ala macOS di globals.css. */
 
 /* Emblem K */
 .ai-mark {

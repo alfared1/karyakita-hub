@@ -74,7 +74,7 @@ export const createTaskSchema = z
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ["driveLink"],
-        message: "Link Google Drive wajib diisi sebelum status diubah ke Menunggu Cek atau Selesai.",
+        message: "Link Google Drive wajib diisi sebelum status diubah ke Menunggu Review atau Selesai.",
       });
     }
   });

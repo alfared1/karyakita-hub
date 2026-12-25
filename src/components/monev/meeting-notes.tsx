@@ -25,12 +25,12 @@ import {
   meetingWhen,
   shortYmd,
 } from "@/lib/monev-meeting-shared";
+import { ExpandableTextarea } from "@/components/ui/expandable-textarea";
 
 type CurrentUser = { id: string; role: string; name: string };
 
 const FIELD =
   "h-11 w-full rounded-2xl border border-[#0F4C3A]/15 bg-white px-3.5 text-base text-[#0F172A] outline-none transition-colors placeholder:text-[#94A3B8] focus:border-[#0F4C3A]/40 focus:ring-2 focus:ring-[#0F4C3A]/15 md:h-10 md:rounded-xl md:text-[14px] dark:border-white/10 dark:bg-white/[0.04] dark:text-white";
-const AREA = "w-full rounded-2xl border border-[#0F4C3A]/15 bg-white px-3.5 py-2.5 text-base leading-relaxed text-[#0F172A] outline-none placeholder:text-[#94A3B8] focus:border-[#0F4C3A]/40 focus:ring-2 focus:ring-[#0F4C3A]/15 md:rounded-xl md:text-[14px] dark:border-white/10 dark:bg-white/[0.04] dark:text-white";
 const LABEL = "mb-1.5 block text-[12.5px] font-semibold text-[#475569] dark:text-slate-300";
 const BTN_SECONDARY =
   "inline-flex h-11 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl border border-[#0F4C3A]/15 bg-[#F2F7F5] px-3 text-sm font-semibold text-[#0F4C3A] transition hover:bg-[#EEF5F2] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/30 disabled:opacity-60 md:h-10 dark:border-white/10 dark:bg-white/[0.08] dark:text-white";
@@ -699,14 +699,25 @@ function MeetingForm({
           })}
         </div>
       </div>
-      <div>
-        <label className={LABEL} htmlFor={`${formId}-agenda`}>Ringkasan Pembahasan & Evaluasi Kinerja</label>
-        <textarea id={`${formId}-agenda`} rows={mobile ? 5 : 6} value={d.agendaSummary} onChange={(e) => set("agendaSummary", e.target.value)} placeholder="Poin pembahasan, capaian sprint, kendala tiap divisi…" className={AREA} data-meeting-field="agenda" />
-      </div>
-      <div>
-        <label className={LABEL} htmlFor={`${formId}-decisions`}>Keputusan Utama</label>
-        <textarea id={`${formId}-decisions`} rows={4} value={d.decisions} onChange={(e) => set("decisions", e.target.value)} placeholder={"1. …\n2. …"} className={AREA} data-meeting-field="decisions" />
-      </div>
+      <ExpandableTextarea
+        id={`${formId}-agenda`}
+        label="Ringkasan Pembahasan & Evaluasi Kinerja"
+        value={d.agendaSummary}
+        maxLength={20000}
+        onValueChange={(v) => set("agendaSummary", v)}
+        placeholder="Poin pembahasan, capaian sprint, kendala tiap divisi…"
+        data-meeting-field="agenda"
+      />
+      <ExpandableTextarea
+        id={`${formId}-decisions`}
+        label="Keputusan Utama (Key Decisions)"
+        value={d.decisions}
+        maxLength={10000}
+        minHeightClassName="min-h-[120px] md:min-h-[130px]"
+        onValueChange={(v) => set("decisions", v)}
+        placeholder={"1. …\n2. …"}
+        data-meeting-field="decisions"
+      />
     </div>
   );
 

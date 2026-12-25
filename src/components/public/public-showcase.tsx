@@ -221,13 +221,13 @@ export function PublicShowcase({ isAuthenticated = false }: PublicShowcaseProps)
                   },
                   {
                     title: "Editing Video Reels Studi Kasus Klien",
-                    status: "Menunggu Cek",
-                    pill: "bg-[#FEF3C7] text-[#B45309] border-[#B45309]/20",
+                    status: "Menunggu Review",
+                    pill: "bg-[#E4EFEA] text-[#0B3B2D] border-[#0F4C3A]/30",
                     drive: true,
                   },
                   {
                     title: "Riset Prospek Bisnis Kuliner Lokal",
-                    status: "Sedang Dikerjakan",
+                    status: "Dikerjakan",
                     pill: "bg-white text-[#15634D] border-[#15634D]/35",
                     drive: false,
                   },
@@ -265,7 +265,7 @@ export function PublicShowcase({ isAuthenticated = false }: PublicShowcaseProps)
                     Validasi Gerbang Link Google Drive
                   </p>
                   <p className="mt-1 text-[12.5px] leading-relaxed text-[#6E6E73]">
-                    Setiap perpindahan status ke <strong>Menunggu Cek</strong> atau{" "}
+                    Setiap perpindahan status ke <strong>Menunggu Review</strong> atau{" "}
                     <strong>Selesai</strong> divalidasi di antarmuka dan API server agar seluruh
                     hasil kerja terdokumentasi rapi.
                   </p>

@@ -12,6 +12,7 @@ import { submissionCreateSchema } from "@/lib/finance-submission-schema";
 import { todayWib } from "@/components/spreadsheets/txn-shared";
 import { cn } from "@/lib/utils";
 import type { SubmissionDTO } from "@/lib/finance-submissions";
+import { ExpandableTextarea } from "@/components/ui/expandable-textarea";
 
 export type { SubmissionDTO };
 
@@ -273,19 +274,16 @@ export function SubmissionFormDialog({
         </div>
       </div>
 
-      <div>
-        <label className={LABEL} htmlFor={`${formId}-desc`}>Keterangan</label>
-        <textarea
-          id={`${formId}-desc`}
-          rows={3}
-          maxLength={300}
-          value={f.description}
-          onChange={(e) => set("description", e.target.value)}
-          placeholder="Contoh: Beli domain .com untuk demo klien"
-          className={cn(FIELD, "h-auto min-h-[88px] py-2.5 leading-snug")}
-          data-submission-desc=""
-        />
-      </div>
+      <ExpandableTextarea
+        id={`${formId}-desc`}
+        label="Catatan / Keterangan Transaksi"
+        maxLength={300}
+        minHeightClassName="min-h-[96px]"
+        value={f.description}
+        onValueChange={(v) => set("description", v)}
+        placeholder="Contoh: Beli domain .com untuk demo klien"
+        data-submission-desc=""
+      />
 
       <ProofUploader
         value={f.proofUrl}

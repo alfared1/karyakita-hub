@@ -27,7 +27,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PopUpSelect } from "@/components/ui/popup-select";
 import { SlideOverSheet } from "@/components/ui/sheet";
-import { Textarea } from "@/components/ui/textarea";
 import { UserAvatar } from "@/components/shared/user-avatar";
 import {
   ContextualEmptyGuide,
@@ -45,6 +44,7 @@ import {
   leadContactPayload,
   type LeadContactValue,
 } from "@/components/klien/lead-contact";
+import { ExpandableTextarea } from "@/components/ui/expandable-textarea";
 
 export interface LeadItem {
   id: string;
@@ -450,16 +450,15 @@ export function LeadsClient({
           </div>
         </div>
 
-        <div>
-          <Label htmlFor={`${formId}-notes`}>Catatan Diskusi &amp; Umpan Balik</Label>
-          <Textarea
-            id={`${formId}-notes`}
-            rows={4}
-            value={editNotes}
-            onChange={(e) => setEditNotes(e.target.value)}
-            placeholder="Catat hasil demo, keberatan harga, atau langkah tindak lanjut..."
-          />
-        </div>
+        <ExpandableTextarea
+          id={`${formId}-notes`}
+          label="Catatan Prospek / Hasil Diskusi"
+          value={editNotes}
+          maxLength={1500}
+          onValueChange={setEditNotes}
+          placeholder="Catat hasil demo, keberatan harga, atau langkah tindak lanjut..."
+          data-lead-notes=""
+        />
 
         {formId === "lead-master-detail-form" && (
           <div className="flex items-center justify-between gap-3 border-t border-[var(--ios-hairline)] pt-4">
@@ -812,15 +811,15 @@ export function LeadsClient({
               </div>
             </div>
 
-            <div>
-              <Label htmlFor="newLeadNotes">Catatan</Label>
-              <Textarea
-                id="newLeadNotes"
-                value={newNotes}
-                onChange={(e) => setNewNotes(e.target.value)}
-                placeholder="Potensi paket atau catatan pertemuan..."
-              />
-            </div>
+            <ExpandableTextarea
+              id="newLeadNotes"
+              label="Catatan Prospek / Hasil Diskusi"
+              value={newNotes}
+              maxLength={1500}
+              onValueChange={setNewNotes}
+              placeholder="Potensi paket atau catatan pertemuan..."
+              data-lead-notes=""
+            />
 
             <div className="flex justify-end gap-2 pt-2">
               <Button type="button" variant="plain" shape="roundedRect" onClick={() => setCreateOpen(false)}>

@@ -30,6 +30,7 @@ import { BinSheetActions } from "@/components/spreadsheets/bin-shared";
 import { ProofButton, ProofLightbox, ProofUploader } from "@/components/finance-proof/proof-ui";
 import { txnVerification } from "@/components/finance-proof/verified-ledger-list";
 import { CHANNEL_SHORT, proofRequiredFor } from "@/lib/finance-proof-shared";
+import { ExpandableTextarea } from "@/components/ui/expandable-textarea";
 
 type Filters = { q: string; month: string; type: "" | FinanceTxnType; category: "" | FinanceCategory; status: "" | TxnItem["status"] };
 
@@ -321,9 +322,16 @@ export function TxnFormSheet({
               data-sheet-field="amountIdr"
             />
           </MField>
-          <MField label="Keterangan">
-            <input value={form.description} onChange={(e) => set("description", e.target.value)} placeholder="Keterangan transaksi" className={M_INPUT} data-sheet-field="description" />
-          </MField>
+          <ExpandableTextarea
+            id="sheet-mobile-desc"
+            label="Catatan / Keterangan Transaksi"
+            maxLength={300}
+            minHeightClassName="min-h-[88px]"
+            value={form.description}
+            onValueChange={(v) => set("description", v)}
+            placeholder="Keterangan transaksi"
+            data-sheet-field="description"
+          />
           <MField label="Klien / Vendor">
             <input value={form.counterparty} onChange={(e) => set("counterparty", e.target.value)} placeholder="Nama klien atau vendor" className={M_INPUT} data-sheet-field="counterparty" />
           </MField>

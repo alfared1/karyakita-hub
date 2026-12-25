@@ -43,27 +43,28 @@ export const TASK_STATUS_META: Record<
   { label: string; shortLabel: string; badgeClass: string; dotClass: string }
 > = {
   TODO: {
-    label: "Belum Dikerjakan",
+    label: "Belum Mulai",
     shortLabel: "Belum",
     badgeClass: "bg-[#F4F4F6] text-[#3A3A3C] ring-1 ring-inset ring-black/[0.08]",
     dotClass: "bg-[#8E8E93]",
   },
   IN_PROGRESS: {
-    label: "Sedang Dikerjakan",
+    label: "Dikerjakan",
     shortLabel: "Dikerjakan",
     badgeClass: "bg-white text-[#15634D] ring-1 ring-inset ring-[#15634D]/35",
     dotClass: "bg-[#15634D]/45",
   },
+  // Netral tegas (bukan amber) agar tidak tertukar dengan Terkendala.
   IN_REVIEW: {
-    label: "Menunggu Cek",
-    shortLabel: "Menunggu Cek",
-    badgeClass: "bg-[#FEF3C7] text-[#B45309] ring-1 ring-inset ring-[#B45309]/20",
-    dotClass: "bg-[#B45309]",
+    label: "Menunggu Review",
+    shortLabel: "Review",
+    badgeClass: "bg-[#E4EFEA] text-[#0B3B2D] ring-1 ring-inset ring-[#0F4C3A]/30",
+    dotClass: "bg-[#2F7D64]",
   },
   DONE: {
     label: "Selesai",
     shortLabel: "Selesai",
-    badgeClass: "bg-[#EEF5F2] text-[#0F4C3A] ring-1 ring-inset ring-[#0F4C3A]/20",
+    badgeClass: "bg-[#0F4C3A] text-white ring-1 ring-inset ring-[#0F4C3A]",
     dotClass: "bg-[#0F4C3A]",
   },
 };

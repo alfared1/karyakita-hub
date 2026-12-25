@@ -143,7 +143,7 @@ export const hasEvidence = (driveLink: string | null | undefined, links: unknown
   isHttpUrl(driveLink) || links.length > 0 || attachments.length > 0;
 
 export const EVIDENCE_REQUIRED =
-  "Lampirkan minimal 1 bukti hasil (file, link hasil, atau link Google Drive) sebelum status diubah ke Menunggu Cek atau Selesai.";
+  "Lampirkan minimal 1 bukti hasil (file, link hasil, atau link Google Drive) sebelum status diubah ke Menunggu Review atau Selesai.";
 
 const WIB_TIME = new Intl.DateTimeFormat("id-ID", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Jakarta" });
 const WIB_DATE = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Jakarta" });

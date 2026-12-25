@@ -6,6 +6,8 @@ import { AI_SCOPE_LABEL, parseAnswer } from "@/lib/ai/protocol";
 import { cn } from "@/lib/utils";
 import { AiMark } from "./AiMark";
 import { AiMarkdown } from "./AiMarkdown";
+import { TaskDraftCard } from "./TaskDraftCard";
+import { extractTaskDrafts } from "@/lib/ai/task-draft";
 import type { AiMessage } from "./types";
 import { CopyButton, IconButton } from "./ui";
 
@@ -109,12 +111,13 @@ function UserMessage({ message, busy, onEdit }: AiMessageItemProps) {
 
 function AssistantMessage({ message, isLast, busy, canvasOpen, onRegenerate, onContinue, onOpenCanvas }: AiMessageItemProps) {
   const streaming = message.status === "streaming";
-  const { before, doc, after } = parseAnswer(message.content, streaming);
+  const tasks = extractTaskDrafts(message.content, streaming);
+  const { before, doc, after } = parseAnswer(tasks.text, streaming);
   const hasContent = Boolean(message.content);
   const title = message.draft?.title ?? doc?.title;
   const body = message.draft?.body ?? doc?.body ?? "";
   // Setelah disunting di Canvas, "Salin" harus memberi versi yang terlihat di Canvas.
-  const plain = doc ? [before, body, after].filter(Boolean).join("\n\n") : message.draft?.body ?? message.content;
+  const plain = doc ? [before, body, after].filter(Boolean).join("\n\n") : message.draft?.body ?? tasks.text;
 
   return (
     <article aria-label="Jawaban Asisten AI" className="flex flex-col gap-3 sm:flex-row sm:gap-4">
@@ -146,6 +149,17 @@ function AssistantMessage({ message, isLast, busy, canvasOpen, onRegenerate, onC
           </button>
         )}
         {after && <AiMarkdown text={after} />}
+        {(tasks.drafts.length > 0 || tasks.pending || tasks.invalid > 0) && (
+          <div className="space-y-3" data-ai-task-drafts="">
+            {tasks.drafts.map((d, i) => (
+              <TaskDraftCard key={`${i}-${d.title}`} draft={d} variant="workspace" />
+            ))}
+            {tasks.pending && <p className="text-[14px] text-[var(--ai-muted)]">Menyusun draf tugas…</p>}
+            {tasks.invalid > 0 && !tasks.pending && (
+              <p className="text-[13.5px] text-[#B45309]" data-ai-task-invalid="">Satu draf tugas tidak terbaca. Minta Asisten menyusun ulang.</p>
+            )}
+          </div>
+        )}
 
         {message.error && (
           <div role="alert" className="flex flex-wrap items-center gap-3 rounded-2xl border border-[var(--ai-border)] bg-[var(--ai-input)] px-4 py-3">

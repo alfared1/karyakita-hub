@@ -12,6 +12,7 @@ interface TugasPageProps {
     assigneeId?: string;
     mine?: string;
     new?: string;
+    tab?: string;
   }>;
 }
 
@@ -64,6 +65,7 @@ export default async function TugasPage({ searchParams }: TugasPageProps) {
     submittedAt: t.submittedAt ? t.submittedAt.toISOString() : null,
     reviewedAt: t.reviewedAt ? t.reviewedAt.toISOString() : null,
     blockedAt: t.blockedAt ? t.blockedAt.toISOString() : null,
+    revisionRequestedAt: t.revisionRequestedAt ? t.revisionRequestedAt.toISOString() : null,
   }));
 
   return (
@@ -92,6 +94,7 @@ export default async function TugasPage({ searchParams }: TugasPageProps) {
           initialTaskId={params.taskId}
           initialAssigneeId={params.assigneeId}
           initialMine={params.mine === "1"}
+          initialReview={params.tab === "review"}
           initialCreateOpen={params.new === "1"}
         />
       </div>
