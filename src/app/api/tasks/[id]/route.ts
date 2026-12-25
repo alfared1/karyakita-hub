@@ -13,6 +13,7 @@ import {
   PROGRESS_FORBIDDEN,
   REVIEW_FORBIDDEN,
   autoSubmitStatus,
+  isAllTeamTask,
   taskPermissions,
 } from "@/lib/task-permissions";
 import { updateTaskSchema } from "@/lib/validators";
@@ -21,7 +22,7 @@ import {
   EVIDENCE_REQUIRED,
   attachmentIdFromUrl,
   detectLinkLabel,
-  hasEvidence,
+  hasResult,
   readAttachments,
   readLinks,
   taskAttachmentPath,
@@ -31,7 +32,9 @@ import {
   ALL_TEAM_EDIT_FORBIDDEN,
   ALL_TEAM_FORBIDDEN,
   TASK_INCLUDE,
+  backfillLegacyTeamSubmissions,
   canAssignAllTeam,
+  recomputeTeamStatus,
   isActiveMember,
   resolveWeeklySprint,
 } from "@/lib/task-server";
@@ -52,7 +55,7 @@ export async function PATCH(
   if (!session) return unauthorizedResponse();
 
   const { id } = await context.params;
-  const existing = await prisma.task.findUnique({ where: { id } });
+  let existing = await prisma.task.findUnique({ where: { id } });
   if (!existing || existing.deletedAt) {
     return NextResponse.json(
       { error: "Tugas tidak ditemukan atau sedang berada di Sampah." },
@@ -60,13 +63,34 @@ export async function PATCH(
     );
   }
 
+  // Tugas Seluruh Tim: hasil & status pribadi disimpan di baris anggota milik akun ini
+  // (tidak menimpa hasil anggota lain); status tugas induk = agregat seluruh anggota.
+  const teamMode = isAllTeamTask(existing);
+  if (teamMode && (await backfillLegacyTeamSubmissions([id]))) {
+    existing = (await prisma.task.findUnique({ where: { id } }))!;
+  }
+  const mySub = teamMode
+    ? await prisma.taskMemberSubmission.findUnique({ where: { taskId_userId: { taskId: id, userId: session.user.id } } })
+    : null;
+  const base = teamMode
+    ? {
+        status: mySub?.status ?? TaskStatus.TODO,
+        isBlocked: mySub?.isBlocked ?? false,
+        driveLink: mySub?.driveLink ?? null,
+        submissionNote: mySub?.submissionNote ?? null,
+        submissionLinks: mySub?.submissionLinks ?? [],
+        submissionAttachments: mySub?.submissionAttachments ?? [],
+        revisionRequestedAt: mySub?.revisionRequestedAt ?? null,
+      }
+    : existing;
+
   const body = await req.json().catch(() => null);
-  const storedLinks = readLinks(existing.submissionLinks);
-  const storedAttachments = readAttachments(existing.submissionAttachments);
+  const storedLinks = readLinks(base.submissionLinks);
+  const storedAttachments = readAttachments(base.submissionAttachments);
   const parsed = updateTaskSchema.safeParse({
     ...body,
     // Gabungkan nilai tersimpan jika tidak dikirim ulang dalam payload parsial (untuk cek bukti).
-    driveLink: body?.driveLink !== undefined ? body.driveLink : existing.driveLink,
+    driveLink: body?.driveLink !== undefined ? body.driveLink : base.driveLink,
     submissionLinks: body?.submissionLinks !== undefined ? body.submissionLinks : storedLinks,
     submissionAttachments: body?.submissionAttachments !== undefined ? body.submissionAttachments : storedAttachments,
   });
@@ -84,7 +108,7 @@ export async function PATCH(
   const nextDriveLink =
     parsed.data.driveLink !== undefined
       ? parsed.data.driveLink?.trim() || null
-      : existing.driveLink;
+      : base.driveLink;
 
   // ── Pengumpulan hasil: link (dedupe, label otomatis) & lampiran (hanya unggahan Hub yang benar-benar ada).
   const linksProvided = body?.submissionLinks !== undefined;
@@ -107,10 +131,10 @@ export async function PATCH(
       .map((r) => ({ id: r.id, url: taskAttachmentPath(r.id), name: r.name, mimeType: r.mimeType, size: r.size }));
   }
   const nextNote =
-    parsed.data.submissionNote !== undefined ? parsed.data.submissionNote?.trim() || null : existing.submissionNote;
+    parsed.data.submissionNote !== undefined ? parsed.data.submissionNote?.trim() || null : base.submissionNote;
 
   const submissionChanged =
-    (parsed.data.submissionNote !== undefined && nextNote !== existing.submissionNote) ||
+    (parsed.data.submissionNote !== undefined && nextNote !== base.submissionNote) ||
     (linksProvided && JSON.stringify(nextLinks) !== JSON.stringify(storedLinks)) ||
     (attachmentsProvided && JSON.stringify(nextAttachments) !== JSON.stringify(storedAttachments));
   const perm = taskPermissions(existing, session.user);
@@ -120,19 +144,19 @@ export async function PATCH(
   const autoStatus =
     parsed.data.status === undefined && submissionChanged
       ? (autoSubmitStatus({
-          current: existing.status,
-          blocked: parsed.data.isBlocked ?? existing.isBlocked,
-          evidence: hasEvidence(nextDriveLink, nextLinks, nextAttachments),
+          current: base.status,
+          blocked: parsed.data.isBlocked ?? base.isBlocked,
+          evidence: hasResult(nextNote, nextDriveLink, nextLinks, nextAttachments),
           isCreator: perm.isCreator,
           isRecipient: perm.isRecipient,
         }) as TaskStatus)
       : undefined;
-  const statusToSave = parsed.data.status ?? (autoStatus && autoStatus !== existing.status ? autoStatus : undefined);
-  const nextStatus = statusToSave ?? existing.status;
+  const statusToSave = parsed.data.status ?? (autoStatus && autoStatus !== base.status ? autoStatus : undefined);
+  const nextStatus = statusToSave ?? base.status;
 
   if (
     (nextStatus === TaskStatus.IN_REVIEW || nextStatus === TaskStatus.DONE) &&
-    !hasEvidence(nextDriveLink, nextLinks, nextAttachments)
+    !hasResult(nextNote, nextDriveLink, nextLinks, nextAttachments)
   ) {
     return NextResponse.json(
       { error: EVIDENCE_REQUIRED, fieldErrors: { driveLink: [EVIDENCE_REQUIRED] } },
@@ -144,8 +168,8 @@ export async function PATCH(
   const nextBlocked =
     nextStatus === TaskStatus.IN_REVIEW || nextStatus === TaskStatus.DONE
       ? false
-      : parsed.data.isBlocked ?? existing.isBlocked;
-  const blockedChanged = nextBlocked !== existing.isBlocked;
+      : parsed.data.isBlocked ?? base.isBlocked;
+  const blockedChanged = nextBlocked !== base.isBlocked;
 
   // Kelompok A — definisi tugas (judul, deskripsi, penanggung jawab, cakupan, tenggat, pekan): khusus pembuat.
   // Dibandingkan per nilai, jadi payload yang mengirim ulang nilai lama tidak dianggap perubahan.
@@ -164,9 +188,9 @@ export async function PATCH(
   const progressChanged =
     submissionChanged ||
     // Percobaan mengubah Terkendala dihitung walau efektifnya diabaikan (mis. tugas sudah Menunggu Review).
-    (parsed.data.isBlocked !== undefined && parsed.data.isBlocked !== existing.isBlocked) ||
-    (parsed.data.status !== undefined && parsed.data.status !== existing.status) ||
-    (parsed.data.driveLink !== undefined && nextDriveLink !== existing.driveLink);
+    (parsed.data.isBlocked !== undefined && parsed.data.isBlocked !== base.isBlocked) ||
+    (parsed.data.status !== undefined && parsed.data.status !== base.status) ||
+    (parsed.data.driveLink !== undefined && nextDriveLink !== base.driveLink);
   if (progressChanged && !perm.canProgress) {
     return forbiddenResponse(PROGRESS_FORBIDDEN);
   }
@@ -209,11 +233,18 @@ export async function PATCH(
   const dueYmd = parsed.data.dueDate?.slice(0, 10) ?? existing.dueDate.toISOString().slice(0, 10);
   const nextSprintId = parsed.data.sprintWeek ? await resolveWeeklySprint(dueYmd, parsed.data.sprintWeek) : undefined;
 
-  const shouldSetReviewer = reviewChanged || (canReviewTasks(session.user.role) && nextStatus === TaskStatus.DONE && parsed.data.status !== undefined);
+  const shouldSetReviewer =
+    reviewChanged || (!teamMode && canReviewTasks(session.user.role) && nextStatus === TaskStatus.DONE && parsed.data.status !== undefined);
   const now = new Date();
   const actorName = session.user.name ?? null;
 
-  const task = await prisma.task.update({
+  const progress = !teamMode;
+  const memberChanged =
+    teamMode && (submissionChanged || statusToSave !== undefined || blockedChanged || (parsed.data.driveLink !== undefined && nextDriveLink !== base.driveLink));
+  const clearRevision = !!base.revisionRequestedAt && (submissionChanged || nextStatus === TaskStatus.IN_REVIEW || nextStatus === TaskStatus.DONE);
+
+  const task = await prisma.$transaction(async (tx) => {
+  await tx.task.update({
     where: { id },
     data: {
       ...(parsed.data.title !== undefined ? { title: parsed.data.title } : {}),
@@ -222,22 +253,54 @@ export async function PATCH(
         ? { assignScope: nextScope, assigneeId: nextAssigneeId }
         : {}),
       ...(nextSprintId ? { sprintId: nextSprintId } : {}),
-      ...(statusToSave !== undefined ? { status: statusToSave } : {}),
+      ...(progress && statusToSave !== undefined ? { status: statusToSave } : {}),
       // Penanda "Perlu Revisi" selesai begitu hasil dikumpulkan ulang atau tugas masuk review/selesai.
-      ...(existing.revisionRequestedAt && (submissionChanged || nextStatus === TaskStatus.IN_REVIEW || nextStatus === TaskStatus.DONE)
-        ? { revisionRequestedAt: null }
-        : {}),
-      ...(parsed.data.driveLink !== undefined ? { driveLink: nextDriveLink } : {}),
+      ...(progress && clearRevision ? { revisionRequestedAt: null } : {}),
+      ...(progress && parsed.data.driveLink !== undefined ? { driveLink: nextDriveLink } : {}),
       ...(reviewChanged ? { reviewNote: nextReview, reviewedByName: actorName, reviewedAt: now } : {}),
-      ...(parsed.data.submissionNote !== undefined ? { submissionNote: nextNote } : {}),
-      ...(linksProvided ? { submissionLinks: nextLinks as unknown as Prisma.InputJsonValue } : {}),
-      ...(attachmentsProvided ? { submissionAttachments: nextAttachments as unknown as Prisma.InputJsonValue } : {}),
-      ...(submissionChanged ? { submittedAt: now, submittedByName: actorName } : {}),
-      ...(blockedChanged ? { isBlocked: nextBlocked, blockedAt: nextBlocked ? now : null } : {}),
+      ...(progress && parsed.data.submissionNote !== undefined ? { submissionNote: nextNote } : {}),
+      ...(progress && linksProvided ? { submissionLinks: nextLinks as unknown as Prisma.InputJsonValue } : {}),
+      ...(progress && attachmentsProvided ? { submissionAttachments: nextAttachments as unknown as Prisma.InputJsonValue } : {}),
+      ...(progress && submissionChanged ? { submittedAt: now, submittedByName: actorName } : {}),
+      ...(progress && blockedChanged ? { isBlocked: nextBlocked, blockedAt: nextBlocked ? now : null } : {}),
       ...(parsed.data.dueDate !== undefined ? { dueDate: new Date(dueYmd) } : {}),
       ...(shouldSetReviewer ? { reviewedById: session.user.id } : {}),
     },
-    include: TASK_INCLUDE,
+  });
+
+  if (memberChanged) {
+    // Satu penulis per tugas pada satu waktu agar status agregat tidak dihitung dari data basi.
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${"task-team:" + id}))`;
+    const json = (v: unknown) => v as unknown as Prisma.InputJsonValue;
+    await tx.taskMemberSubmission.upsert({
+      where: { taskId_userId: { taskId: id, userId: session.user.id } },
+      create: {
+        taskId: id,
+        userId: session.user.id,
+        userName: actorName,
+        status: nextStatus,
+        isBlocked: nextBlocked,
+        submissionNote: nextNote,
+        submissionLinks: json(nextLinks),
+        submissionAttachments: json(nextAttachments),
+        driveLink: nextDriveLink,
+        submittedAt: submissionChanged ? now : null,
+      },
+      update: {
+        ...(statusToSave !== undefined ? { status: statusToSave } : {}),
+        ...(blockedChanged ? { isBlocked: nextBlocked } : {}),
+        ...(parsed.data.submissionNote !== undefined ? { submissionNote: nextNote } : {}),
+        ...(linksProvided ? { submissionLinks: json(nextLinks) } : {}),
+        ...(attachmentsProvided ? { submissionAttachments: json(nextAttachments) } : {}),
+        ...(parsed.data.driveLink !== undefined ? { driveLink: nextDriveLink } : {}),
+        ...(submissionChanged ? { submittedAt: now, userName: actorName } : {}),
+        ...(clearRevision ? { revisionRequestedAt: null } : {}),
+      },
+    });
+    await recomputeTeamStatus(tx, id);
+  }
+
+  return tx.task.findUniqueOrThrow({ where: { id }, include: TASK_INCLUDE });
   });
 
   revalidatePath("/tugas");

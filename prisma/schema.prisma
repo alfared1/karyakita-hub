@@ -134,6 +134,8 @@ model Task {
   createdByName         String?
   /// Diisi saat pembuat tugas menekan "Minta Revisi"; dikosongkan saat hasil dikumpulkan ulang / disetujui.
   revisionRequestedAt   DateTime?
+  /// Progres per anggota untuk tugas Seluruh Tim (status Task = agregat).
+  memberSubmissions     TaskMemberSubmission[]
   dueDate               DateTime
   deletedAt             DateTime?
   deletedById           String?
@@ -650,4 +652,31 @@ model MonevMeetingPhoto {
   createdAt    DateTime @default(now())
 
   @@index([uploadedById, createdAt])
+}
+
+/// Pengumpulan hasil & status pribadi tiap anggota pada tugas Seluruh Tim.
+/// Status Task induk dihitung ulang dari baris-baris ini (agregat).
+model TaskMemberSubmission {
+  id                    String     @id @default(cuid())
+  taskId                String
+  task                  Task       @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  userId                String
+  userName              String?
+  status                TaskStatus @default(TODO)
+  isBlocked             Boolean    @default(false)
+  submissionNote        String?
+  submissionAttachments Json?
+  submissionLinks       Json?
+  driveLink             String?
+  submittedAt           DateTime?
+  reviewNote            String?
+  reviewedById          String?
+  reviewedByName        String?
+  reviewedAt            DateTime?
+  revisionRequestedAt   DateTime?
+  createdAt             DateTime   @default(now())
+  updatedAt             DateTime   @updatedAt
+
+  @@unique([taskId, userId])
+  @@index([taskId])
 }

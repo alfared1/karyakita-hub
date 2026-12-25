@@ -90,6 +90,7 @@ export async function sweepOrphanUploads(now = new Date()) {
       SELECT x.id FROM "TaskAttachment" x
       WHERE x."createdAt" < ${taskCut}
         AND NOT EXISTS (SELECT 1 FROM "Task" t WHERE t."submissionAttachments"::text LIKE '%' || x.id || '%')
+        AND NOT EXISTS (SELECT 1 FROM "TaskMemberSubmission" m WHERE m."submissionAttachments"::text LIKE '%' || x.id || '%')
       LIMIT ${SWEEP_BATCH})`;
   const meeting = await prisma.$executeRaw`
     DELETE FROM "MonevMeetingPhoto" p WHERE p.id IN (

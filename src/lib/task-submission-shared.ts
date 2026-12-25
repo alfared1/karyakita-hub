@@ -142,8 +142,12 @@ export function primaryLink(links: TaskLinkItem[]): string | null {
 export const hasEvidence = (driveLink: string | null | undefined, links: unknown[], attachments: unknown[]) =>
   isHttpUrl(driveLink) || links.length > 0 || attachments.length > 0;
 
+/** Hasil kerja yang sah untuk diajukan: catatan hasil, ATAU bukti (file / link / link Drive). */
+export const hasResult = (note: string | null | undefined, driveLink: string | null | undefined, links: unknown[], attachments: unknown[]) =>
+  !!note?.trim() || hasEvidence(driveLink, links, attachments);
+
 export const EVIDENCE_REQUIRED =
-  "Lampirkan minimal 1 bukti hasil (file, link hasil, atau link Google Drive) sebelum status diubah ke Menunggu Review atau Selesai.";
+  "Isi Catatan Hasil atau lampirkan minimal 1 bukti (file, link hasil, atau link Google Drive) sebelum status diubah ke Menunggu Review atau Selesai.";
 
 const WIB_TIME = new Intl.DateTimeFormat("id-ID", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Jakarta" });
 const WIB_DATE = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Jakarta" });

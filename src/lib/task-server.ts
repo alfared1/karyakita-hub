@@ -1,6 +1,7 @@
-import { Prisma, Role } from "@prisma/client";
+import { Prisma, Role, TaskStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { parseYmd, sprintTitle, weekDayRange, type SprintWeek } from "@/lib/sprint-week";
+import { aggregateTeamStatus } from "@/lib/task-permissions";
 
 export const ASSIGN_SCOPES = ["INDIVIDUAL", "ALL_TEAM"] as const;
 export type AssignScope = (typeof ASSIGN_SCOPES)[number];
@@ -21,7 +22,96 @@ export const TASK_INCLUDE = {
   assignee: { select: { id: true, name: true, fullName: true, division: true, avatarColor: true } },
   reviewedBy: { select: { id: true, name: true, fullName: true } },
   sprint: { select: { id: true, title: true, isAcademicFreeze: true } },
+  memberSubmissions: { orderBy: [{ submittedAt: "desc" }, { createdAt: "asc" }] },
 } satisfies Prisma.TaskInclude;
+
+// ── Tugas Seluruh Tim: progres per anggota ───────────────────────────────────────────────
+
+type Tx = Prisma.TransactionClient | typeof prisma;
+
+export async function activeMemberIds(db: Tx = prisma) {
+  return (await db.user.findMany({ where: { isActive: true }, select: { id: true } })).map((u) => u.id);
+}
+
+/** Hitung ulang status induk (agregat) & tanda Terkendala tugas Seluruh Tim dari baris anggota. */
+export async function recomputeTeamStatus(db: Tx, taskId: string) {
+  const [subs, ids, task] = await Promise.all([
+    db.taskMemberSubmission.findMany({ where: { taskId }, select: { userId: true, status: true, isBlocked: true, submittedAt: true } }),
+    activeMemberIds(db),
+    db.task.findUnique({ where: { id: taskId }, select: { status: true, isBlocked: true } }),
+  ]);
+  if (!task) return;
+  const status = aggregateTeamStatus(subs, ids) as TaskStatus;
+  const active = new Set(ids);
+  const blocked = subs.some((s) => active.has(s.userId) && s.isBlocked && s.status !== TaskStatus.DONE);
+  if (status !== task.status || blocked !== task.isBlocked) {
+    await db.task.update({
+      where: { id: taskId },
+      data: { status, ...(blocked !== task.isBlocked ? { isBlocked: blocked, blockedAt: blocked ? new Date() : null } : {}) },
+    });
+  }
+}
+
+const hasLegacyContent = (t: { submissionNote: string | null; driveLink: string | null; submissionLinks: unknown; submissionAttachments: unknown }) =>
+  !!t.submissionNote?.trim() ||
+  !!t.driveLink?.trim() ||
+  (Array.isArray(t.submissionLinks) && t.submissionLinks.length > 0) ||
+  (Array.isArray(t.submissionAttachments) && t.submissionAttachments.length > 0);
+
+/**
+ * Migrasi saat-baca (zero data loss): tugas Seluruh Tim lama yang punya hasil di kolom tugas tetapi
+ * belum punya baris anggota → hasil dipetakan menjadi baris milik pengumpul aslinya
+ * (nama "Dikumpulkan oleh", lalu pembuat tugas). Kolom lama tidak dihapus. Idempoten.
+ */
+export async function backfillLegacyTeamSubmissions(taskIds?: string[]) {
+  const legacy = await prisma.task.findMany({
+    where: {
+      ...(taskIds ? { id: { in: taskIds } } : {}),
+      OR: [{ assignScope: ALL_TEAM }, { assigneeId: null }],
+      memberSubmissions: { none: {} },
+      submittedAt: { not: null },
+    },
+    select: {
+      id: true, status: true, isBlocked: true, createdById: true, submittedAt: true, submittedByName: true,
+      submissionNote: true, submissionLinks: true, submissionAttachments: true, driveLink: true,
+      reviewNote: true, reviewedById: true, reviewedByName: true, reviewedAt: true, revisionRequestedAt: true,
+    },
+  });
+  const todo = legacy.filter(hasLegacyContent);
+  if (todo.length === 0) return 0;
+  const users = await prisma.user.findMany({ select: { id: true, name: true, fullName: true } });
+  let created = 0;
+  for (const t of todo) {
+    const byName = t.submittedByName
+      ? users.filter((u) => u.name === t.submittedByName || u.fullName === t.submittedByName)
+      : [];
+    const owner = byName.length === 1 ? byName[0] : users.find((u) => u.id === t.createdById);
+    if (!owner) continue;
+    const res = await prisma.taskMemberSubmission.createMany({
+      data: [{
+        taskId: t.id,
+        userId: owner.id,
+        userName: owner.name,
+        status: t.status,
+        isBlocked: t.isBlocked,
+        submissionNote: t.submissionNote,
+        submissionLinks: (t.submissionLinks ?? []) as Prisma.InputJsonValue,
+        submissionAttachments: (t.submissionAttachments ?? []) as Prisma.InputJsonValue,
+        driveLink: t.driveLink,
+        submittedAt: t.submittedAt,
+        reviewNote: t.reviewNote,
+        reviewedById: t.reviewedById,
+        reviewedByName: t.reviewedByName,
+        reviewedAt: t.reviewedAt,
+        revisionRequestedAt: t.revisionRequestedAt,
+      }],
+      skipDuplicates: true,
+    });
+    created += res.count;
+    if (res.count) await recomputeTeamStatus(prisma, t.id);
+  }
+  return created;
+}
 
 const WIB_OFFSET_MS = 7 * 60 * 60 * 1000;
 

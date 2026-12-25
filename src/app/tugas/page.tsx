@@ -3,6 +3,7 @@ import { AppShell } from "@/components/shared/app-shell";
 import { TaskBoardClient } from "@/components/tugas/task-board-client";
 import { prisma } from "@/lib/prisma";
 import { requirePageContext } from "@/lib/server-shell";
+import { backfillLegacyTeamSubmissions } from "@/lib/task-server";
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +20,8 @@ interface TugasPageProps {
 export default async function TugasPage({ searchParams }: TugasPageProps) {
   const { user, activeSprint, sprints: shellSprints, teamMembers, trashCount, financePendingCount } = await requirePageContext();
   const params = await searchParams;
+  // Tugas Seluruh Tim lama: hasil di kolom tugas dipetakan ke baris anggota pengumpulnya (sekali, idempoten).
+  await backfillLegacyTeamSubmissions();
 
   const [sprints, members, tasks] = await Promise.all([
     prisma.weeklySprint.findMany({
@@ -55,6 +58,7 @@ export default async function TugasPage({ searchParams }: TugasPageProps) {
         sprint: {
           select: { id: true, title: true, isAcademicFreeze: true },
         },
+        memberSubmissions: { orderBy: [{ submittedAt: "desc" }, { createdAt: "asc" }] },
       },
     }),
   ]);
@@ -66,6 +70,14 @@ export default async function TugasPage({ searchParams }: TugasPageProps) {
     reviewedAt: t.reviewedAt ? t.reviewedAt.toISOString() : null,
     blockedAt: t.blockedAt ? t.blockedAt.toISOString() : null,
     revisionRequestedAt: t.revisionRequestedAt ? t.revisionRequestedAt.toISOString() : null,
+    memberSubmissions: t.memberSubmissions.map((m) => ({
+      ...m,
+      submittedAt: m.submittedAt ? m.submittedAt.toISOString() : null,
+      reviewedAt: m.reviewedAt ? m.reviewedAt.toISOString() : null,
+      revisionRequestedAt: m.revisionRequestedAt ? m.revisionRequestedAt.toISOString() : null,
+      createdAt: m.createdAt.toISOString(),
+      updatedAt: m.updatedAt.toISOString(),
+    })),
   }));
 
   return (

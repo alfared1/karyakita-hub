@@ -26,7 +26,7 @@ import { PopUpSelect } from "@/components/ui/popup-select";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { SlideOverSheet } from "@/components/ui/sheet";
 import { ExpandableTextarea } from "@/components/ui/expandable-textarea";
-import { autoSubmitStatus, isAwaitingReview, taskPermissions } from "@/lib/task-permissions";
+import { autoSubmitStatus, isAllTeamTask, isAwaitingReview, isMemberAwaitingReview, taskPermissions, teamProgress } from "@/lib/task-permissions";
 import { UserAvatar } from "@/components/shared/user-avatar";
 import { Chip, ChipRow, M_ROW, MobilePrimaryButton, MobileSheet, useIsMobile } from "@/components/shared/mobile-sheet";
 import { TaskCreateDialog } from "@/components/tugas/task-create-dialog";
@@ -104,6 +104,8 @@ export interface TaskItem {
   createdById?: string | null;
   createdByName?: string | null;
   revisionRequestedAt?: string | null;
+  /** Tugas Seluruh Tim: hasil & status pribadi tiap anggota. */
+  memberSubmissions?: MemberSubmissionItem[];
   assignee: {
     id: string;
     name: string;
@@ -122,6 +124,36 @@ export interface TaskItem {
     isAcademicFreeze: boolean;
   };
 }
+
+export interface MemberSubmissionItem {
+  id: string;
+  userId: string;
+  userName: string | null;
+  status: TaskStatus;
+  isBlocked: boolean;
+  submissionNote: string | null;
+  submissionAttachments: unknown;
+  submissionLinks: unknown;
+  driveLink: string | null;
+  submittedAt: string | null;
+  reviewNote: string | null;
+  reviewedByName: string | null;
+  reviewedAt: string | null;
+  revisionRequestedAt: string | null;
+}
+
+/** Sumber progres yang diedit pengguna: tugas individu = tugas itu; Seluruh Tim = baris milik akun ini. */
+type ProgressView = {
+  status: TaskStatus;
+  isBlocked: boolean;
+  submissionNote: string | null;
+  submissionAttachments: unknown;
+  submissionLinks: unknown;
+  driveLink: string | null;
+  submittedAt: string | null;
+  submittedByName: string | null;
+  revisionRequestedAt: string | null;
+};
 
 export interface SprintOption {
   id: string;
@@ -172,12 +204,44 @@ const DESKTOP_SCOPE_FILTERS = SCOPE_FILTERS.filter((f) => f.value !== "BLOCKED")
 
 /** Ringkasan bukti untuk kartu: jumlah lampiran & link (termasuk driveLink lama). */
 const evidenceOf = (t: TaskItem) => {
+  if (isAllTeamTask(t)) {
+    const subs = t.memberSubmissions ?? [];
+    const attachments = subs.reduce((n, m) => n + readAttachments(m.submissionAttachments).length, 0);
+    const links = subs.reduce((n, m) => n + mergedLinks(m).length, 0);
+    return { attachments, links, any: attachments + links > 0, note: subs.some((m) => !!m.submissionNote?.trim()) };
+  }
   const attachments = readAttachments(t.submissionAttachments).length;
   const links = mergedLinks(t).length;
   return { attachments, links, any: attachments + links > 0, note: !!t.submissionNote?.trim() };
 };
 
-const isAllTeam = (t: Pick<TaskItem, "assignScope">) => t.assignScope === "ALL_TEAM";
+/** Progres tim di kartu: "X/N Selesai" + bar emerald + status pribadi akun yang login. */
+function TeamProgressInline({ task, activeIds, meId, className }: { task: TaskItem; activeIds: string[]; meId: string; className?: string }) {
+  const p = teamProgress(task.memberSubmissions ?? [], activeIds);
+  const mine = task.memberSubmissions?.find((m) => m.userId === meId);
+  const myStatus = mine?.status ?? TaskStatus.TODO;
+  const pct = p.total ? Math.round((p.done / p.total) * 100) : 0;
+  return (
+    <span className={cn("flex min-w-0 flex-col gap-1.5", className)} data-team-progress={`${p.done}/${p.total}`}>
+      <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11.5px] text-[#6E6E73]">
+        <span className="font-semibold tabular-nums text-[#0F4C3A] dark:text-emerald-300">{p.done}/{p.total} Selesai</span>
+        {p.review > 0 && <span className="tabular-nums">· {p.review} Menunggu Review</span>}
+        {p.blocked > 0 && <span className="tabular-nums text-[#B45309]">· {p.blocked} Terkendala</span>}
+      </span>
+      <span className="block h-1.5 w-full max-w-[180px] overflow-hidden rounded-full bg-[#0F4C3A]/10" aria-hidden>
+        <span className="block h-full rounded-full bg-[#0F4C3A] transition-[width] duration-500" style={{ width: `${pct}%` }} />
+      </span>
+      <span
+        className={cn("inline-flex w-fit whitespace-nowrap rounded-full px-2 py-0.5 text-[10.5px] font-semibold", TASK_STATUS_META[myStatus].badgeClass)}
+        data-team-my-status={myStatus}
+      >
+        Status Anda: {TASK_STATUS_META[myStatus].label}
+      </span>
+    </span>
+  );
+}
+
+const isAllTeam = (t: Pick<TaskItem, "assignScope" | "assigneeId">) => isAllTeamTask(t);
 const weekOfTask = (t: TaskItem): SprintWeek => taskSprintSlot(t)?.week ?? getSprintWeekFromDate(t.dueDate.slice(0, 10));
 
 /** Penanggung jawab ringkas: badge Seluruh Tim, atau avatar + nama anggota. */
@@ -240,6 +304,10 @@ export function TaskBoardClient({
   const [editBlocked, setEditBlocked] = useState(Boolean(initialSelected?.isBlocked));
   const [savingReview, setSavingReview] = useState(false);
   const [deciding, setDeciding] = useState<"APPROVE" | "REVISE" | null>(null);
+  // Review per anggota (tugas Seluruh Tim)
+  const [memberNotes, setMemberNotes] = useState<Record<string, string>>({});
+  const [memberDeciding, setMemberDeciding] = useState<{ userId: string; action: "APPROVE" | "REVISE" } | null>(null);
+  const [memberError, setMemberError] = useState<{ userId: string; message: string } | null>(null);
   // true jika pengguna memilih status sendiri; jika tidak, status maju otomatis saat hasil dikumpulkan.
   const [statusTouched, setStatusTouched] = useState(false);
   const [reviewError, setReviewError] = useState<string | null>(null);
@@ -271,6 +339,35 @@ export function TaskBoardClient({
   const canAllTeam = currentUser.role === Role.SUPER_ADMIN;
   /** Hak akses tugas (sumber yang sama dengan API): definisi khusus pembuat, progres untuk penerima & pembuat. */
   const permsOf = (t: TaskItem) => taskPermissions(t, currentUser);
+  const activeIds = useMemo(() => members.map((m) => m.id), [members]);
+  const mySubOf = (t: TaskItem) => t.memberSubmissions?.find((m) => m.userId === currentUser.id) ?? null;
+  const progressOf = (t: TaskItem): ProgressView => {
+    if (!isAllTeamTask(t)) {
+      return {
+        status: t.status,
+        isBlocked: !!t.isBlocked,
+        submissionNote: t.submissionNote ?? null,
+        submissionAttachments: t.submissionAttachments,
+        submissionLinks: t.submissionLinks,
+        driveLink: t.driveLink,
+        submittedAt: t.submittedAt ?? null,
+        submittedByName: t.submittedByName ?? null,
+        revisionRequestedAt: t.revisionRequestedAt ?? null,
+      };
+    }
+    const m = mySubOf(t);
+    return {
+      status: m?.status ?? TaskStatus.TODO,
+      isBlocked: !!m?.isBlocked,
+      submissionNote: m?.submissionNote ?? null,
+      submissionAttachments: m?.submissionAttachments ?? [],
+      submissionLinks: m?.submissionLinks ?? [],
+      driveLink: m?.driveLink ?? null,
+      submittedAt: m?.submittedAt ?? null,
+      submittedByName: m?.userName ?? null,
+      revisionRequestedAt: m?.revisionRequestedAt ?? null,
+    };
+  };
   const creatorNameOf = (t: TaskItem) =>
     t.createdByName ?? (t.createdById ? members.find((m) => m.id === t.createdById)?.name ?? null : null);
 
@@ -331,12 +428,13 @@ export function TaskBoardClient({
       return;
     }
     if (selectedTask) {
-      setEditStatus(selectedTask.status);
+      const pv = progressOf(selectedTask);
+      setEditStatus(pv.status);
       setEditReviewNote(selectedTask.reviewNote ?? "");
-      setEditNote(selectedTask.submissionNote ?? "");
-      setEditSlots(attachSlotsFrom(readAttachments(selectedTask.submissionAttachments)));
-      setEditLinks(mergedLinks(selectedTask));
-      setEditBlocked(Boolean(selectedTask.isBlocked));
+      setEditNote(pv.submissionNote ?? "");
+      setEditSlots(attachSlotsFrom(readAttachments(pv.submissionAttachments)));
+      setEditLinks(mergedLinks(pv));
+      setEditBlocked(pv.isBlocked);
       setReviewError(null);
       setEditAssigneeId(selectedTask.assigneeId ?? currentUser.id);
       setEditScope(isAllTeam(selectedTask) ? "ALL_TEAM" : "INDIVIDUAL");
@@ -347,19 +445,34 @@ export function TaskBoardClient({
       setSavedNotice(false);
       setStatusTouched(false);
     }
+    // progressOf hanya membaca selectedTask & currentUser.id (sudah menjadi dependensi).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedTask, currentUser.id, resetEditSync]);
 
   const blockedCount = useMemo(() => tasks.filter((t) => t.isBlocked).length, [tasks]);
   // Antrean "Perlu Review": hasil kerja pada tugas buatan akun ini yang menunggu keputusan (terbaru di atas).
-  const reviewQueue = useMemo(
-    () =>
-      tasks
-        .filter((t) => taskPermissions(t, currentUser).canDecide && isAwaitingReview(t))
-        .sort((a, b) => (b.submittedAt ?? "").localeCompare(a.submittedAt ?? "")),
-    [tasks, currentUser]
-  );
+  // Individu: tugas yang menunggu review. Seluruh Tim: tugas dengan ≥1 anggota menunggu review
+  // (badge menghitung jumlah PENGUMPULAN yang menunggu, bukan jumlah tugas).
+  const reviewQueue = useMemo(() => {
+    const entries: Array<{ task: TaskItem; pending: MemberSubmissionItem[] | null; latest: string }> = [];
+    for (const t of tasks) {
+      if (!taskPermissions(t, currentUser).canDecide) continue;
+      if (isAllTeamTask(t)) {
+        const pending = (t.memberSubmissions ?? []).filter((m) => isMemberAwaitingReview(m));
+        if (pending.length) entries.push({ task: t, pending, latest: pending.reduce((x, m) => ((m.submittedAt ?? "") > x ? m.submittedAt ?? "" : x), "") });
+      } else if (isAwaitingReview(t)) {
+        entries.push({ task: t, pending: null, latest: t.submittedAt ?? "" });
+      }
+    }
+    return entries.sort((a, b) => b.latest.localeCompare(a.latest));
+  }, [tasks, currentUser]);
+  const reviewCount = reviewQueue.reduce((n, e) => n + (e.pending ? e.pending.length : 1), 0);
   const scopeLabel = (f: { value: ScopeFilter; label: string }) =>
-    f.value === "REVIEW" ? `${f.label} (${reviewQueue.length})` : f.label;
+    f.value === "REVIEW" ? `${f.label} (${reviewCount})` : f.label;
+  const needsRevisionOf = (t: TaskItem) => {
+    const pv = progressOf(t);
+    return !!pv.revisionRequestedAt && pv.status !== TaskStatus.DONE;
+  };
 
   const filteredTasks = useMemo(() => {
     return tasks.filter((task) => {
@@ -398,7 +511,8 @@ export function TaskBoardClient({
     });
   }
 
-  const editHasEvidence = () => editLinks.length > 0 || editSlots.some((x) => x.item);
+  // Hasil sah untuk Menunggu Review / Selesai: catatan hasil ATAU bukti (lampiran / link).
+  const editHasEvidence = () => editNote.trim().length > 0 || editLinks.length > 0 || editSlots.some((x) => x.item);
 
   function handleStatusButtonClick(nextStatus: TaskStatus | "BLOCKED") {
     setStatusTouched(true);
@@ -431,6 +545,7 @@ export function TaskBoardClient({
     }
 
     const perms = permsOf(selectedTask);
+    const pv = progressOf(selectedTask);
     const wasShared = isAllTeam(selectedTask);
     const nextShared = canAllTeam ? editScope === "ALL_TEAM" : wasShared;
     // Non-Super Admin tidak mengirim perubahan penanggung jawab untuk tugas Seluruh Tim.
@@ -442,25 +557,25 @@ export function TaskBoardClient({
       ? {}
       : { assigneeId: editAssigneeId };
     // Kirim hanya bagian pengumpulan yang berubah (stempel "Dikumpulkan oleh" hanya saat hasil benar-benar diperbarui).
-    const initialLinks = mergedLinks(selectedTask);
-    const initialAttachments = readAttachments(selectedTask.submissionAttachments);
+    const initialLinks = mergedLinks(pv);
+    const initialAttachments = readAttachments(pv.submissionAttachments);
     const nextAttachments = editSlots.filter((x) => x.item).map((x) => x.item!);
     const submission = perms.canProgress
       ? {
-          ...(editNote.trim() !== (selectedTask.submissionNote ?? "").trim() ? { submissionNote: editNote.trim() || null } : {}),
+          ...(editNote.trim() !== (pv.submissionNote ?? "").trim() ? { submissionNote: editNote.trim() || null } : {}),
           ...(JSON.stringify(nextAttachments.map((a) => a.url)) !== JSON.stringify(initialAttachments.map((a) => a.url))
             ? { submissionAttachments: nextAttachments }
             : {}),
           ...(JSON.stringify(editLinks) !== JSON.stringify(initialLinks)
             ? { submissionLinks: editLinks, driveLink: primaryLink(editLinks) }
             : {}),
-          ...(editBlocked !== Boolean(selectedTask.isBlocked) ? { isBlocked: editBlocked } : {}),
+          ...(editBlocked !== pv.isBlocked ? { isBlocked: editBlocked } : {}),
         }
       : {};
     // Kirim hanya kelompok yang boleh diubah pengguna ini (selaras dengan aturan API).
     // Status dikirim hanya bila dipilih/diubah; jika tidak, API memajukan status otomatis saat hasil dikumpulkan.
     const payload = {
-      ...(perms.canProgress && (statusTouched || editStatus !== selectedTask.status) ? { status: editStatus } : {}),
+      ...(perms.canProgress && (statusTouched || editStatus !== pv.status) ? { status: editStatus } : {}),
       ...(perms.canEditDefinition
         ? { ...assignment, dueDate: editSync.dueDate, ...(editSync.touched ? { sprintWeek: editSync.week } : {}) }
         : {}),
@@ -503,14 +618,15 @@ export function TaskBoardClient({
       }
 
       const updated: TaskItem = data.task;
-      const freshSubmit = !!updated.submittedAt && updated.submittedAt !== selectedTask.submittedAt;
+      const npv = progressOf(updated);
+      const freshSubmit = !!npv.submittedAt && npv.submittedAt !== pv.submittedAt;
       setTasks((prev) => prev.map((t) => (t.id === updated.id ? updated : t)));
       setSelectedTask(updated);
       setPoppedTaskId(updated.id);
-      const statusNote = updated.status !== selectedTask.status ? ` · Status: ${TASK_STATUS_META[updated.status].label}` : "";
+      const statusNote = npv.status !== pv.status ? ` · ${isAllTeam(updated) ? "Status Anda" : "Status"}: ${TASK_STATUS_META[npv.status].label}` : "";
       setToast(
         freshSubmit
-          ? `Hasil kerja terkumpul · Dikumpulkan oleh ${updated.submittedByName ?? "Anda"} · ${wibTime(updated.submittedAt!)}${statusNote}`
+          ? `Hasil kerja terkumpul · Dikumpulkan oleh ${npv.submittedByName ?? "Anda"} · ${wibTime(npv.submittedAt!)}${statusNote}`
           : `Perubahan tugas tersimpan.${statusNote}`
       );
       setSavedNotice(true);
@@ -612,6 +728,37 @@ export function TaskBoardClient({
     }
   }
 
+  async function handleMemberDecision(memberId: string, action: "APPROVE" | "REVISE") {
+    if (!selectedTask || memberDeciding) return;
+    setMemberDeciding({ userId: memberId, action });
+    setMemberError(null);
+    try {
+      const res = await fetch(`/api/tasks/${selectedTask.id}/review`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action, memberId, reviewNote: memberNotes[memberId]?.trim() || null }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        setMemberError({ userId: memberId, message: data?.error ?? "Keputusan review gagal disimpan." });
+        return;
+      }
+      const updated: TaskItem = data.task;
+      setTasks((prev) => prev.map((t) => (t.id === updated.id ? updated : t)));
+      keepDrafts.current = true;
+      setSelectedTask(updated);
+      setMemberNotes((prev) => ({ ...prev, [memberId]: "" }));
+      const who = members.find((m) => m.id === memberId)?.name ?? "anggota";
+      setToast(action === "APPROVE" ? `Hasil ${who} disetujui · Selesai` : `Permintaan revisi terkirim ke ${who}`);
+      notifyWorkspaceMutation();
+      router.refresh();
+    } catch {
+      setMemberError({ userId: memberId, message: "Terjadi gangguan jaringan saat menyimpan keputusan review." });
+    } finally {
+      setMemberDeciding(null);
+    }
+  }
+
   function changeScope(next: ScopeFilter) {
     setScopeFilter(next);
     if (next !== "TEAM") setSelectedAssigneeId("SEMUA");
@@ -655,8 +802,11 @@ export function TaskBoardClient({
     const reviewer = perms.canReview;
     const canEditMeta = perms.canProgress;
     const owner = perms.canEditDefinition;
-    const decide = perms.canDecide && isAwaitingReview(selectedTask);
-    const needsRevision = !!selectedTask.revisionRequestedAt && selectedTask.status !== TaskStatus.DONE;
+    const team = isAllTeam(selectedTask);
+    const pv = progressOf(selectedTask);
+    // Tugas Seluruh Tim diputuskan per anggota (panel tim), bukan per tugas.
+    const decide = !team && perms.canDecide && isAwaitingReview(selectedTask);
+    const needsRevision = !!pv.revisionRequestedAt && pv.status !== TaskStatus.DONE;
     const creatorName = creatorNameOf(selectedTask);
     const submitLabel = savedNotice ? "Tersimpan ✓" : savingEdit ? "Menyimpan..." : executor ? "Simpan & Kumpulkan Hasil" : "Simpan Perubahan";
     const reviewBy = selectedTask.reviewedByName ?? selectedTask.reviewedBy?.name ?? null;
@@ -692,6 +842,7 @@ export function TaskBoardClient({
             <Calendar className="h-3.5 w-3.5" strokeWidth={1.75} /> Tenggat {formatTanggalSingkat(selectedTask.dueDate)}
           </span>
         </div>
+        {team && <TeamProgressInline task={selectedTask} activeIds={activeIds} meId={currentUser.id} className="mt-3" />}
         <p className="mt-3 text-[11.5px] font-semibold uppercase tracking-wide text-[#6E6E73]">Deskripsi &amp; Panduan Tugas</p>
         <p className="mt-1 whitespace-pre-line break-words text-[14px] leading-relaxed text-[#475569] dark:text-slate-300" data-task-detail-desc="">
           {selectedTask.description}
@@ -725,20 +876,25 @@ export function TaskBoardClient({
     );
 
     const autoCandidate =
-      executor && !statusTouched && editStatus === selectedTask.status
+      executor && !statusTouched && editStatus === pv.status
         ? (autoSubmitStatus({
-            current: selectedTask.status,
+            current: pv.status,
             blocked: editBlocked,
             evidence: editHasEvidence(),
             isCreator: perms.isCreator,
             isRecipient: perms.isRecipient,
           }) as TaskStatus)
         : null;
-    const autoHint = autoCandidate === TaskStatus.IN_REVIEW || autoCandidate === TaskStatus.DONE ? (autoCandidate !== selectedTask.status ? autoCandidate : null) : null;
+    const autoHint = autoCandidate === TaskStatus.IN_REVIEW || autoCandidate === TaskStatus.DONE ? (autoCandidate !== pv.status ? autoCandidate : null) : null;
 
     const statusBlock = (
       <div>
-        <Label>Status Pengerjaan</Label>
+        <Label>{team ? "Status Pengerjaan Anda" : "Status Pengerjaan"}</Label>
+        {team && (
+          <p className="mb-2 text-[12px] leading-snug text-[#6E6E73]" data-task-personal-status-note="">
+            Tugas Seluruh Tim: status ini milik Anda sendiri. Status tugas dihitung otomatis dari progres seluruh anggota.
+          </p>
+        )}
         {!canEditMeta && (
           <p className="mb-2 text-[12px] text-[#6E6E73]" data-task-readonly-note="">Hanya penerima tugas atau pembuat tugas yang dapat mengubah status tugas ini.</p>
         )}
@@ -801,10 +957,10 @@ export function TaskBoardClient({
         data-task-submission-box=""
       >
         <div>
-          <h4 className="font-heading text-[15px] font-semibold text-[#0F172A] dark:text-white">Pengumpulan Hasil Kerja</h4>
-          {selectedTask.submittedAt ? (
+          <h4 className="font-heading text-[15px] font-semibold text-[#0F172A] dark:text-white">{team ? "Pengumpulan Hasil Anda" : "Pengumpulan Hasil Kerja"}</h4>
+          {pv.submittedAt ? (
             <p className="mt-0.5 text-[12px] text-[#6E6E73]" data-task-submitted-stamp="">
-              Terakhir dikumpulkan oleh <span className="font-semibold text-[#1D1D1F] dark:text-white">{selectedTask.submittedByName ?? "anggota tim"}</span> · {wibDateTime(selectedTask.submittedAt)}
+              {team ? "Hasil Anda terakhir dikumpulkan" : <>Terakhir dikumpulkan oleh <span className="font-semibold text-[#1D1D1F] dark:text-white">{pv.submittedByName ?? "anggota tim"}</span></>} · {wibDateTime(pv.submittedAt)}
             </p>
           ) : (
             <p className="mt-0.5 text-[12px] text-[#6E6E73]">
@@ -995,6 +1151,137 @@ export function TaskBoardClient({
       </section>
     );
 
+    const teamSubs = team ? selectedTask.memberSubmissions ?? [] : [];
+    const tp = teamProgress(teamSubs, activeIds);
+    const shownSubs = teamSubs
+      .filter((m) => activeIds.includes(m.userId) && (m.submittedAt || m.isBlocked || m.status !== TaskStatus.TODO))
+      .sort((a, b) => Number(isMemberAwaitingReview(b)) - Number(isMemberAwaitingReview(a)) || (b.submittedAt ?? "").localeCompare(a.submittedAt ?? ""));
+    const notStarted = members.filter((mm) => !shownSubs.some((x) => x.userId === mm.id));
+    const teamPanel = team && (
+      <section className="space-y-3 rounded-2xl border border-[#0F4C3A]/10 bg-white p-4 dark:border-white/10 dark:bg-white/[0.02]" data-team-panel="">
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <h4 className="font-heading text-[15px] font-semibold text-[#0F172A] dark:text-white">Pengumpulan &amp; Progres Tim</h4>
+            <p className="mt-0.5 text-[12px] text-[#6E6E73]" data-team-panel-summary="">
+              <span className="font-semibold tabular-nums text-[#0F4C3A] dark:text-emerald-300">{tp.done}/{tp.total} Selesai</span>
+              {tp.review > 0 && <> · {tp.review} Menunggu Review</>}
+              {tp.blocked > 0 && <span className="text-[#B45309]"> · {tp.blocked} Terkendala</span>}
+            </p>
+          </div>
+        </div>
+        <div className="h-2 w-full overflow-hidden rounded-full bg-[#0F4C3A]/10" aria-hidden>
+          <div className="h-full rounded-full bg-[#0F4C3A] transition-[width] duration-500" style={{ width: `${tp.total ? Math.round((tp.done / tp.total) * 100) : 0}%` }} />
+        </div>
+        {shownSubs.length === 0 ? (
+          <p className="text-[12.5px] text-[#6E6E73]" data-team-panel-empty="">Belum ada anggota yang mengumpulkan hasil.</p>
+        ) : (
+          <ul className="grid grid-cols-1 gap-3">
+            {shownSubs.map((m) => {
+              const meta = TASK_STATUS_META[m.status];
+              const atts = readAttachments(m.submissionAttachments);
+              const links = mergedLinks(m);
+              const images = atts.filter((a) => a.mimeType !== "application/pdf").map((a) => a.url);
+              const waiting = isMemberAwaitingReview(m);
+              const canDecideHere = perms.canDecide && waiting;
+              const name = members.find((mm) => mm.id === m.userId)?.name ?? m.userName ?? "Anggota";
+              const busy = memberDeciding?.userId === m.userId;
+              return (
+                <li key={m.id} className="min-w-0 rounded-2xl bg-[#F5F5F7] p-3.5 dark:bg-white/[0.04]" data-member-sub={m.userId} data-member-status={m.status}>
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="truncate text-[13.5px] font-semibold text-[#1D1D1F] dark:text-white">{name}{m.userId === currentUser.id ? " (Anda)" : ""}</p>
+                      <p className="text-[11.5px] text-[#6E6E73]">{m.submittedAt ? `Dikumpulkan ${wibDateTime(m.submittedAt)}` : "Belum mengumpulkan hasil"}</p>
+                    </div>
+                    <div className="flex shrink-0 flex-wrap items-center justify-end gap-1">
+                      {m.isBlocked && m.status !== TaskStatus.DONE && <Badge className={BLOCKED_BADGE}>Terkendala</Badge>}
+                      {m.revisionRequestedAt && m.status !== TaskStatus.DONE && <Badge className={REVISION_BADGE}>Perlu Revisi</Badge>}
+                      <Badge className={cn("whitespace-nowrap", meta.badgeClass)}>{meta.label}</Badge>
+                    </div>
+                  </div>
+                  {m.submissionNote?.trim() && (
+                    <p className="mt-2 whitespace-pre-line break-words text-[12.5px] leading-relaxed text-[#475569] dark:text-slate-300" data-member-note="">{m.submissionNote}</p>
+                  )}
+                  {(links.length > 0 || atts.length > 0) && (
+                    <div className="mt-2 flex min-w-0 flex-wrap gap-1.5" data-member-evidence="">
+                      {links.map((l) => (
+                        <a key={l.id} href={l.url} target="_blank" rel="noopener noreferrer" className="inline-flex max-w-full items-center gap-1 truncate rounded-full bg-white px-2.5 py-1 text-[11.5px] font-semibold text-[#0F4C3A] ring-1 ring-inset ring-[#0F4C3A]/15 dark:bg-white/[0.06] dark:text-emerald-200">
+                          {l.label}
+                        </a>
+                      ))}
+                      {atts.map((a) =>
+                        a.mimeType === "application/pdf" ? (
+                          <a key={a.id} href={a.url} target="_blank" rel="noopener noreferrer" className="inline-flex max-w-full items-center gap-1 truncate rounded-full bg-white px-2.5 py-1 text-[11.5px] font-semibold text-[#3A3A3C] ring-1 ring-inset ring-black/10">
+                            PDF · {a.name}
+                          </a>
+                        ) : (
+                          <button
+                            key={a.id}
+                            type="button"
+                            onClick={() => setLightbox({ urls: images, index: Math.max(0, images.indexOf(a.url)) })}
+                            className="h-12 w-12 overflow-hidden rounded-xl ring-1 ring-black/10"
+                            aria-label={`Lihat lampiran ${a.name}`}
+                          >
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img src={a.url} alt="" className="h-full w-full object-cover" />
+                          </button>
+                        )
+                      )}
+                    </div>
+                  )}
+                  {m.reviewNote && (
+                    <div className="mt-2.5">
+                      <TaskReviewCard note={m.reviewNote} by={m.reviewedByName} at={m.reviewedAt} />
+                    </div>
+                  )}
+                  {canDecideHere && (
+                    <div className="mt-3 space-y-2" data-member-review="">
+                      <ExpandableTextarea
+                        id={`${formId}-member-${m.userId}`}
+                        label={`Catatan Review untuk ${name}`}
+                        value={memberNotes[m.userId] ?? ""}
+                        maxLength={1000}
+                        showCount={false}
+                        minHeightClassName="min-h-[88px]"
+                        onValueChange={(v) => setMemberNotes((prev) => ({ ...prev, [m.userId]: v }))}
+                        placeholder="Opsional saat menyetujui, dianjurkan saat meminta revisi..."
+                        data-member-review-note={m.userId}
+                      />
+                      {memberError?.userId === m.userId && <p className="text-[12.5px] font-medium text-rose-600" data-member-error="">{memberError.message}</p>}
+                      <div className="grid w-full grid-cols-2 gap-2.5 md:max-w-md">
+                        <button
+                          type="button"
+                          onClick={() => handleMemberDecision(m.userId, "REVISE")}
+                          disabled={!!memberDeciding}
+                          className="inline-flex h-11 min-w-0 items-center justify-center rounded-2xl border border-[#B45309]/25 bg-[#B45309]/10 px-3 text-[13px] font-semibold text-[#B45309] transition hover:bg-[#B45309]/15 active:scale-[0.98] disabled:opacity-50"
+                          data-member-decision="REVISE"
+                        >
+                          {busy && memberDeciding?.action === "REVISE" ? "Mengirim..." : "Minta Revisi"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleMemberDecision(m.userId, "APPROVE")}
+                          disabled={!!memberDeciding}
+                          className="inline-flex h-11 min-w-0 items-center justify-center rounded-2xl bg-[#0F4C3A] px-3 text-[13px] font-semibold text-white transition hover:bg-[#15634D] active:scale-[0.98] disabled:opacity-50"
+                          data-member-decision="APPROVE"
+                        >
+                          {busy && memberDeciding?.action === "APPROVE" ? "Menyimpan..." : "Setujui & Selesai"}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        {notStarted.length > 0 && (
+          <p className="text-[12px] leading-snug text-[#6E6E73]" data-team-not-started="">
+            Belum mulai: {notStarted.map((mm) => mm.name).join(", ")}
+          </p>
+        )}
+      </section>
+    );
+
     const mobileActions = mobile && (
       <div className="grid grid-cols-2 gap-2.5 border-t border-[var(--ios-hairline)] pt-4" data-task-mobile-actions="">
         <TaskShareActionButton onShare={() => shareTask(selectedTask)} className="h-11 w-full rounded-2xl" />
@@ -1023,6 +1310,7 @@ export function TaskBoardClient({
               {errorBox}
               {block2}
               {reviewPanel}
+              {teamPanel}
             </div>
             <div className="min-w-0 space-y-5" data-task-col="right">
               {statusBlock}
@@ -1037,6 +1325,7 @@ export function TaskBoardClient({
             {statusBlock}
             {block2}
             {reviewPanel}
+            {teamPanel}
             {metaBlock}
             {block3}
           </>
@@ -1071,11 +1360,20 @@ export function TaskBoardClient({
         </div>
       ) : (
         <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-          {reviewQueue.map((task) => {
-            const ev = evidenceOf(task);
+          {reviewQueue.map(({ task, pending }) => {
             const meta = TASK_STATUS_META[task.status];
+            const subs = pending ?? [];
+            const ev = pending
+              ? {
+                  attachments: subs.reduce((n, m) => n + readAttachments(m.submissionAttachments).length, 0),
+                  links: subs.reduce((n, m) => n + mergedLinks(m).length, 0),
+                }
+              : evidenceOf(task);
+            const names = subs.map((m) => members.find((mm) => mm.id === m.userId)?.name ?? m.userName ?? "Anggota");
+            const latest = pending ? subs.find((m) => m.submittedAt)?.submittedAt ?? null : task.submittedAt ?? null;
+            const note = pending ? subs.find((m) => m.submissionNote?.trim())?.submissionNote : task.submissionNote;
             return (
-              <li key={task.id} className="apple-card flex min-w-0 flex-col gap-2.5 p-4" data-review-item={task.id}>
+              <li key={task.id} className="apple-card flex min-w-0 flex-col gap-2.5 p-4" data-review-item={task.id} data-review-pending={pending ? subs.length : 1}>
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="line-clamp-2 break-words font-heading text-[14.5px] font-semibold leading-snug text-[#1D1D1F] dark:text-white">{task.title}</p>
@@ -1086,15 +1384,23 @@ export function TaskBoardClient({
                   <Badge pop={poppedTaskId === task.id} className={cn("shrink-0 whitespace-nowrap", meta.badgeClass)}>{meta.label}</Badge>
                 </div>
                 <p className="text-[12.5px] leading-snug text-[#475569] dark:text-slate-300" data-review-submitter="">
-                  Dikumpulkan oleh <span className="font-semibold text-[#1D1D1F] dark:text-white">{task.submittedByName ?? "anggota tim"}</span>
-                  {task.submittedAt ? ` · ${wibDateTime(task.submittedAt)}` : ""}
+                  {pending ? (
+                    <>
+                      <span className="font-semibold text-[#0F4C3A] dark:text-emerald-300">{subs.length} pengumpulan menunggu review</span> · dari{" "}
+                      <span className="font-semibold text-[#1D1D1F] dark:text-white">{names.join(", ")}</span>
+                    </>
+                  ) : (
+                    <>Dikumpulkan oleh <span className="font-semibold text-[#1D1D1F] dark:text-white">{task.submittedByName ?? "anggota tim"}</span></>
+                  )}
+                  {latest ? ` · ${wibDateTime(latest)}` : ""}
                 </p>
                 <p className="text-[12px] tabular-nums text-[#6E6E73]" data-review-evidence="">
                   {ev.attachments} lampiran · {ev.links} link
                 </p>
-                {task.submissionNote?.trim() && (
+                {pending && <TeamProgressInline task={task} activeIds={activeIds} meId={currentUser.id} />}
+                {note?.trim() && (
                   <p className="line-clamp-2 whitespace-pre-line break-words rounded-xl bg-[#F5F5F7] px-3 py-2 text-[12.5px] leading-relaxed text-[#475569] dark:bg-white/[0.05] dark:text-slate-300" data-review-note="">
-                    {task.submissionNote}
+                    {note}
                   </p>
                 )}
                 <button
@@ -1331,7 +1637,8 @@ export function TaskBoardClient({
                         </Badge>
                       </div>
 
-                      <TaskCardIndicators blocked={!!task.isBlocked} revision={!!task.revisionRequestedAt && task.status !== TaskStatus.DONE} attachments={ev.attachments} links={ev.links} hasNote={ev.note} className="mt-2" />
+                      <TaskCardIndicators blocked={!!task.isBlocked} revision={needsRevisionOf(task)} attachments={ev.attachments} links={ev.links} hasNote={ev.note} className="mt-2" />
+                      {isAllTeam(task) && <TeamProgressInline task={task} activeIds={activeIds} meId={currentUser.id} className="mt-2" />}
                       <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 pr-11 text-[12.5px]">
                         <AssigneeInline task={task} showDivision />
 
@@ -1440,8 +1747,9 @@ export function TaskBoardClient({
                             >
                               {hasDrive ? "Bukti ✓" : "Belum ada bukti"}
                             </span>
-                            <TaskCardIndicators blocked={!!task.isBlocked} revision={!!task.revisionRequestedAt && task.status !== TaskStatus.DONE} attachments={ev.attachments} links={ev.links} hasNote={ev.note} />
+                            <TaskCardIndicators blocked={!!task.isBlocked} revision={needsRevisionOf(task)} attachments={ev.attachments} links={ev.links} hasNote={ev.note} />
                           </div>
+                          {isAllTeam(task) && <TeamProgressInline task={task} activeIds={activeIds} meId={currentUser.id} className="mt-2" />}
                         </button>
                         <TaskShareIconButton taskTitle={task.title} onShare={() => shareTask(task)} className="absolute right-1.5 top-1.5" />
                         </div>
@@ -1476,7 +1784,8 @@ export function TaskBoardClient({
                           {isAllTeam(task) ? "" : `${task.assignee?.name ?? "-"} · `}tenggat {formatTanggalSingkat(task.dueDate)}
                         </span>
                       </span>
-                      <TaskCardIndicators blocked={!!task.isBlocked} revision={!!task.revisionRequestedAt && task.status !== TaskStatus.DONE} attachments={ev.attachments} links={ev.links} hasNote={ev.note} className="mt-1" />
+                      <TaskCardIndicators blocked={!!task.isBlocked} revision={needsRevisionOf(task)} attachments={ev.attachments} links={ev.links} hasNote={ev.note} className="mt-1" />
+                      {isAllTeam(task) && <TeamProgressInline task={task} activeIds={activeIds} meId={currentUser.id} className="mt-1.5" />}
                     </span>
                     <Badge pop={poppedTaskId === task.id} className={cn("shrink-0 whitespace-nowrap", meta.badgeClass)}>{meta.label}</Badge>
                   </button>
@@ -1562,7 +1871,7 @@ export function TaskBoardClient({
                               Belum ada bukti
                             </span>
                           )}
-                          <TaskCardIndicators blocked={!!task.isBlocked} revision={!!task.revisionRequestedAt && task.status !== TaskStatus.DONE} attachments={ev.attachments} links={ev.links} hasNote={ev.note} />
+                          <TaskCardIndicators blocked={!!task.isBlocked} revision={needsRevisionOf(task)} attachments={ev.attachments} links={ev.links} hasNote={ev.note} />
                           </div>
                         </td>
                         <td className="px-2 py-2">

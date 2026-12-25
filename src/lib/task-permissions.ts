@@ -26,12 +26,18 @@ export const PROGRESS_FORBIDDEN = "Hanya penerima tugas atau pembuat tugas yang 
 export const REVIEW_FORBIDDEN = "Hanya pembuat tugas, CEO, atau COO yang dapat menulis catatan review.";
 export const DECISION_FORBIDDEN = "Hanya pembuat tugas yang dapat menyetujui hasil atau meminta revisi.";
 
+/** Tugas Seluruh Tim: cakupan ALL_TEAM, atau tugas tanpa penanggung jawab individu. */
+export function isAllTeamTask(task: { assignScope?: string | null; assigneeId?: string | null }) {
+  return task.assignScope === "ALL_TEAM" || !task.assigneeId;
+}
+
 export function taskPermissions(task: TaskPermissionSubject, user: TaskPermissionUser) {
   const isCreator = !!task.createdById && task.createdById === user.id;
   const isLegacy = !task.createdById;
   const legacyOwner = isLegacy && user.role === "SUPER_ADMIN";
   const canEditDefinition = isCreator || legacyOwner;
-  const isRecipient = task.assignScope === "ALL_TEAM" || (!!task.assigneeId && task.assigneeId === user.id);
+  // Seluruh Tim: setiap anggota aktif yang login adalah penerima (mengumpulkan & mengubah status pribadinya).
+  const isRecipient = isAllTeamTask(task) || task.assigneeId === user.id;
   return {
     isCreator,
     isLegacy,
@@ -65,9 +71,9 @@ export function isAwaitingReview(task: ReviewSubject) {
 /**
  * Status otomatis saat "Simpan & Kumpulkan Hasil" ditekan tanpa memilih status:
  * - Terkendala, Menunggu Review, atau Selesai → tidak diubah.
- * - Ada bukti hasil: pembuat yang mengerjakan tugasnya sendiri → Selesai; penerima → Menunggu Review;
- *   pembuat yang bukan penerima (mis. menambah referensi) → tidak diubah.
- * - Hanya catatan (tanpa bukti): Belum Mulai → Dikerjakan.
+ * - Ada hasil (catatan atau bukti): pembuat yang mengerjakan tugasnya sendiri → Selesai;
+ *   penerima → Menunggu Review; pembuat yang bukan penerima (mis. menambah referensi) → tidak diubah.
+ * - Tanpa hasil sama sekali: Belum Mulai → Dikerjakan.
  */
 export function autoSubmitStatus(opts: {
   current: string;
@@ -84,4 +90,44 @@ export function autoSubmitStatus(opts: {
     return current;
   }
   return current === "TODO" ? "IN_PROGRESS" : current;
+}
+
+
+/** Pengumpulan anggota tugas Seluruh Tim yang menunggu keputusan pembuat: status pribadi Menunggu Review. */
+export function isMemberAwaitingReview(sub: { status: string }) {
+  return sub.status === "IN_REVIEW";
+}
+
+export interface MemberProgress {
+  userId: string;
+  status: string;
+  isBlocked?: boolean | null;
+  submittedAt?: DateLike;
+}
+
+/**
+ * Status agregat tugas Seluruh Tim dari status pribadi anggota aktif:
+ * semua anggota aktif Selesai → Selesai; ada yang Menunggu Review → Menunggu Review;
+ * ada yang sudah bergerak (Dikerjakan / Terkendala / Selesai / mengumpulkan) → Dikerjakan; selain itu Belum Mulai.
+ */
+export function aggregateTeamStatus(subs: MemberProgress[], activeIds: string[]): "TODO" | "IN_PROGRESS" | "IN_REVIEW" | "DONE" {
+  const active = new Set(activeIds);
+  const mine = subs.filter((s) => active.has(s.userId));
+  const done = mine.filter((s) => s.status === "DONE").length;
+  if (active.size > 0 && done >= active.size) return "DONE";
+  if (mine.some((s) => s.status === "IN_REVIEW")) return "IN_REVIEW";
+  if (mine.some((s) => s.status !== "TODO" || !!s.isBlocked || !!s.submittedAt)) return "IN_PROGRESS";
+  return "TODO";
+}
+
+/** Ringkasan progres tim untuk kartu: jumlah Selesai / Menunggu Review / Terkendala dari anggota aktif. */
+export function teamProgress(subs: MemberProgress[], activeIds: string[]) {
+  const active = new Set(activeIds);
+  const mine = subs.filter((s) => active.has(s.userId));
+  return {
+    total: active.size,
+    done: mine.filter((s) => s.status === "DONE").length,
+    review: mine.filter((s) => s.status === "IN_REVIEW").length,
+    blocked: mine.filter((s) => s.isBlocked && s.status !== "DONE").length,
+  };
 }

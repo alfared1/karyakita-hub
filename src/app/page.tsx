@@ -27,8 +27,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { UserAvatar } from "@/components/shared/user-avatar";
 import { AllTeamBadge } from "@/components/tugas/task-fields";
-import { visibleToMember } from "@/lib/task-server";
-import { isAwaitingReview } from "@/lib/task-permissions";
+import { backfillLegacyTeamSubmissions, visibleToMember } from "@/lib/task-server";
+import { isAllTeamTask, isAwaitingReview, isMemberAwaitingReview } from "@/lib/task-permissions";
 import {
   GRADUATION_CASH_TARGET_IDR,
   ROLE_META,
@@ -57,8 +57,9 @@ export default async function HomePage() {
   }
 
   const { user, activeSprint, sprints, teamMembers, trashCount, financePendingCount } = await requirePageContext();
+  await backfillLegacyTeamSubmissions();
 
-  const [sprintTasks, myTasks, leads, ledgerRows, coFounders] = await Promise.all([
+  const [sprintTasks, myTasksRaw, leads, ledgerRows, coFounders] = await Promise.all([
     activeSprint
       ? prisma.task.findMany({
           where: { sprintId: activeSprint.id, deletedAt: null },
@@ -71,10 +72,11 @@ export default async function HomePage() {
         status: { not: TaskStatus.DONE },
         deletedAt: null,
       },
-      take: 6,
+      take: 12,
       orderBy: { dueDate: "asc" },
       include: {
         sprint: { select: { title: true } },
+        memberSubmissions: { where: { userId: user.id }, select: { status: true } },
       },
     }),
     prisma.clientLead.findMany({
@@ -104,6 +106,12 @@ export default async function HomePage() {
     }),
   ]);
 
+  // Tugas Seluruh Tim memakai status pribadi akun ini (bagian Anda yang sudah Selesai tidak dihitung "masih berjalan").
+  const myTasks = myTasksRaw
+    .map((t) => (isAllTeamTask(t) ? { ...t, status: t.memberSubmissions[0]?.status ?? TaskStatus.TODO } : t))
+    .filter((t) => t.status !== TaskStatus.DONE)
+    .slice(0, 6);
+
   const totalTasks = sprintTasks.length;
   const doneTasks = sprintTasks.filter((t) => t.status === TaskStatus.DONE).length;
   const reviewTasks = sprintTasks.filter((t) => t.status === TaskStatus.IN_REVIEW).length;
@@ -130,16 +138,22 @@ export default async function HomePage() {
 
   // Antrean "Perlu Review": hasil kerja tim pada tugas buatan akun ini (tugas lama tanpa pembuat: CEO/COO).
   const legacyDecider = user.role === "SUPER_ADMIN" || user.role === "OPS_ADMIN";
+  // Individu: 1 per tugas; Seluruh Tim: 1 per anggota yang pengumpulannya menunggu review.
   const reviewCandidates = await prisma.task.findMany({
     where: {
       deletedAt: null,
       status: { not: TaskStatus.DONE },
-      OR: [{ status: TaskStatus.IN_REVIEW }, { submittedAt: { not: null } }],
       AND: [{ OR: [{ createdById: user.id }, ...(legacyDecider ? [{ createdById: null }] : [])] }],
     },
-    select: { status: true, submittedAt: true, reviewedAt: true },
+    select: {
+      status: true, submittedAt: true, reviewedAt: true, assignScope: true, assigneeId: true,
+      memberSubmissions: { select: { status: true, submittedAt: true, reviewedAt: true } },
+    },
   });
-  const myReviewQueue = reviewCandidates.filter(isAwaitingReview).length;
+  const myReviewQueue = reviewCandidates.reduce(
+    (n, t) => n + (isAllTeamTask(t) ? t.memberSubmissions.filter(isMemberAwaitingReview).length : isAwaitingReview(t) ? 1 : 0),
+    0
+  );
 
   const attentionItems: string[] = [];
   if (myTasks.length > 0) attentionItems.push(`${myTasks.length} tugas Anda masih berjalan`);
