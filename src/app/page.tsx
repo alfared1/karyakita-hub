@@ -40,6 +40,9 @@ import { resolveToolAudience } from "@/lib/role-tools";
 import { QuickToolsDock } from "@/components/beranda/quick-tools-dock";
 import { TaskCalendarCard } from "@/components/beranda/task-calendar-card";
 import { wibYmd, type CalendarTask } from "@/lib/task-calendar";
+import { isTaskLate, lateDays, todayWibYmd } from "@/lib/task-deadline";
+import { hasEvidence, readAttachments, readLinks } from "@/lib/task-submission-shared";
+import { LateBadge } from "@/components/tugas/late-badge";
 import { listMeetingMembers, serializeMeeting } from "@/lib/monev-meeting-server";
 import { canCreateMeeting } from "@/lib/monev-meeting-shared";
 import { BUSINESS_LINES, getCoFounderProfile } from "@/lib/team-profiles";
@@ -81,7 +84,7 @@ export default async function HomePage() {
       orderBy: { dueDate: "asc" },
       include: {
         sprint: { select: { title: true } },
-        memberSubmissions: { where: { userId: user.id }, select: { status: true } },
+        memberSubmissions: { where: { userId: user.id }, select: { status: true, driveLink: true, submissionLinks: true, submissionAttachments: true } },
       },
     }),
     prisma.clientLead.findMany({
@@ -150,8 +153,18 @@ export default async function HomePage() {
   });
 
   // Tugas Seluruh Tim memakai status pribadi akun ini (bagian Anda yang sudah Selesai tidak dihitung "masih berjalan").
+  const todayYmd = todayWibYmd();
   const myTasks = myTasksRaw
-    .map((t) => (isAllTeamTask(t) ? { ...t, status: t.memberSubmissions[0]?.status ?? TaskStatus.TODO } : t))
+    .map((t) => {
+      // Seluruh Tim: status & bukti pribadi akun ini.
+      const own = isAllTeamTask(t) ? t.memberSubmissions[0] : null;
+      const src = isAllTeamTask(t) ? own : t;
+      return {
+        ...t,
+        status: isAllTeamTask(t) ? own?.status ?? TaskStatus.TODO : t.status,
+        evidence: !!src && hasEvidence(src.driveLink, readLinks(src.submissionLinks), readAttachments(src.submissionAttachments)),
+      };
+    })
     .filter((t) => t.status !== TaskStatus.DONE)
     .slice(0, 6);
 
@@ -506,13 +519,14 @@ export default async function HomePage() {
                             <Clock className="h-3.5 w-3.5" strokeWidth={1.75} />
                             Tenggat {formatTanggalSingkat(task.dueDate)}
                           </span>
+                          {isTaskLate(task.dueDate, task.status, todayYmd) && <LateBadge days={lateDays(task.dueDate, todayYmd)} />}
                           <span>·</span>
                           <span
                             className={
-                              task.driveLink ? "text-[#0F4C3A] font-medium" : "text-[#6E6E73]"
+                              task.evidence ? "text-[#0F4C3A] font-medium" : "text-[#6E6E73]"
                             }
                           >
-                            {task.driveLink ? "Drive ✓" : "Belum ada bukti"}
+                            {task.evidence ? "Bukti ✓" : "Belum ada bukti"}
                           </span>
                         </div>
                       </div>

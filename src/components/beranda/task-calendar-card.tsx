@@ -30,6 +30,7 @@ import { cn } from "@/lib/utils";
 import { MonevPlanForm, shareMeetingInvite } from "@/components/monev/monev-plan-form";
 import { notifyWorkspaceMutation } from "@/components/shared/auto-live-sync";
 import { requestQuickTask } from "@/lib/quick-task-event";
+import { LateBadge } from "@/components/tugas/late-badge";
 import { MEETING_TYPE_LABEL, canCreateMeeting, canEditMeeting, type MeetingDTO, type MeetingMember } from "@/lib/monev-meeting-shared";
 
 const DAY_NAMES = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
@@ -56,7 +57,7 @@ const ACTION_BTN =
   "inline-flex h-11 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl px-3 text-[13.5px] font-semibold transition active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/40 md:h-10";
 
 const TONE_TEXT: Record<CalendarTone, string> = {
-  overdue: "Terlewat",
+  overdue: "Terlambat",
   urgent: "Mendesak/Terkendala",
   normal: "Aktif/Selesai",
 };
@@ -462,7 +463,7 @@ export function TaskCalendarCard({
                         <span className="min-w-0 truncate tabular-nums" data-cal-pic="">
                           {task.team ? `Seluruh Tim · ${task.team.done}/${task.team.total} selesai` : (task.assigneeName ?? "Tanpa PIC")}
                         </span>
-                        {tone === "overdue" && <span className="font-medium text-[#DC2626] dark:text-[#F87171]">Terlewat</span>}
+                        {tone === "overdue" && <LateBadge />}
                       </span>
                     </Link>
                   </li>

@@ -82,6 +82,8 @@ import {
   ContextualEmptyGuide,
 } from "@/components/shared/contextual-guide";
 import { notifyWorkspaceMutation } from "@/components/shared/auto-live-sync";
+import { isTaskLate, lateDays, todayWibYmd } from "@/lib/task-deadline";
+import { LateBadge } from "@/components/tugas/late-badge";
 import { DIVISIONS, TASK_STATUS_META } from "@/lib/constants";
 import { cn, formatTanggalSingkat } from "@/lib/utils";
 import { updateTaskSchema } from "@/lib/validators";
@@ -284,6 +286,7 @@ export function TaskBoardClient({
   const router = useRouter();
   const [tasks, setTasks] = useState<TaskItem[]>(initialTasks);
   const today = todayParts();
+  const todayYmd = todayWibYmd();
   const [selectedMonth, setSelectedMonth] = useState<string>(monthKey(today.year, today.month0));
   const [selectedWeek, setSelectedWeek] = useState<SprintWeek | "ALL">("ALL");
   const [selectedDivision, setSelectedDivision] = useState<string>("SEMUA");
@@ -334,6 +337,11 @@ export function TaskBoardClient({
   const [lightbox, setLightbox] = useState<{ urls: string[]; index: number } | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const keepDrafts = React.useRef(false);
+  // Status otomatis "Dikerjakan" saat penerima membuka tugas: hanya untuk tugas yang benar-benar dibuka
+  // (klik / tautan ?taskId=), bukan tugas pertama yang tampil sendiri di panel samping desktop.
+  const [openedId, setOpenedId] = useState<string | null>(initialTaskId && initialSelected?.id === initialTaskId ? initialTaskId : null);
+  const startRequested = React.useRef(new Set<string>());
+  const statusOnlyRefresh = React.useRef(false);
   const [editAssigneeId, setEditAssigneeId] = useState(
     initialSelected?.assigneeId ?? currentUser.id
   );
@@ -389,6 +397,8 @@ export function TaskBoardClient({
       revisionRequestedAt: m?.revisionRequestedAt ?? null,
     };
   };
+  /** Terlambat menurut sudut pandang akun ini (Seluruh Tim: status pribadi). */
+  const lateOf = (t: TaskItem) => isTaskLate(t.dueDate, progressOf(t).status, todayYmd);
   const creatorNameOf = (t: TaskItem) =>
     t.createdByName ?? (t.createdById ? members.find((m) => m.id === t.createdById)?.name ?? null : null);
 
@@ -442,6 +452,13 @@ export function TaskBoardClient({
   }, [toast]);
 
   useEffect(() => {
+    if (selectedTask && statusOnlyRefresh.current) {
+      // Status otomatis "Dikerjakan" dari membuka tugas: draf yang sedang diisi tetap utuh.
+      statusOnlyRefresh.current = false;
+      const next = progressOf(selectedTask).status;
+      setEditStatus((s) => (s === TaskStatus.TODO ? next : s));
+      return;
+    }
     if (selectedTask && keepDrafts.current) {
       // Setelah Simpan Review: perbarui review saja, draf pengumpulan hasil yang belum disimpan tetap utuh.
       keepDrafts.current = false;
@@ -474,6 +491,33 @@ export function TaskBoardClient({
     // progressOf hanya membaca selectedTask & currentUser.id (sudah menjadi dependensi).
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedTask, currentUser.id, resetEditSync]);
+
+  // Penerima membuka tugas "Belum Mulai" → otomatis "Dikerjakan" (server memeriksa hak & status; idempoten).
+  useEffect(() => {
+    if (!selectedTask || openedId !== selectedTask.id) return;
+    if (!taskPermissions(selectedTask, currentUser).isRecipient) return;
+    if (progressOf(selectedTask).status !== TaskStatus.TODO) return;
+    const id = selectedTask.id;
+    if (startRequested.current.has(id)) return;
+    startRequested.current.add(id);
+    fetch(`/api/tasks/${id}/start`, { method: "POST" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { started?: boolean; task?: TaskItem } | null) => {
+        if (!data?.started || !data.task) return;
+        const updated = data.task;
+        setTasks((prev) => prev.map((t) => (t.id === updated.id ? updated : t)));
+        setSelectedTask((prev) => {
+          if (prev?.id !== updated.id) return prev;
+          statusOnlyRefresh.current = true;
+          return updated;
+        });
+        setToast(`Tugas dimulai · ${isAllTeam(updated) ? "Status Anda" : "Status"}: Dikerjakan`);
+        notifyWorkspaceMutation();
+      })
+      .catch(() => startRequested.current.delete(id));
+    // progressOf hanya membaca selectedTask & currentUser.id.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedTask, openedId, currentUser]);
 
   const blockedCount = useMemo(() => tasks.filter((t) => t.isBlocked).length, [tasks]);
   // Antrean "Perlu Review": hasil kerja pada tugas buatan akun ini yang menunggu keputusan (terbaru di atas).
@@ -519,6 +563,7 @@ export function TaskBoardClient({
   }, [tasks, selectedMonth, selectedWeek, scopeFilter, selectedDivision, onlyMine, selectedAssigneeId, currentUser.id]);
 
   function openTask(task: TaskItem, forceSheet = false) {
+    setOpenedId(task.id);
     setSelectedTask(task);
     if (forceSheet || viewMode !== "SPLIT") {
       setSheetOpen(true);
@@ -544,6 +589,12 @@ export function TaskBoardClient({
     // statusTouched hanya ditandai bila pilihan diterima; klik yang ditolak (mis. belum ada bukti)
     // tidak boleh mematikan kenaikan status otomatis saat hasil dikumpulkan.
     if (nextStatus === "BLOCKED") {
+      // Penerima (tanpa tombol status): Terkendala berfungsi sebagai sakelar.
+      if (editBlocked && selectedTask && !permsOf(selectedTask).canDecide) {
+        setEditBlocked(false);
+        setDriveError(null);
+        return;
+      }
       setStatusTouched(true);
       setEditBlocked(true);
       if (editStatus === TaskStatus.IN_REVIEW || editStatus === TaskStatus.DONE) setEditStatus(TaskStatus.IN_PROGRESS);
@@ -567,6 +618,8 @@ export function TaskBoardClient({
   async function handleSaveTask(e: React.FormEvent) {
     e.preventDefault();
     if (!selectedTask) return;
+    // Toast lama (mis. "Tugas dimulai") tidak boleh menutupi hasil simpan berikutnya.
+    setToast(null);
 
     if (editSlots.some((x) => !x.item && !x.error)) {
       setSheetError("Tunggu unggahan lampiran selesai sebelum menyimpan.");
@@ -886,6 +939,7 @@ export function TaskBoardClient({
           <span className="inline-flex items-center gap-1 tabular-nums">
             <Calendar className="h-3.5 w-3.5" strokeWidth={1.75} /> Tenggat {formatTanggalSingkat(selectedTask.dueDate)}
           </span>
+          {lateOf(selectedTask) && <LateBadge days={lateDays(selectedTask.dueDate, todayYmd)} />}
         </div>
         {team && <TeamProgressInline task={selectedTask} activeIds={activeIds} meId={currentUser.id} className="mt-3" />}
         <p className="mt-3 text-[11.5px] font-semibold uppercase tracking-wide text-[#6E6E73]">Deskripsi &amp; Panduan Tugas</p>
@@ -932,6 +986,66 @@ export function TaskBoardClient({
         : null;
     const autoHint = autoCandidate === TaskStatus.IN_REVIEW || autoCandidate === TaskStatus.DONE ? (autoCandidate !== pv.status ? autoCandidate : null) : null;
 
+    // Penerima tidak memilih status: sistem yang mengatur (buka → Dikerjakan, kumpulkan bukti → Menunggu
+    // Review, disetujui → Selesai). Tombol status hanya untuk pemutus review (pembuat tugas).
+    const autoMode = !perms.canDecide;
+    const trackIndex = STATUS_COLUMNS.indexOf(editStatus);
+    const autoExplain = !executor
+      ? "Status diatur otomatis dari pengumpulan hasil dan keputusan pembuat tugas."
+      : editBlocked
+      ? "Ditandai Terkendala: pembuat tugas melihat tanda ini. Ketuk lagi tombol Terkendala bila kendala sudah teratasi."
+      : editStatus === TaskStatus.TODO
+      ? "Status otomatis menjadi Dikerjakan saat tugas ini dibuka."
+      : editStatus === TaskStatus.IN_PROGRESS
+      ? needsRevision
+        ? "Perbaiki sesuai catatan review, lampirkan file/foto atau link, lalu tekan Simpan. Status otomatis kembali Menunggu Review."
+        : "Lampirkan file/foto atau link, lalu tekan Simpan. Status otomatis menjadi Menunggu Review."
+      : editStatus === TaskStatus.IN_REVIEW
+      ? `Hasil Anda sedang ditinjau ${creatorName ?? "pembuat tugas"}. Status menjadi Selesai setelah disetujui.`
+      : "Hasil Anda sudah disetujui. Tugas selesai.";
+    const autoTrack = (
+      <div data-task-auto-track={editBlocked ? "BLOCKED" : editStatus}>
+        <ol className="grid grid-cols-4" aria-label="Alur status otomatis">
+          {STATUS_COLUMNS.map((status, i) => {
+            const reached = i <= trackIndex;
+            const current = i === trackIndex;
+            return (
+              <li key={status} className="flex flex-col items-center gap-1.5 px-0.5 text-center" data-auto-step={status} aria-current={current ? "step" : undefined}>
+                <span className="relative flex h-4 w-full items-center justify-center">
+                  {i > 0 && (
+                    <span
+                      aria-hidden
+                      className={cn(
+                        "absolute right-1/2 top-1/2 h-0.5 w-full -translate-y-1/2",
+                        reached ? "bg-[#0F4C3A] dark:bg-emerald-400" : "bg-black/10 dark:bg-white/15"
+                      )}
+                    />
+                  )}
+                  <span
+                    aria-hidden
+                    className={cn(
+                      "relative h-3 w-3 rounded-full",
+                      current
+                        ? "bg-[#0F4C3A] ring-4 ring-[#0F4C3A]/15 dark:bg-emerald-400 dark:ring-emerald-400/20"
+                        : reached
+                        ? "bg-[#0F4C3A] dark:bg-emerald-400"
+                        : "bg-[#D1D1D6] dark:bg-white/20"
+                    )}
+                  />
+                </span>
+                <span className={cn("text-[11.5px] leading-tight", current ? "font-semibold text-[#1D1D1F] dark:text-white" : "text-[#6E6E73]")}>
+                  {TASK_STATUS_META[status].label}
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+        <p className="mt-3 rounded-xl bg-[#F5F5F7] px-3 py-2.5 text-[12.5px] leading-snug text-[#3A3A3C] dark:bg-white/[0.05] dark:text-[#D1D1D6]" data-task-auto-explain="">
+          {autoExplain}
+        </p>
+      </div>
+    );
+
     const statusBlock = (
       <div>
         <Label>{team ? "Status Pengerjaan Anda" : "Status Pengerjaan"}</Label>
@@ -940,9 +1054,9 @@ export function TaskBoardClient({
             Tugas Seluruh Tim: status ini milik Anda sendiri. Status tugas dihitung otomatis dari progres seluruh anggota.
           </p>
         )}
-        {!canEditMeta && (
-          <p className="mb-2 text-[12px] text-[#6E6E73]" data-task-readonly-note="">Hanya penerima tugas atau pembuat tugas yang dapat mengubah status tugas ini.</p>
-        )}
+        {autoMode ? (
+          autoTrack
+        ) : (
         <div className="grid grid-cols-2 gap-2" data-task-status-pills="">
           {STATUS_COLUMNS.map((status) => {
             const meta = TASK_STATUS_META[status];
@@ -987,14 +1101,27 @@ export function TaskBoardClient({
             Terkendala / Butuh Bantuan
           </button>
         </div>
-        {executor && !perms.canDecide && (
-          <p className="mt-2 text-[12px] leading-snug text-[#6E6E73]" data-task-done-locked="">
-            Status <span className="font-semibold">Selesai</span> diberikan oleh pembuat tugas setelah meninjau hasil Anda.
-          </p>
+        )}
+        {autoMode && executor && (
+          <button
+            type="button"
+            onClick={() => handleStatusButtonClick("BLOCKED")}
+            aria-pressed={editBlocked}
+            className={cn(
+              "mt-3 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-[12px] px-3 py-2.5 text-[13px] font-semibold transition-all active:scale-[0.97] md:min-h-0",
+              editBlocked
+                ? "bg-[#B45309] text-white ring-2 ring-[#B45309]/30 animate-pill-pop"
+                : "bg-[#FEF3C7]/70 text-[#B45309] hover:bg-[#FEF3C7]"
+            )}
+            data-task-status-pill="BLOCKED"
+          >
+            <AlertTriangle className="h-4 w-4 shrink-0" strokeWidth={2} />
+            {editBlocked ? "Terkendala · ketuk bila sudah teratasi" : "Terkendala / Butuh Bantuan"}
+          </button>
         )}
         {autoHint && (
           <p className="mt-2 text-[12px] leading-snug text-[#6E6E73]" data-task-auto-status={autoHint}>
-            Saat hasil dikumpulkan, status otomatis menjadi <span className="font-semibold text-[#0F4C3A] dark:text-emerald-300">{TASK_STATUS_META[autoHint].label}</span>. Pilih status lain bila perlu.
+            Saat hasil dikumpulkan, status otomatis menjadi <span className="font-semibold text-[#0F4C3A] dark:text-emerald-300">{TASK_STATUS_META[autoHint].label}</span>.{autoMode ? "" : " Pilih status lain bila perlu."}
           </p>
         )}
       </div>
@@ -1799,6 +1926,7 @@ export function TaskBoardClient({
                           <span className="text-[12px] text-[#6E6E73] tabular-nums">
                             {formatTanggalSingkat(task.dueDate)}
                           </span>
+                          {lateOf(task) && <LateBadge days={lateDays(task.dueDate, todayYmd)} />}
                         </div>
                       </div>
                     </button>
@@ -1876,6 +2004,7 @@ export function TaskBoardClient({
                               <Calendar className="h-3 w-3" strokeWidth={1.75} />
                               {formatTanggalSingkat(task.dueDate)}
                             </span>
+                            {lateOf(task) && <LateBadge days={lateDays(task.dueDate, todayYmd)} />}
                           </div>
 
                           {/* 4. Chip bukti + indikator pengumpulan */}
@@ -1926,6 +2055,7 @@ export function TaskBoardClient({
                         <span className="truncate">
                           {isAllTeam(task) ? "" : `${task.assignee?.name ?? "-"} · `}tenggat {formatTanggalSingkat(task.dueDate)}
                         </span>
+                        {lateOf(task) && <LateBadge days={lateDays(task.dueDate, todayYmd)} />}
                       </span>
                       <TaskCardIndicators blocked={!!task.isBlocked} revision={needsRevisionOf(task)} attachments={ev.attachments} links={ev.links} hasNote={ev.note} className="mt-1" />
                       {isAllTeam(task) && <TeamProgressInline task={task} activeIds={activeIds} meId={currentUser.id} className="mt-1.5" />}
@@ -2000,7 +2130,10 @@ export function TaskBoardClient({
                           </Badge>
                         </td>
                         <td className="px-4 py-3.5 text-[13px] text-[#6E6E73] tabular-nums">
-                          {formatTanggalSingkat(task.dueDate)}
+                          <span className="inline-flex flex-wrap items-center gap-1.5">
+                            {formatTanggalSingkat(task.dueDate)}
+                            {lateOf(task) && <LateBadge days={lateDays(task.dueDate, todayYmd)} />}
+                          </span>
                         </td>
                         <td className="px-4 py-3.5">
                           <div className="flex flex-wrap items-center gap-2">

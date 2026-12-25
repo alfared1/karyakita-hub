@@ -93,11 +93,15 @@ export function effective(task: CalendarTask, scope: CalendarScope) {
   return { status, blocked };
 }
 
-/** Satu warna per tugas: terlewat > mendesak (Terkendala / hari ini / H-1) > aktif atau selesai. */
+/**
+ * Satu warna per tugas: terlambat > mendesak (Terkendala / hari ini / H-1) > aktif atau selesai.
+ * Terlambat = lewat tenggat & hasil belum dikumpulkan (sama dengan label "Terlambat" di Papan Tugas);
+ * hasil yang sudah Menunggu Review tidak dihitung terlambat.
+ */
 export function taskTone(task: CalendarTask, scope: CalendarScope, today: string): CalendarTone {
   const { status, blocked } = effective(task, scope);
   if (status === "DONE") return "normal";
-  if (task.due < today) return "overdue";
+  if (task.due < today) return status === "IN_REVIEW" ? "normal" : "overdue";
   if (blocked || task.due <= addDays(today, 1)) return "urgent";
   return "normal";
 }
