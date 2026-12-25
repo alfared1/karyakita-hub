@@ -91,6 +91,7 @@ interface MonevClientProps {
   currentUser?: { id: string; role: string; name: string };
   initialTab?: MonevTab;
   initialMeetingId?: string | null;
+  initialCompleteId?: string | null;
 }
 
 export type MonevTab = "laporan" | "meeting";
@@ -106,6 +107,7 @@ export function MonevClient({
   currentUser,
   initialTab = "laporan",
   initialMeetingId = null,
+  initialCompleteId = null,
 }: MonevClientProps) {
   const [tab, setTab] = useState<MonevTab>(initialTab);
   const router = useRouter();
@@ -465,7 +467,7 @@ export function MonevClient({
       )}
 
       {tab === "meeting" && currentUser ? (
-        <MeetingNotes initialMeetings={meetings} members={meetingMembers} currentUser={currentUser} initialOpenId={initialMeetingId} />
+        <MeetingNotes initialMeetings={meetings} members={meetingMembers} currentUser={currentUser} initialOpenId={initialMeetingId} initialCompleteId={initialCompleteId} />
       ) : (
       <>
 

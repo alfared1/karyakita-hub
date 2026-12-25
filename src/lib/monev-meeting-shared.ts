@@ -2,21 +2,28 @@ import { z } from "zod";
 
 /** Catatan Meeting Monev: tipe, validasi, dan format pesan WhatsApp (dipakai server & browser). */
 
-export const MEETING_TYPES = ["MINGGUAN", "BULANAN", "SPRINT_REVIEW", "ADHOC"] as const;
+export const MEETING_TYPES = ["MINGGUAN", "BULANAN", "SPRINT_REVIEW", "TARGET_PUBLIKASI", "ADHOC"] as const;
 export type MeetingType = (typeof MEETING_TYPES)[number];
 
 export const MEETING_TYPE_LABEL: Record<MeetingType, string> = {
   MINGGUAN: "Mingguan",
   BULANAN: "Bulanan",
   SPRINT_REVIEW: "Sprint Review",
+  TARGET_PUBLIKASI: "Target Publikasi",
   ADHOC: "Ad-hoc",
 };
+
+/** PLANNED = rencana/jadwal Monev mendatang; COMPLETED = notulensi sudah dicatat. */
+export const MEETING_STATUSES = ["PLANNED", "COMPLETED"] as const;
+export type MeetingStatus = (typeof MEETING_STATUSES)[number];
+export const MEETING_STATUS_LABEL: Record<MeetingStatus, string> = { PLANNED: "Rencana", COMPLETED: "Terdokumentasi" };
 
 export const MEETING_FILTERS: { id: "ALL" | MeetingType; label: string }[] = [
   { id: "ALL", label: "Semua" },
   { id: "MINGGUAN", label: "Mingguan" },
   { id: "BULANAN", label: "Bulanan" },
   { id: "SPRINT_REVIEW", label: "Sprint" },
+  { id: "TARGET_PUBLIKASI", label: "Publikasi" },
   { id: "ADHOC", label: "Ad-hoc" },
 ];
 
@@ -40,6 +47,7 @@ export interface MeetingDTO {
   title: string;
   meetingDate: string; // ISO
   meetingType: MeetingType;
+  status: MeetingStatus;
   locationOrLink: string | null;
   attendees: MeetingAttendee[];
   agendaSummary: string;
@@ -102,6 +110,7 @@ export const meetingInputSchema = z.object({
       return y >= 2024 && y <= 2030;
     }, "Tanggal meeting di luar rentang yang wajar."),
   meetingType: z.enum(MEETING_TYPES, { errorMap: () => ({ message: "Tipe meeting tidak dikenal." }) }),
+  status: z.enum(MEETING_STATUSES, { errorMap: () => ({ message: "Status meeting tidak dikenal." }) }).default("COMPLETED"),
   locationOrLink: z
     .string()
     .trim()
@@ -140,6 +149,33 @@ const WA_PARTS = new Intl.DateTimeFormat("id-ID", { weekday: "long", day: "2-dig
 export function meetingWhenShort(iso: string) {
   const p = Object.fromEntries(WA_PARTS.formatToParts(new Date(iso)).map((x) => [x.type, x.value]));
   return `${p.weekday}, ${p.day} ${String(p.month).replace(".", "")} ${p.year} · ${WIB_TIME.format(new Date(iso)).replace(":", ".")} WIB`;
+}
+
+/**
+ * Undangan rapat untuk Grup WA (rencana Monev berstatus PLANNED).
+ */
+export function formatMeetingInviteWhatsApp(m: MeetingDTO, origin: string): string {
+  const one = (t: string) => t.replace(/\s+/g, " ").trim();
+  const link = isMeetingLink(m.locationOrLink) ? m.locationOrLink : null;
+  const place = !link && m.locationOrLink?.trim() ? one(m.locationOrLink) : null;
+  const agenda = m.agendaSummary.trim().replace(/\n{3,}/g, "\n\n");
+  const lines: string[][] = [
+    ["*UNDANGAN MEETING MONEV — KARYAKITA*"],
+    [
+      `*Agenda:* ${one(m.title)}`,
+      `*Tipe:* ${MEETING_TYPE_LABEL[m.meetingType]}`,
+      `*Waktu:* ${meetingWhenShort(m.meetingDate)}`,
+      ...(link ? [`*Link Meet:* ${link}`] : []),
+      ...(place ? [`*Lokasi:* ${place}`] : []),
+      ...(m.attendees.length ? [`*Peserta:* ${m.attendees.map((a) => a.name).join(", ")}`] : []),
+    ],
+  ];
+  if (agenda) lines.push(["*Catatan Agenda:*", agenda.length > 700 ? `${agenda.slice(0, 699).trimEnd()}…` : agenda]);
+  lines.push([
+    "Mohon hadir tepat waktu dan siapkan progres masing-masing.",
+    `Detail di KaryaKita Hub: ${origin.replace(/\/+$/, "")}/monev?tab=meeting&meetingId=${encodeURIComponent(m.id)}`,
+  ]);
+  return lines.map((s) => s.join("\n")).join("\n\n");
 }
 
 export const actionProgress = (items: MeetingActionItem[]) => ({ done: items.filter((i) => i.done).length, total: items.length });

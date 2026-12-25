@@ -2,7 +2,8 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { ArrowRight, CalendarPlus, ChevronLeft, ChevronRight, NotebookPen, Plus, Share2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { BLOCKED_BADGE, TASK_STATUS_META } from "@/lib/constants";
 import {
@@ -22,9 +23,14 @@ import {
   type CalendarScope,
   type CalendarStatus,
   type CalendarTask,
+  type CalendarLayer,
   type CalendarTone,
 } from "@/lib/task-calendar";
 import { cn } from "@/lib/utils";
+import { MonevPlanForm, shareMeetingInvite } from "@/components/monev/monev-plan-form";
+import { notifyWorkspaceMutation } from "@/components/shared/auto-live-sync";
+import { requestQuickTask } from "@/lib/quick-task-event";
+import { MEETING_TYPE_LABEL, canCreateMeeting, canEditMeeting, type MeetingDTO, type MeetingMember } from "@/lib/monev-meeting-shared";
 
 const DAY_NAMES = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
 const ARROW_STEP: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 };
@@ -40,6 +46,15 @@ const DOT_ON_SELECTED: Record<CalendarTone, string> = {
   urgent: "bg-[#FCD34D]",
   normal: "bg-white",
 };
+/** Titik & aksen agenda Monev: teal/biru lembut. */
+const MONEV_DOT = "bg-[#0284C7] dark:bg-[#38BDF8]";
+const MONEV_DOT_ON_SELECTED = "bg-[#7DD3FC]";
+const WIB_TIME = new Intl.DateTimeFormat("id-ID", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Jakarta" });
+const meetingTime = (iso: string) => `${WIB_TIME.format(new Date(iso)).replace(":", ".")} WIB`;
+const LAYERS: Array<[CalendarLayer, string]> = [["ALL", "Semua"], ["TASK", "Tugas"], ["MONEV", "Monev"]];
+const ACTION_BTN =
+  "inline-flex h-11 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl px-3 text-[13.5px] font-semibold transition active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/40 md:h-10";
+
 const TONE_TEXT: Record<CalendarTone, string> = {
   overdue: "Terlewat",
   urgent: "Mendesak/Terkendala",
@@ -61,10 +76,32 @@ const COMPACT = "px-2 text-[12.5px] min-[375px]:px-2.5 sm:px-3 sm:text-[13px]";
 const PILL_SOFT = "bg-[#F2F7F5] text-[#0F4C3A] hover:bg-[#E6F0EC] dark:bg-white/[0.06] dark:text-slate-200 dark:hover:bg-white/[0.1]";
 const ICON_BTN = cn("inline-flex h-11 w-9 items-center justify-center rounded-full text-[#0F4C3A] transition hover:bg-[#F2F7F5] active:scale-95 md:h-9 dark:text-[#34D399] dark:hover:bg-white/[0.08]", RING);
 
-/** Kalender tenggat di Beranda. Data = tabel Task yang sama dengan Papan Tugas (tanpa salinan). */
-export function TaskCalendarCard({ tasks, today: serverToday }: { tasks: CalendarTask[]; today: string }) {
+/**
+ * Kalender Tugas & Agenda Monev di Beranda. Data = tabel Task (Papan Tugas) dan MonevMeetingNote
+ * (Media & Monev) yang sama, tanpa salinan. Panel tanggal terpilih memuat "+ Tambah Tugas"
+ * (Split Composer dengan tenggat & Pekan terisi) dan "+ Rencana Monev".
+ */
+export function TaskCalendarCard({
+  tasks,
+  meetings,
+  today: serverToday,
+  currentUser,
+  meetingMembers,
+}: {
+  tasks: CalendarTask[];
+  meetings: MeetingDTO[];
+  today: string;
+  currentUser: { id: string; role: string };
+  meetingMembers: MeetingMember[];
+}) {
+  const router = useRouter();
   const [today, setToday] = useState(serverToday);
   const [scope, setScope] = useState<CalendarScope>("MINE");
+  const [layer, setLayer] = useState<CalendarLayer>("ALL");
+  const [localMeetings, setLocalMeetings] = useState(meetings);
+  const [planOpen, setPlanOpen] = useState(false);
+  const canPlan = canCreateMeeting(currentUser.role);
+  useEffect(() => setLocalMeetings(meetings), [meetings]);
   const [selected, setSelected] = useState(serverToday);
   /** Tanggal acuan tampilan: menentukan bulan (grid) sekaligus pekan (strip mobile). */
   const [anchor, setAnchor] = useState(serverToday);
@@ -80,7 +117,18 @@ export function TaskCalendarCard({ tasks, today: serverToday }: { tasks: Calenda
     return () => window.clearInterval(timer);
   }, []);
 
-  const scoped = useMemo(() => (scope === "MINE" ? tasks.filter((t) => t.mine) : tasks), [tasks, scope]);
+  const showTasks = layer !== "MONEV";
+  const showMonev = layer !== "TASK";
+  const scoped = useMemo(() => (!showTasks ? [] : scope === "MINE" ? tasks.filter((t) => t.mine) : tasks), [tasks, scope, showTasks]);
+  const meetingsByDay = useMemo(() => {
+    const map = new Map<string, MeetingDTO[]>();
+    if (!showMonev) return map;
+    for (const m of [...localMeetings].sort((a, b) => a.meetingDate.localeCompare(b.meetingDate))) {
+      const day = wibYmd(new Date(m.meetingDate));
+      map.set(day, [...(map.get(day) ?? []), m]);
+    }
+    return map;
+  }, [localMeetings, showMonev]);
   const byDay = useMemo(() => {
     const map = new Map<string, CalendarTask[]>();
     for (const t of scoped) map.set(t.due, [...(map.get(t.due) ?? []), t]);
@@ -89,7 +137,8 @@ export function TaskCalendarCard({ tasks, today: serverToday }: { tasks: Calenda
 
   const weeks = useMemo(() => monthWeeks(anchor), [anchor]);
   const agenda = byDay.get(selected) ?? [];
-  const nearest = agenda.length === 0 ? nearestDue(scoped, scope, today, selected) : null;
+  const dayMeetings = meetingsByDay.get(selected) ?? [];
+  const nearest = agenda.length === 0 && dayMeetings.length === 0 && showTasks ? nearestDue(scoped, scope, today, selected) : null;
   const awayFromToday = selected !== today || monthOf(anchor) !== monthOf(today) || (!monthOpen && !weeks.some((w) => w.includes(anchor) && w.includes(today)));
 
   const select = (ymd: string) => {
@@ -125,7 +174,7 @@ export function TaskCalendarCard({ tasks, today: serverToday }: { tasks: Calenda
         <div className="flex min-w-0 items-center justify-between gap-2 lg:justify-start lg:gap-4">
           <div className="min-w-0">
             <h2 id="task-calendar-title" className="font-heading text-[16px] font-bold tracking-[-0.01em] text-[#0F172A] sm:text-[17px] dark:text-white">
-              Kalender Tugas
+              Kalender Tugas &amp; Agenda Monev
             </h2>
             <p className="mt-0.5 truncate text-[12.5px] text-[#64748B] dark:text-[#94A3B8]" aria-live="polite" data-cal-period="">
               <span className={cn(monthOpen ? "hidden" : "md:hidden")}>{weekLabel(anchor)}</span>
@@ -148,7 +197,22 @@ export function TaskCalendarCard({ tasks, today: serverToday }: { tasks: Calenda
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-1.5 sm:gap-2">
-          <div role="group" aria-label="Filter kalender tugas" className="flex shrink-0 rounded-full bg-[#F2F7F5] p-1 dark:bg-white/[0.06]">
+          <div role="group" aria-label="Lapisan kalender" className="grid w-full grid-cols-3 rounded-full bg-[#F2F7F5] p-1 sm:flex sm:w-auto dark:bg-white/[0.06]" data-cal-layers="">
+            {LAYERS.map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={layer === value}
+                onClick={() => setLayer(value)}
+                className={cn(PILL, COMPACT, layer === value ? "bg-[#0F4C3A] text-white dark:bg-[#15634D]" : "text-[#0F4C3A] dark:text-slate-200")}
+                data-cal-layer={value}
+              >
+                {value === "MONEV" && <span className={cn("mr-1.5 h-1.5 w-1.5 rounded-full", layer === value ? "bg-[#7DD3FC]" : MONEV_DOT)} aria-hidden />}
+                {label}
+              </button>
+            ))}
+          </div>
+          <div role="group" aria-label="Filter kalender tugas" className={cn("flex shrink-0 rounded-full bg-[#F2F7F5] p-1 dark:bg-white/[0.06]", !showTasks && "hidden")}>
             {([["MINE", "Tugas Saya"], ["TEAM", "Seluruh Tim"]] as const).map(([value, label]) => (
               <button
                 key={value}
@@ -203,6 +267,7 @@ export function TaskCalendarCard({ tasks, today: serverToday }: { tasks: Calenda
                       {week.map((ymd) => {
                         const items = byDay.get(ymd) ?? [];
                         const tones = dayTones(items, scope, today);
+                        const monevCount = meetingsByDay.get(ymd)?.length ?? 0;
                         const on = ymd === selected;
                         const isToday = ymd === today;
                         const outside = monthOf(ymd) !== monthOf(anchor);
@@ -213,7 +278,7 @@ export function TaskCalendarCard({ tasks, today: serverToday }: { tasks: Calenda
                             tabIndex={ymd === anchor ? 0 : -1}
                             aria-pressed={on}
                             aria-current={isToday ? "date" : undefined}
-                            aria-label={`${longDate(ymd)}, ${items.length ? `${items.length} tugas (${tones.map((t) => TONE_TEXT[t]).join(", ")})` : "tidak ada tenggat"}`}
+                            aria-label={`${longDate(ymd)}, ${items.length ? `${items.length} tugas (${tones.map((t) => TONE_TEXT[t]).join(", ")})` : "tidak ada tenggat"}${monevCount ? `, ${monevCount} agenda Monev` : ""}`}
                             onClick={() => select(ymd)}
                             className={cn(
                               "flex min-h-[44px] min-w-0 flex-col items-center justify-center gap-1 rounded-2xl text-[14px] tabular-nums transition-colors md:min-h-[48px] lg:min-h-[58px]",
@@ -234,6 +299,7 @@ export function TaskCalendarCard({ tasks, today: serverToday }: { tasks: Calenda
                               {tones.map((t) => (
                                 <span key={t} className={cn("h-1.5 w-1.5 rounded-full", on ? DOT_ON_SELECTED[t] : DOT[t])} data-cal-dot={t} />
                               ))}
+                              {monevCount > 0 && <span className={cn("h-1.5 w-1.5 rounded-full", on ? MONEV_DOT_ON_SELECTED : MONEV_DOT)} data-cal-dot="monev" />}
                             </span>
                           </button>
                         );
@@ -245,13 +311,17 @@ export function TaskCalendarCard({ tasks, today: serverToday }: { tasks: Calenda
             </div>
           </div>
 
-          <div className="mt-2.5 flex items-center justify-center gap-x-3 whitespace-nowrap text-[11px] text-[#64748B] lg:justify-start dark:text-[#94A3B8]" data-cal-legend="">
+          <div className="mt-2.5 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] text-[#64748B] lg:justify-start dark:text-[#94A3B8]" data-cal-legend="">
             {(["normal", "urgent", "overdue"] as const).map((t) => (
-              <span key={t} className="inline-flex items-center gap-1.5">
+              <span key={t} className="inline-flex items-center gap-1.5 whitespace-nowrap">
                 <span className={cn("h-1.5 w-1.5 rounded-full", DOT[t])} aria-hidden />
                 {TONE_TEXT[t]}
               </span>
             ))}
+            <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+              <span className={cn("h-1.5 w-1.5 rounded-full", MONEV_DOT)} aria-hidden />
+              Rencana/Monev
+            </span>
           </div>
         </div>
 
@@ -259,13 +329,106 @@ export function TaskCalendarCard({ tasks, today: serverToday }: { tasks: Calenda
           <div className="flex items-baseline justify-between gap-3" aria-live="polite">
             <h3 className="min-w-0 font-heading text-[14.5px] font-semibold text-[#0F172A] dark:text-white">{longDate(selected)}</h3>
             <span className="shrink-0 text-[12.5px] tabular-nums text-[#64748B] dark:text-[#94A3B8]" data-cal-count={agenda.length}>
-              {agenda.length} tugas
+              {[showTasks && `${agenda.length} tugas`, showMonev && dayMeetings.length > 0 && `${dayMeetings.length} Monev`].filter(Boolean).join(" · ") || "0 agenda"}
             </span>
           </div>
 
-          {agenda.length === 0 ? (
+          <div className={cn("mt-3 grid w-full gap-2.5 md:inline-grid md:w-auto md:auto-cols-fr md:grid-flow-col", canPlan ? "grid-cols-2 md:grid-cols-none" : "grid-cols-1")} data-cal-actions="">
+            <button
+              type="button"
+              onClick={() => requestQuickTask({ dueDate: selected, stay: true })}
+              className={cn(ACTION_BTN, "bg-[#0F4C3A] text-white hover:bg-[#15634D] dark:bg-[#15634D] dark:hover:bg-[#1B7A5E]")}
+              data-cal-add-task=""
+            >
+              <Plus className="h-4 w-4 shrink-0" strokeWidth={2.2} /> Tambah Tugas
+            </button>
+            {canPlan && (
+              <button
+                type="button"
+                onClick={() => setPlanOpen(true)}
+                className={cn(ACTION_BTN, "border border-[#0284C7]/25 bg-white text-[#0369A1] hover:bg-[#F0F9FF] dark:border-[#38BDF8]/30 dark:bg-transparent dark:text-[#7DD3FC] dark:hover:bg-[#38BDF8]/10")}
+                data-cal-add-monev=""
+              >
+                <CalendarPlus className="h-4 w-4 shrink-0" strokeWidth={2} /> Rencana Monev
+              </button>
+            )}
+          </div>
+
+          {dayMeetings.length > 0 && (
+            <ul className="mt-3 space-y-2" data-cal-monev-list="">
+              {dayMeetings.map((m) => {
+                const planned = m.status === "PLANNED";
+                const canComplete = planned && canEditMeeting(currentUser, m);
+                return (
+                  <li
+                    key={m.id}
+                    className="rounded-2xl border border-[#0284C7]/20 bg-white px-3.5 py-3 dark:border-[#38BDF8]/25 dark:bg-[#0F1D19]"
+                    data-cal-monev={m.id}
+                    data-cal-monev-status={m.status}
+                  >
+                    <span className="flex items-center gap-2">
+                      <span className={cn("h-1.5 w-1.5 shrink-0 rounded-full", MONEV_DOT)} aria-hidden />
+                      <span className="line-clamp-1 min-w-0 break-all text-[14px] font-medium text-[#0F172A] dark:text-[#F1F5F9]">{m.title}</span>
+                    </span>
+                    <span className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-[12px] text-[#64748B] dark:text-[#94A3B8]">
+                      <Badge
+                        className={cn(
+                          "whitespace-nowrap",
+                          planned
+                            ? "bg-[#E0F2FE] text-[#0369A1] ring-1 ring-inset ring-[#0284C7]/20 dark:bg-[#38BDF8]/[0.12] dark:text-[#7DD3FC] dark:ring-[#38BDF8]/25"
+                            : "bg-[#0F4C3A] text-white dark:bg-[#15634D]"
+                        )}
+                      >
+                        {planned ? "Rencana Monev" : "Monev Terdokumentasi"}
+                      </Badge>
+                      <span className="tabular-nums">{meetingTime(m.meetingDate)} · {MEETING_TYPE_LABEL[m.meetingType]}</span>
+                    </span>
+                    {planned ? (
+                      <span className={cn("mt-2.5 grid gap-2", canComplete ? "grid-cols-2" : "grid-cols-1")}>
+                        <button
+                          type="button"
+                          onClick={() => shareMeetingInvite(m)}
+                          className={cn(ACTION_BTN, "h-10 border border-[#0284C7]/20 bg-white px-2 text-[12.5px] text-[#0369A1] hover:bg-[#F0F9FF] md:h-9 dark:border-[#38BDF8]/25 dark:bg-transparent dark:text-[#7DD3FC]")}
+                          data-cal-monev-invite=""
+                        >
+                          <Share2 className="h-3.5 w-3.5 shrink-0" /> Undangan WA
+                        </button>
+                        {canComplete && (
+                          <Link
+                            href={`/monev?tab=meeting&completeId=${encodeURIComponent(m.id)}`}
+                            className={cn(ACTION_BTN, "h-auto min-h-10 whitespace-normal bg-[#0F4C3A] px-2 py-1.5 text-center text-[12.5px] leading-tight text-white hover:bg-[#15634D] md:min-h-9 dark:bg-[#15634D]")}
+                            data-cal-monev-complete=""
+                          >
+                            <NotebookPen className="h-3.5 w-3.5 shrink-0" /> Catat Notulensi &amp; Upload Bukti
+                          </Link>
+                        )}
+                      </span>
+                    ) : (
+                      <Link
+                        href={`/monev?tab=meeting&meetingId=${encodeURIComponent(m.id)}`}
+                        className="mt-2 inline-flex items-center gap-1 text-[12.5px] font-semibold text-[#0F4C3A] hover:underline dark:text-[#34D399]"
+                        data-cal-monev-open=""
+                      >
+                        Lihat Notulensi <ArrowRight className="h-3.5 w-3.5" />
+                      </Link>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+
+          {!showTasks ? (
+            dayMeetings.length === 0 && (
+              <p className="py-4 text-[13px] text-[#64748B] dark:text-[#94A3B8]" data-cal-empty="monev">
+                Tidak ada agenda Monev pada tanggal ini.
+              </p>
+            )
+          ) : agenda.length === 0 ? (
             <div className="flex flex-col items-start gap-3 py-4">
-              <p className="text-[13px] text-[#64748B] dark:text-[#94A3B8]">Tidak ada tenggat tugas pada tanggal ini.</p>
+              <p className="text-[13px] text-[#64748B] dark:text-[#94A3B8]">
+                {dayMeetings.length > 0 ? "Tidak ada tenggat tugas pada tanggal ini." : showMonev ? "Tidak ada tenggat tugas maupun agenda Monev pada tanggal ini." : "Tidak ada tenggat tugas pada tanggal ini."}
+              </p>
               {nearest && (
                 <button type="button" onClick={() => select(nearest)} className={cn(PILL, "h-11 gap-1.5 bg-[#0F4C3A]/[0.08] text-[#0F4C3A] hover:bg-[#0F4C3A]/[0.13] md:h-9 dark:bg-[#34D399]/10 dark:text-[#34D399] dark:hover:bg-[#34D399]/[0.16]")} data-cal-nearest={nearest}>
                   Tenggat terdekat: {shortDate(nearest)}
@@ -309,6 +472,21 @@ export function TaskCalendarCard({ tasks, today: serverToday }: { tasks: Calenda
           )}
         </div>
       </div>
+
+      {canPlan && (
+        <MonevPlanForm
+          open={planOpen}
+          date={selected}
+          members={meetingMembers}
+          currentUserId={currentUser.id}
+          onClose={() => setPlanOpen(false)}
+          onSaved={(m) => {
+            setLocalMeetings((list) => [...list.filter((x) => x.id !== m.id), m]);
+            notifyWorkspaceMutation();
+            router.refresh();
+          }}
+        />
+      )}
     </section>
   );
 }

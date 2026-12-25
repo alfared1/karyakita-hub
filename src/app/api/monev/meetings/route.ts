@@ -2,13 +2,13 @@ import { NextRequest, NextResponse } from "next/server";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { forbiddenResponse, getActiveSession, unauthorizedResponse } from "@/lib/rbac";
-import { MEETING_CREATE_FORBIDDEN, MEETING_TYPES, canCreateMeeting, meetingInputSchema } from "@/lib/monev-meeting-shared";
+import { MEETING_CREATE_FORBIDDEN, MEETING_STATUSES, MEETING_TYPES, canCreateMeeting, meetingInputSchema } from "@/lib/monev-meeting-shared";
 import { buildMeetingData, serializeMeeting } from "@/lib/monev-meeting-server";
 
 export const dynamic = "force-dynamic";
 const NO_STORE = { "Cache-Control": "no-store, private" };
 
-/** GET ?type=MINGGUAN&q=kata — riwayat notulensi (semua anggota yang login), terbaru dulu. */
+/** GET ?type=MINGGUAN&status=PLANNED&q=kata — notulensi & rencana Monev (semua anggota yang login), terbaru dulu. */
 export async function GET(req: NextRequest) {
   const session = await getActiveSession();
   if (!session) return unauthorizedResponse();
@@ -16,6 +16,8 @@ export async function GET(req: NextRequest) {
   const q = req.nextUrl.searchParams.get("q")?.trim().slice(0, 100);
   const where: Prisma.MonevMeetingNoteWhereInput = {};
   if (type && (MEETING_TYPES as readonly string[]).includes(type)) where.meetingType = type;
+  const status = req.nextUrl.searchParams.get("status");
+  if (status && (MEETING_STATUSES as readonly string[]).includes(status)) where.status = status;
   if (q) {
     where.OR = [
       { title: { contains: q, mode: "insensitive" } },
@@ -40,6 +42,7 @@ export async function POST(req: NextRequest) {
       title: parsed.data.title,
       meetingDate: new Date(parsed.data.meetingDate),
       meetingType: parsed.data.meetingType,
+      status: parsed.data.status,
       locationOrLink: parsed.data.locationOrLink || null,
       agendaSummary: parsed.data.agendaSummary,
       decisions: parsed.data.decisions,

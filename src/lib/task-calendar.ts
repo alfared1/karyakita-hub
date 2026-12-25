@@ -7,6 +7,8 @@ import { parseYmd, toYmd } from "@/lib/sprint-week";
 export type CalendarStatus = "TODO" | "IN_PROGRESS" | "IN_REVIEW" | "DONE";
 export type CalendarScope = "MINE" | "TEAM";
 export type CalendarTone = "overdue" | "urgent" | "normal";
+/** Lapisan kalender: semua, hanya tenggat tugas, atau hanya agenda Monev. */
+export type CalendarLayer = "ALL" | "TASK" | "MONEV";
 
 export interface CalendarTask {
   id: string;

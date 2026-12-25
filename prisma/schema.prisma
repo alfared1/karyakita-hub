@@ -622,7 +622,9 @@ model MonevMeetingNote {
   id             String   @id @default(cuid())
   title          String
   meetingDate    DateTime
-  meetingType    String   @default("MINGGUAN") // MINGGUAN | BULANAN | SPRINT_REVIEW | ADHOC
+  meetingType    String   @default("MINGGUAN") // MINGGUAN | BULANAN | SPRINT_REVIEW | TARGET_PUBLIKASI | ADHOC
+  // PLANNED = rencana/jadwal mendatang (notulensi boleh kosong); COMPLETED = sudah terdokumentasi.
+  status         String   @default("COMPLETED")
   locationOrLink String?
   attendees      Json // [{ id, name, role }]
   agendaSummary  String
@@ -636,6 +638,7 @@ model MonevMeetingNote {
 
   @@index([meetingDate])
   @@index([meetingType, meetingDate])
+  @@index([status, meetingDate])
 }
 
 // Foto bukti meeting (screenshot Meet/Zoom, foto rapat). Disimpan di Postgres seperti bukti

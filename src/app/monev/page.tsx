@@ -10,7 +10,7 @@ import { requirePageContext } from "@/lib/server-shell";
 
 export const dynamic = "force-dynamic";
 
-export default async function MonevPage({ searchParams }: { searchParams: Promise<{ tab?: string; meetingId?: string }> }) {
+export default async function MonevPage({ searchParams }: { searchParams: Promise<{ tab?: string; meetingId?: string; completeId?: string }> }) {
   const sp = await searchParams;
   const { user, activeSprint, sprints: shellSprints, teamMembers, trashCount, financePendingCount } = await requirePageContext();
 
@@ -87,8 +87,9 @@ export default async function MonevPage({ searchParams }: { searchParams: Promis
         meetings={meetingRows.map(serializeMeeting)}
         meetingMembers={meetingMembers}
         currentUser={{ id: user.id, role: user.role, name: user.name }}
-        initialTab={sp.tab === "meeting" ? "meeting" : "laporan"}
+        initialTab={sp.tab === "meeting" || sp.completeId ? "meeting" : "laporan"}
         initialMeetingId={sp.meetingId ?? null}
+        initialCompleteId={sp.completeId ?? null}
       />
     </AppShell>
   );

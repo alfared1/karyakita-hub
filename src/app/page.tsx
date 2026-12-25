@@ -40,6 +40,8 @@ import { resolveToolAudience } from "@/lib/role-tools";
 import { QuickToolsDock } from "@/components/beranda/quick-tools-dock";
 import { TaskCalendarCard } from "@/components/beranda/task-calendar-card";
 import { wibYmd, type CalendarTask } from "@/lib/task-calendar";
+import { listMeetingMembers, serializeMeeting } from "@/lib/monev-meeting-server";
+import { canCreateMeeting } from "@/lib/monev-meeting-shared";
 import { BUSINESS_LINES, getCoFounderProfile } from "@/lib/team-profiles";
 import { formatRupiah, formatTanggalSingkat } from "@/lib/utils";
 
@@ -61,7 +63,8 @@ export default async function HomePage() {
   const { user, activeSprint, sprints, teamMembers, trashCount, financePendingCount } = await requirePageContext();
   await backfillLegacyTeamSubmissions();
 
-  const [sprintTasks, myTasksRaw, leads, ledgerRows, coFounders, calendarRows] = await Promise.all([
+  const canPlanMonev = canCreateMeeting(user.role);
+  const [sprintTasks, myTasksRaw, leads, ledgerRows, coFounders, calendarRows, calendarMeetingRows, meetingMembers] = await Promise.all([
     activeSprint
       ? prisma.task.findMany({
           where: { sprintId: activeSprint.id, deletedAt: null },
@@ -116,6 +119,13 @@ export default async function HomePage() {
         memberSubmissions: { select: { userId: true, status: true, isBlocked: true } },
       },
     }),
+    // Agenda Monev di kalender: rencana (PLANNED) & meeting terdokumentasi, 6 bulan terakhir ke depan.
+    prisma.monevMeetingNote.findMany({
+      where: { meetingDate: { gte: new Date(Date.now() - 183 * 24 * 3600 * 1000) } },
+      orderBy: { meetingDate: "asc" },
+      take: 300,
+    }),
+    canPlanMonev ? listMeetingMembers() : Promise.resolve([]),
   ]);
 
   const activeIds = coFounders.map((m) => m.id);
@@ -418,8 +428,14 @@ export default async function HomePage() {
           </Link>
         </section>
 
-        {/* Kalender Tugas — tenggat dari Papan Tugas (WIB) */}
-        <TaskCalendarCard tasks={calendarTasks} today={wibYmd(new Date())} />
+        {/* Kalender Tugas & Agenda Monev — tenggat Papan Tugas + rencana/meeting Monev (WIB) */}
+        <TaskCalendarCard
+          tasks={calendarTasks}
+          meetings={calendarMeetingRows.map(serializeMeeting)}
+          today={wibYmd(new Date())}
+          currentUser={{ id: user.id, role: user.role }}
+          meetingMembers={meetingMembers}
+        />
 
         {/* Perangkat Kerja Cepat — pintasan platform sesuai jabatan */}
         <QuickToolsDock

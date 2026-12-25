@@ -5,7 +5,9 @@ import { ROLE_META } from "@/lib/constants";
 import { getCoFounderProfile } from "@/lib/team-profiles";
 import {
   MEETING_TYPES,
+  MEETING_STATUSES,
   type MeetingActionItem,
+  type MeetingStatus,
   type MeetingAttendee,
   type MeetingDTO,
   type MeetingMember,
@@ -39,6 +41,7 @@ export function serializeMeeting(m: MonevMeetingNote): MeetingDTO {
     title: m.title,
     meetingDate: m.meetingDate.toISOString(),
     meetingType: (MEETING_TYPES as readonly string[]).includes(m.meetingType) ? (m.meetingType as MeetingType) : "ADHOC",
+    status: (MEETING_STATUSES as readonly string[]).includes(m.status) ? (m.status as MeetingStatus) : "COMPLETED",
     locationOrLink: m.locationOrLink,
     attendees: asArray<MeetingAttendee>(m.attendees),
     agendaSummary: m.agendaSummary,
@@ -78,6 +81,7 @@ export async function buildMeetingData(input: Partial<Input>, previousItems: Mee
   if (input.title !== undefined) data.title = input.title;
   if (input.meetingDate !== undefined) data.meetingDate = new Date(input.meetingDate);
   if (input.meetingType !== undefined) data.meetingType = input.meetingType;
+  if (input.status !== undefined) data.status = input.status;
   if (input.locationOrLink !== undefined) data.locationOrLink = input.locationOrLink || null;
   if (input.agendaSummary !== undefined) data.agendaSummary = input.agendaSummary;
   if (input.decisions !== undefined) data.decisions = input.decisions;

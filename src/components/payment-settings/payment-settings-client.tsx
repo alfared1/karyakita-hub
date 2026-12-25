@@ -109,7 +109,8 @@ export function PaymentSettingsClient({
 
           {active ? (
             <div className="mt-4 grid grid-cols-1 gap-5 md:grid-cols-[minmax(0,280px)_1fr] md:items-start">
-              <div className="mx-auto w-full max-w-[280px] rounded-[18px] border border-[rgba(15,76,58,0.10)] bg-white p-3 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+              {/* kk-keep-light: QRIS tetap berlatar putih di Mode Gelap agar mudah dipindai. */}
+              <div className="kk-keep-light mx-auto w-full max-w-[280px] rounded-[18px] border border-[rgba(15,76,58,0.10)] bg-white p-3 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
                 {/* eslint-disable-next-line @next/next/no-img-element -- gambar dari API sendiri, ukuran asli dipertahankan agar mudah dipindai */}
                 <img src={active.imageUrl} alt={`QRIS ${active.merchantName}`} className="aspect-square w-full object-contain" data-qris-image="" />
               </div>
@@ -385,7 +386,7 @@ function UploadQrisDialog({
         <span className={LABEL}>Gambar QRIS</span>
         <input ref={inputRef} type="file" accept={QRIS_ACCEPT} className="sr-only" onChange={(e) => pick(e.target.files?.[0] ?? null)} data-qris-file="" aria-label="Pilih gambar QRIS" />
         {preview ? (
-          <div className="rounded-[16px] border border-[rgba(15,76,58,0.12)] bg-white p-3">
+          <div className="kk-keep-light rounded-[16px] border border-[rgba(15,76,58,0.12)] bg-white p-3">
             {/* eslint-disable-next-line @next/next/no-img-element -- pratinjau lokal (blob) sebelum diunggah */}
             <img src={preview} alt="Pratinjau QRIS" className="mx-auto aspect-square w-full max-w-[240px] object-contain" data-qris-preview="" />
             <div className="mt-2 flex items-center justify-between gap-2 text-[12px] text-[#5F6B66]">

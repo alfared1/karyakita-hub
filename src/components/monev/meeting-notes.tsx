@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useId, useMemo, useState } from "react";
-import { CalendarClock, Check, ChevronDown, ClipboardList, Copy, Download, ExternalLink, Loader2, MapPin, Pencil, Plus, Search, Share2, Trash2, Users, X } from "lucide-react";
+import { CalendarClock, CalendarPlus, Check, ChevronDown, ClipboardList, NotebookPen, Copy, Download, ExternalLink, Loader2, MapPin, Pencil, Plus, Search, Share2, Trash2, Users, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { MobileSheet, useIsMobile } from "@/components/shared/mobile-sheet";
@@ -26,6 +26,8 @@ import {
   shortYmd,
 } from "@/lib/monev-meeting-shared";
 import { ExpandableTextarea } from "@/components/ui/expandable-textarea";
+import { MonevPlanForm, shareMeetingInvite } from "@/components/monev/monev-plan-form";
+import { notifyWorkspaceMutation } from "@/components/shared/auto-live-sync";
 
 type CurrentUser = { id: string; role: string; name: string };
 
@@ -41,6 +43,7 @@ const TYPE_TONE: Record<MeetingType, string> = {
   MINGGUAN: "bg-[#EEF5F2] text-[#0F4C3A] ring-[#0F4C3A]/15",
   BULANAN: "bg-[#FEF6E7] text-[#B45309] ring-[#B45309]/20",
   SPRINT_REVIEW: "bg-[#E8F1EE] text-[#15634D] ring-[#15634D]/20",
+  TARGET_PUBLIKASI: "bg-[#E0F2FE] text-[#0369A1] ring-[#0284C7]/20",
   ADHOC: "bg-[#F1F5F9] text-[#475569] ring-black/[0.06]",
 };
 
@@ -76,16 +79,23 @@ export function MeetingNotes({
   members,
   currentUser,
   initialOpenId,
+  initialCompleteId,
 }: {
   initialMeetings: MeetingDTO[];
   members: MeetingMember[];
   currentUser: CurrentUser;
   initialOpenId?: string | null;
+  /** Rencana (PLANNED) yang langsung dibuka di form notulensi, mis. dari Kalender Beranda. */
+  initialCompleteId?: string | null;
 }) {
   const [meetings, setMeetings] = useState(initialMeetings);
+  const [planOpen, setPlanOpen] = useState(false);
   const [filter, setFilter] = useState<"ALL" | MeetingType>("ALL");
   const [query, setQuery] = useState("");
-  const [form, setForm] = useState<null | { meeting: MeetingDTO | null }>(null);
+  const [form, setForm] = useState<null | { meeting: MeetingDTO | null }>(() => {
+    const plan = initialCompleteId ? initialMeetings.find((m) => m.id === initialCompleteId && m.status === "PLANNED") : null;
+    return plan && canEditMeeting(currentUser, plan) ? { meeting: plan } : null;
+  });
   const [detailId, setDetailId] = useState<string | null>(initialOpenId && initialMeetings.some((m) => m.id === initialOpenId) ? initialOpenId : null);
   const [toast, setToast] = useState<{ msg: string; tone: "ok" | "error" } | null>(null);
   const [lightbox, setLightbox] = useState<{ urls: string[]; index: number } | null>(null);
@@ -98,19 +108,23 @@ export function MeetingNotes({
     return () => window.clearTimeout(t);
   }, [toast]);
 
+  // Rencana (PLANNED) tampil di blok Jadwal Mendatang; riwayat hanya notulensi yang sudah dicatat.
+  const planned = useMemo(() => meetings.filter((m) => m.status === "PLANNED").sort((a, b) => a.meetingDate.localeCompare(b.meetingDate)), [meetings]);
+  const documented = useMemo(() => meetings.filter((m) => m.status !== "PLANNED"), [meetings]);
+
   const counts = useMemo(() => {
-    const c: Record<string, number> = { ALL: meetings.length };
-    for (const t of MEETING_TYPES) c[t] = meetings.filter((m) => m.meetingType === t).length;
+    const c: Record<string, number> = { ALL: documented.length };
+    for (const t of MEETING_TYPES) c[t] = documented.filter((m) => m.meetingType === t).length;
     return c;
-  }, [meetings]);
+  }, [documented]);
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return meetings
+    return documented
       .filter((m) => filter === "ALL" || m.meetingType === filter)
       .filter((m) => !q || [m.title, m.agendaSummary, m.decisions].some((t) => t.toLowerCase().includes(q)))
       .sort((a, b) => b.meetingDate.localeCompare(a.meetingDate));
-  }, [meetings, filter, query]);
+  }, [documented, filter, query]);
 
   const detail = detailId ? meetings.find((m) => m.id === detailId) ?? null : null;
   const upsert = (m: MeetingDTO) => setMeetings((list) => (list.some((x) => x.id === m.id) ? list.map((x) => (x.id === m.id ? m : x)) : [m, ...list]));
@@ -154,9 +168,14 @@ export function MeetingNotes({
             </p>
           </div>
           {canCreate && (
-            <button type="button" onClick={() => setForm({ meeting: null })} className={cn(BTN_PRIMARY, "md:w-auto")} data-meeting-create="">
-              <Plus className="h-4 w-4" /> Catat Meeting Baru
-            </button>
+            <div className="grid w-full grid-cols-2 gap-2.5 md:flex md:w-auto">
+              <button type="button" onClick={() => setPlanOpen(true)} className={cn(BTN_SECONDARY, "md:w-auto md:px-4")} data-meeting-plan-create="">
+                <CalendarPlus className="h-4 w-4" /> Rencana Monev
+              </button>
+              <button type="button" onClick={() => setForm({ meeting: null })} className={cn(BTN_PRIMARY, "md:w-auto")} data-meeting-create="">
+                <Plus className="h-4 w-4" /> Catat Meeting
+              </button>
+            </div>
           )}
         </div>
 
@@ -194,12 +213,38 @@ export function MeetingNotes({
         </div>
       </div>
 
+      <section className="apple-card space-y-3 p-4 sm:p-5" aria-labelledby="meeting-plans-title" data-meeting-plans={planned.length}>
+        <div className="flex items-center gap-2">
+          <span className="h-2 w-2 rounded-full bg-[#0284C7] dark:bg-[#38BDF8]" aria-hidden />
+          <h3 id="meeting-plans-title" className="font-heading text-[15.5px] font-semibold text-[#1D1D1F]">Jadwal &amp; Rencana Monev Mendatang</h3>
+          <span className="ml-auto text-[12.5px] tabular-nums text-[#64748B]">{planned.length} rencana</span>
+        </div>
+        {planned.length === 0 ? (
+          <p className="text-[13px] leading-relaxed text-[#64748B]" data-meeting-plans-empty="">
+            Belum ada rencana Monev. {canCreate ? "Jadwalkan dari tombol Rencana Monev di atas atau dari Kalender Beranda." : "CEO atau COO dapat menjadwalkannya dari Kalender Beranda."}
+          </p>
+        ) : (
+          <ul className="grid grid-cols-1 gap-3 md:grid-cols-2" data-meeting-plan-list="">
+            {planned.map((m) => (
+              <PlanCard
+                key={m.id}
+                meeting={m}
+                members={members}
+                canComplete={canEditMeeting(currentUser, m)}
+                onComplete={() => setForm({ meeting: m })}
+                onShare={() => shareMeetingInvite(m)}
+              />
+            ))}
+          </ul>
+        )}
+      </section>
+
       {visible.length === 0 ? (
         <div className="rounded-3xl border border-dashed border-[#0F4C3A]/20 bg-white px-6 py-10 text-center" data-meeting-empty="">
           <ClipboardList className="mx-auto h-8 w-8 text-[#0F4C3A]/40" strokeWidth={1.5} />
-          <p className="mt-2 font-semibold text-[#18221F]">{meetings.length === 0 ? "Belum ada catatan meeting" : "Tidak ada catatan yang cocok"}</p>
+          <p className="mt-2 font-semibold text-[#18221F]">{documented.length === 0 ? "Belum ada catatan meeting" : "Tidak ada catatan yang cocok"}</p>
           <p className="mx-auto mt-1 max-w-sm text-[13px] text-[#5F6B66]">
-            {meetings.length === 0 ? (canCreate ? "Catat rapat Monev pertama: peserta, keputusan, dan tindak lanjut beserta PIC-nya." : "Notulensi rapat akan muncul di sini setelah CEO atau COO mencatatnya.") : "Ubah kata kunci atau filter tipe meeting."}
+            {documented.length === 0 ? (canCreate ? "Catat rapat Monev pertama: peserta, keputusan, dan tindak lanjut beserta PIC-nya." : "Notulensi rapat akan muncul di sini setelah CEO atau COO mencatatnya.") : "Ubah kata kunci atau filter tipe meeting."}
           </p>
         </div>
       ) : (
@@ -240,12 +285,31 @@ export function MeetingNotes({
           upsert(m);
           setForm(null);
           setFilter("ALL");
+          notifyWorkspaceMutation();
+          // Notulensi dari rencana: bersihkan ?completeId agar reload tidak membuka form lagi.
+          const url = new URL(window.location.href);
+          if (url.searchParams.has("completeId")) {
+            url.searchParams.delete("completeId");
+            window.history.replaceState(null, "", url.toString());
+          }
           // Langsung tawarkan bagikan notulensi ke Grup WA Tim KaryaKita.
           setShareFor(m);
         }}
       />
 
       <SharePrompt meeting={shareFor} onClose={() => setShareFor(null)} onShare={share} />
+
+      <MonevPlanForm
+        open={planOpen}
+        date={todayWibYmd()}
+        members={members}
+        currentUserId={currentUser.id}
+        onClose={() => setPlanOpen(false)}
+        onSaved={(m) => {
+          upsert(m);
+          notifyWorkspaceMutation();
+        }}
+      />
 
       <MeetingPhotoLightbox
         urls={lightbox?.urls ?? []}
@@ -272,11 +336,71 @@ export function MeetingNotes({
 
 /* ───────────────────────── Kartu ───────────────────────── */
 
+const WIB_YMD = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta", year: "numeric", month: "2-digit", day: "2-digit" });
+const todayWibYmd = () => WIB_YMD.format(new Date());
+
+/** Kartu rencana Monev (PLANNED): ubah 1 klik menjadi notulensi + foto bukti, atau bagikan undangan. */
+function PlanCard({
+  meeting: m,
+  members,
+  canComplete,
+  onComplete,
+  onShare,
+}: {
+  meeting: MeetingDTO;
+  members: MeetingMember[];
+  canComplete: boolean;
+  onComplete: () => void;
+  onShare: () => void;
+}) {
+  const link = isMeetingLink(m.locationOrLink) ? m.locationOrLink : null;
+  const past = new Date(m.meetingDate).getTime() < Date.now();
+  return (
+    <li className="flex min-w-0 flex-col gap-3 rounded-3xl border border-[#0284C7]/20 bg-white p-4 dark:border-[#38BDF8]/25 dark:bg-[#0F1D19]" data-meeting-plan={m.id}>
+      <div className="flex flex-wrap items-center gap-2">
+        <TypeBadge type={m.meetingType} />
+        <span className="inline-flex items-center rounded-full bg-[#E0F2FE] px-2.5 py-0.5 text-[11.5px] font-semibold text-[#0369A1]" data-plan-status="">
+          {past ? "Menunggu Notulensi" : "Rencana"}
+        </span>
+      </div>
+      <div className="min-w-0">
+        <h4 className="break-words font-heading text-[15.5px] font-semibold leading-snug text-[#0F172A]">{m.title}</h4>
+        <p className="mt-1 flex items-center gap-1 text-[12.5px] tabular-nums text-[#64748B]">
+          <CalendarClock className="h-3.5 w-3.5 shrink-0" /> {meetingWhen(m.meetingDate)}
+        </p>
+        {m.locationOrLink && (
+          <p className="mt-1 flex min-w-0 items-center gap-1 text-[12.5px] text-[#64748B]">
+            <MapPin className="h-3.5 w-3.5 shrink-0" />
+            {link ? (
+              <a href={link} target="_blank" rel="noopener noreferrer" className="truncate font-semibold text-[#0284C7] hover:underline">{link.replace(/^https?:\/\//, "")}</a>
+            ) : (
+              <span className="truncate">{m.locationOrLink}</span>
+            )}
+          </p>
+        )}
+        <div className="mt-2">
+          <AttendeeStack meeting={m} members={members} label="diundang" />
+        </div>
+      </div>
+      <div className={cn("mt-auto grid w-full gap-2", canComplete ? "grid-cols-2" : "grid-cols-1")} data-plan-actions="">
+        <button type="button" onClick={onShare} className={BTN_SECONDARY} data-plan-invite="">
+          <Share2 className="h-4 w-4" /> Undangan WA
+        </button>
+        {canComplete && (
+          <button type="button" onClick={onComplete} className={cn(BTN_PRIMARY, "whitespace-normal px-2 text-center leading-tight")} data-plan-complete="">
+            <NotebookPen className="h-4 w-4 shrink-0" /> Catat Notulensi &amp; Upload Bukti
+          </button>
+        )}
+      </div>
+    </li>
+  );
+}
+
 function TypeBadge({ type }: { type: MeetingType }) {
   return <span className={cn("inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-[11.5px] font-semibold ring-1 ring-inset", TYPE_TONE[type])} data-meeting-type={type}>{MEETING_TYPE_LABEL[type]}</span>;
 }
 
-function AttendeeStack({ meeting, members }: { meeting: MeetingDTO; members: MeetingMember[] }) {
+function AttendeeStack({ meeting, members, label = "hadir" }: { meeting: MeetingDTO; members: MeetingMember[]; label?: string }) {
   const color = (id: string) => members.find((x) => x.id === id)?.avatarColor ?? "#0F4C3A";
   const shown = meeting.attendees.slice(0, 5);
   return (
@@ -289,7 +413,7 @@ function AttendeeStack({ meeting, members }: { meeting: MeetingDTO; members: Mee
           <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#F2F7F5] text-[11px] font-semibold text-[#0F4C3A] ring-2 ring-white">+{meeting.attendees.length - shown.length}</span>
         )}
       </div>
-      <span className="text-[12.5px] text-[#64748B]">{meeting.attendees.length} hadir</span>
+      <span className="text-[12.5px] text-[#64748B]">{meeting.attendees.length} {label}</span>
     </div>
   );
 }
@@ -567,6 +691,11 @@ let keySeq = 0;
 const newItem = (): DraftItem => ({ key: `n${++keySeq}`, task: "", picId: "", dueDate: "", done: false });
 
 function draftFrom(m: MeetingDTO | null, currentUserId: string): Draft {
+  if (m && m.status === "PLANNED" && m.actionItems.length === 0) return { ...draftFromRaw(m, currentUserId), items: [newItem()] };
+  return draftFromRaw(m, currentUserId);
+}
+
+function draftFromRaw(m: MeetingDTO | null, currentUserId: string): Draft {
   if (!m) return { title: "", meetingDate: nowWibInput(), meetingType: "MINGGUAN", locationOrLink: "", attendeeIds: [currentUserId], agendaSummary: "", decisions: "", items: [newItem()], photos: [] };
   return {
     title: m.title,
@@ -625,6 +754,8 @@ function MeetingForm({
       title: d.title,
       meetingDate: d.meetingDate ? fromWibInput(d.meetingDate) : "",
       meetingType: d.meetingType,
+      // Menyimpan form notulensi selalu menjadikan catatan "COMPLETED" (rencana → terdokumentasi).
+      status: "COMPLETED" as const,
       locationOrLink: d.locationOrLink.trim() || null,
       attendeeIds: d.attendeeIds,
       agendaSummary: d.agendaSummary,
@@ -776,7 +907,8 @@ function MeetingForm({
     </div>
   );
 
-  const title = meeting ? "Edit Catatan Meeting" : "Catat Meeting Baru";
+  const completing = meeting?.status === "PLANNED";
+  const title = completing ? "Catat Notulensi & Upload Bukti" : meeting ? "Edit Catatan Meeting" : "Catat Meeting Baru";
 
   if (mobile) {
     return (

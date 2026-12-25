@@ -17,6 +17,8 @@ import type { AiConversation, AiUser } from "./types";
 import { IconButton, PopItem, PopMenu, PortalContext } from "./ui";
 import { useAiChat } from "./use-ai-chat";
 import "./ai-workspace.css";
+import { useResolvedTheme } from "@/components/shared/theme-control";
+import { setThemePref } from "@/lib/theme";
 
 const MODES: Record<AiMode, { label: string; hint: string }> = {
   cepat: { label: "Cepat", hint: "Tugas harian dan jawaban ringkas" },
@@ -65,7 +67,8 @@ function Workspace({ user }: { user: AiUser }) {
   const isDesktop = useSyncExternalStore(subscribeDesktop, () => window.matchMedia(DESKTOP).matches, () => true);
 
   const [container, setContainer] = useState<HTMLElement | null>(null);
-  const [theme, setTheme] = useState<"light" | "dark">(() => (readPref("kk_ai_theme") === "dark" ? "dark" : "light"));
+  // Mengikuti tema global Hub (Terang | Gelap | Otomatis) agar tidak ada dua pengaturan tema.
+  const theme = useResolvedTheme();
   const [sidebarOpen, setSidebarOpen] = useState(() => readPref("kk_ai_sidebar") !== "closed");
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [voiceOpen, setVoiceOpen] = useState(false);
@@ -104,9 +107,7 @@ function Workspace({ user }: { user: AiUser }) {
   }
 
   function toggleTheme() {
-    const next = theme === "dark" ? "light" : "dark";
-    setTheme(next);
-    writePref("kk_ai_theme", next);
+    setThemePref(theme === "dark" ? "light" : "dark");
   }
 
   function leaveConversation(action: () => void) {

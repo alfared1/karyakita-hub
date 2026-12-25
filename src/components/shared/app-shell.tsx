@@ -36,12 +36,15 @@ import type { ShareableTask } from "@/lib/shareTaskToWhatsApp";
 import { KaryaLogo } from "@/components/shared/karya-logo";
 import { FirstRunOnboarding } from "@/components/FirstRunOnboarding";
 import { LogoutConfirmDialog } from "@/components/auth/logout-dialog";
-import { TaskCreateDialog } from "@/components/tugas/task-create-dialog";
+import { TaskCreateDialog, type TaskComposerPrefill } from "@/components/tugas/task-create-dialog";
+import { QUICK_TASK_EVENT, type QuickTaskRequest } from "@/lib/quick-task-event";
+import { getSprintWeekFromDate } from "@/lib/sprint-week";
 import { FloatingAIAssistant } from "@/components/FloatingAIAssistant";
 import { UserAvatar } from "@/components/shared/user-avatar";
 import { CommandSearch } from "@/components/shared/command-search";
 import { AutoLiveSync, notifyWorkspaceMutation } from "@/components/shared/auto-live-sync";
 import { ExamModeSwitch } from "@/components/shared/exam-mode-switch";
+import { ThemeSegmentedControl } from "@/components/shared/theme-control";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { PullDownMenu } from "@/components/ui/pulldown-menu";
@@ -148,8 +151,21 @@ export function AppShell({
     setExamMode(activeSprint?.isAcademicFreeze ?? false);
   }, [activeSprint?.isAcademicFreeze]);
 
+  const [quickPrefill, setQuickPrefill] = useState<(TaskComposerPrefill & { stay?: boolean }) | null>(null);
   const openQuickTask = useCallback(() => {
+    setQuickPrefill(null);
     setQuickTaskOpen(true);
+  }, []);
+
+  // Kalender Beranda → "+ Tambah Tugas": tenggat & Pekan Sprint terisi dari tanggal terpilih.
+  useEffect(() => {
+    const onRequest = (e: Event) => {
+      const { dueDate, stay } = (e as CustomEvent<QuickTaskRequest>).detail;
+      setQuickPrefill({ title: "", description: "", assignScope: "INDIVIDUAL", assigneeId: null, dueDate, week: getSprintWeekFromDate(dueDate), stay });
+      setQuickTaskOpen(true);
+    };
+    window.addEventListener(QUICK_TASK_EVENT, onRequest);
+    return () => window.removeEventListener(QUICK_TASK_EVENT, onRequest);
   }, []);
 
   function startRouteFeedback(href: string) {
@@ -202,6 +218,13 @@ export function AppShell({
   function handleQuickCreated(task: ShareableTask) {
     setQuickTaskOpen(false);
     notifyWorkspaceMutation();
+    if (quickPrefill?.stay) {
+      // Dari Kalender Beranda: tetap di halaman; titik tugas baru muncul lewat refresh data server.
+      setQuickPrefill(null);
+      announceTaskCreated(task, { persist: false });
+      router.refresh();
+      return;
+    }
     // Toast "Tugas dibuat · Bagikan ke WA": ikut pindah halaman lewat sessionStorage bila perlu.
     announceTaskCreated(task, { persist: pathname !== "/tugas" });
     if (pathname !== "/tugas") {
@@ -336,6 +359,11 @@ export function AppShell({
             className="w-full"
           />
         )}
+
+        <div data-sidebar-theme="">
+          <p className="mb-1.5 px-1 text-[10.5px] font-semibold uppercase tracking-wider text-[#6E6E73]">Tema</p>
+          <ThemeSegmentedControl size="sm" />
+        </div>
 
         <PullDownMenu
           side="top"
@@ -477,10 +505,11 @@ export function AppShell({
       <div className="flex min-h-screen flex-col lg:pl-60 print:pl-0">
         <MobileTopBar
           title={("mobileLabel" in currentNav && currentNav.mobileLabel) || currentNav.label}
-          user={user}
+          user={{ name: user.name, avatarColor: user.avatarColor, role: user.role, displayName: user.fullName || activeProfile?.displayName || user.name }}
           loading={Boolean(navigatingHref)}
           onSearch={() => setSearchOpen(true)}
           onAccount={() => setAccountOpen(true)}
+          onLogout={() => setLogoutOpen(true)}
         />
 
         {/* Mobile: Top Bar kaca melayang (fixed). Ruang ini + pt-6 main = 4.75rem + safe-area,
@@ -648,6 +677,7 @@ export function AppShell({
         title="Tambah Tugas Baru"
         description="Buat tugas baru untuk sprint tanpa meninggalkan halaman ini."
         onCreated={handleQuickCreated}
+        prefill={quickPrefill}
       />
 
       <FloatingAIAssistant fabVisible={fabVisible} />

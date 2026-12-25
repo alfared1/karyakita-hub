@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -27,6 +28,7 @@ import { toggleAIAssistant } from "@/components/FloatingAIAssistant";
 import { ROLE_META } from "@/lib/constants";
 import { UserAvatar } from "@/components/shared/user-avatar";
 import { ExamModeSwitch } from "@/components/shared/exam-mode-switch";
+import { ThemePreviewSwatches, ThemeSegmentedControl } from "@/components/shared/theme-control";
 import { MobileSheet } from "@/components/shared/mobile-sheet";
 import { lensMemory } from "@/components/shared/mobile-chrome-store";
 
@@ -55,12 +57,14 @@ export function MobileTopBar({
   user,
   onSearch,
   onAccount,
+  onLogout,
   loading,
 }: {
   title: string;
-  user: { name: string; avatarColor: string };
+  user: { name: string; avatarColor: string; displayName: string; role: Role };
   onSearch: () => void;
   onAccount: () => void;
+  onLogout: () => void;
   loading: boolean;
 }) {
   const pathname = usePathname();
@@ -117,18 +121,72 @@ export function MobileTopBar({
               <KaryaKitaAIIcon size={28} variant="inverse" className="hidden dark:block" />
             </button>
           )}
-          <button
-            type="button"
-            aria-label="Buka akun & menu lainnya"
-            onClick={onAccount}
-            data-topbar-avatar=""
-            className="liquid-glass pointer-events-auto h-11 w-11 overflow-hidden rounded-full p-0.5 transition active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/35"
-          >
-            <UserAvatar name={user.name} avatarColor={user.avatarColor} size="sm" className="h-full w-full text-[13px] ring-0" />
-          </button>
+          <AvatarQuickMenu user={user} onAccount={onAccount} onLogout={onLogout} />
         </div>
       </header>
     </>
+  );
+}
+
+/**
+ * Menu avatar Top Bar (1 ketuk): tema Terang | Gelap | Otomatis langsung di atas pintasan Akun & Keluar.
+ * Top Bar tetap 4 elemen; tidak ada tombol tema tambahan di kapsul kaca.
+ */
+function AvatarQuickMenu({
+  user,
+  onAccount,
+  onLogout,
+}: {
+  user: { name: string; avatarColor: string; displayName: string; role: Role };
+  onAccount: () => void;
+  onLogout: () => void;
+}) {
+  const item =
+    "flex min-h-[46px] cursor-pointer select-none items-center gap-3 rounded-[14px] px-3 text-[14px] font-medium outline-none transition-colors data-[highlighted]:bg-[#0F4C3A]/[0.08] dark:data-[highlighted]:bg-white/[0.07]";
+  return (
+    <DropdownMenu.Root modal={false}>
+      <DropdownMenu.Trigger asChild>
+        <button
+          type="button"
+          aria-label="Buka menu akun & tema"
+          data-topbar-avatar=""
+          className="liquid-glass pointer-events-auto h-11 w-11 overflow-hidden rounded-full p-0.5 transition active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/35"
+        >
+          <UserAvatar name={user.name} avatarColor={user.avatarColor} size="sm" className="h-full w-full text-[13px] ring-0" />
+        </button>
+      </DropdownMenu.Trigger>
+      <DropdownMenu.Portal>
+        <DropdownMenu.Content
+          align="end"
+          sideOffset={10}
+          collisionPadding={12}
+          data-avatar-menu=""
+          className="liquid-glass z-[60] w-[min(300px,calc(100vw-24px))] rounded-[22px] p-2 text-[#1D1D1F] data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 dark:text-[#F1F5F9]"
+        >
+          <div className="flex items-center gap-2.5 px-2 pb-2.5 pt-1.5">
+            <UserAvatar name={user.name} avatarColor={user.avatarColor} size="sm" />
+            <div className="min-w-0">
+              <p className="truncate text-[14px] font-semibold">{user.displayName}</p>
+              <p className="truncate text-[11.5px] text-[#64748B]">{ROLE_META[user.role]?.label ?? user.role}</p>
+            </div>
+          </div>
+          <div className="px-1 pb-2">
+            <p className="mb-1.5 px-1 text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">Tema Tampilan</p>
+            <ThemeSegmentedControl size="sm" />
+          </div>
+          <DropdownMenu.Separator className="mx-1 my-1 h-px bg-black/[0.07] dark:bg-white/10" />
+          <DropdownMenu.Item onSelect={onAccount} className={item} data-avatar-menu-account="">
+            <CircleUserRound className="h-[18px] w-[18px] text-[#0F4C3A] dark:text-[#34D399]" strokeWidth={1.8} />
+            <span className="flex-1">Akun &amp; Menu</span>
+            <ChevronRight className="h-4 w-4 text-slate-400" />
+          </DropdownMenu.Item>
+          <DropdownMenu.Item onSelect={onLogout} className={cn(item, "text-[#B45309]")} data-avatar-menu-logout="">
+            <LogOut className="h-[18px] w-[18px]" strokeWidth={1.8} />
+            <span className="flex-1 font-semibold">Keluar dari Akun</span>
+          </DropdownMenu.Item>
+        </DropdownMenu.Content>
+      </DropdownMenu.Portal>
+    </DropdownMenu.Root>
   );
 }
 
@@ -398,6 +456,17 @@ export function MobileAccountSheet({
           <ExamModeSwitch checked={exam.checked} disabled={exam.disabled} loading={exam.loading} onToggle={exam.onToggle} className="w-full" />
         </div>
       )}
+
+      <section className="mt-3 rounded-2xl border border-[#0F4C3A]/10 bg-white p-3.5" data-account-theme="">
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="font-heading text-[14.5px] font-semibold text-[#0F172A]">Tampilan &amp; Tema</p>
+            <p className="mt-0.5 text-[12px] leading-snug text-[#64748B]">Otomatis mengikuti pengaturan terang/gelap perangkat Anda.</p>
+          </div>
+        </div>
+        <ThemePreviewSwatches />
+        <ThemeSegmentedControl className="mt-3" />
+      </section>
 
       <p className="mb-1.5 mt-4 px-1 text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">Menu Lainnya</p>
       <ul className="divide-y divide-[#0F4C3A]/[0.06] overflow-hidden rounded-2xl border border-[#0F4C3A]/10 bg-white">

@@ -21,7 +21,7 @@ export function MobileRouteChrome() {
   if (!snap || !title) return null;
   return (
     <div data-route-chrome="">
-      <MobileTopBar title={title} user={snap.user} loading onSearch={noop} onAccount={noop} />
+      <MobileTopBar title={title} user={{ ...snap.user, displayName: snap.user.name, role: snap.role }} loading onSearch={noop} onAccount={noop} onLogout={noop} />
       <MobileBottomNav
         role={snap.role}
         user={snap.user}

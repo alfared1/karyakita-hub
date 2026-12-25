@@ -1,7 +1,8 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/components/auth/auth-provider";
+import { THEME_COLOR, THEME_INIT_SCRIPT } from "@/lib/theme";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -24,14 +25,23 @@ export const metadata: Metadata = {
   },
 };
 
+export const viewport: Viewport = {
+  themeColor: THEME_COLOR.light,
+};
+
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="id" className={`${inter.variable} ${plusJakarta.variable}`}>
-      <body className="min-h-screen bg-[#F5F5F7] text-[#1D1D1F] antialiased selection:bg-[#EEF5F2] selection:text-[#0F4C3A]">
+    // suppressHydrationWarning: class `dark` & style color-scheme dipasang skrip tema sebelum hidrasi.
+    <html lang="id" className={`${inter.variable} ${plusJakarta.variable}`} suppressHydrationWarning>
+      <head>
+        {/* Anti-kedip: tema tersimpan diterapkan sebelum render pertama (zero FOUC). */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
+      <body className="kk-canvas min-h-screen bg-[#F5F5F7] text-[#1D1D1F] antialiased selection:bg-[#EEF5F2] selection:text-[#0F4C3A]">
         <AuthProvider>{children}</AuthProvider>
       </body>
     </html>
