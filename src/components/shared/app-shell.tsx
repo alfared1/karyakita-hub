@@ -434,7 +434,7 @@ export function AppShell({
   );
 
   return (
-    <div className="min-h-screen overflow-x-hidden">
+    <div className="min-h-screen overflow-x-hidden supports-[overflow:clip]:overflow-x-clip">
       <AutoLiveSync />
       {navigatingHref && (
         <div

@@ -26,7 +26,7 @@ import { PopUpSelect } from "@/components/ui/popup-select";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { SlideOverSheet } from "@/components/ui/sheet";
 import { ExpandableTextarea } from "@/components/ui/expandable-textarea";
-import { DONE_FORBIDDEN, autoSubmitStatus, isAllTeamTask, isAwaitingReview, isMemberAwaitingReview, taskPermissions, teamProgress } from "@/lib/task-permissions";
+import { autoSubmitStatus, isAllTeamTask, isAwaitingReview, isMemberAwaitingReview, taskPermissions, teamProgress } from "@/lib/task-permissions";
 import { UserAvatar } from "@/components/shared/user-avatar";
 import { Chip, ChipRow, M_ROW, MobilePrimaryButton, MobileSheet, useIsMobile } from "@/components/shared/mobile-sheet";
 import { TaskCreateDialog } from "@/components/tugas/task-create-dialog";
@@ -271,6 +271,99 @@ function AssigneeInline({ task, showDivision = false }: { task: TaskItem; showDi
   );
 }
 
+/** Zona 3 kartu Daftar Tugas: progres tugas Seluruh Tim (penuh lebar, tanpa ruang kosong di bawahnya). */
+function TeamProgressBlock({ task, activeIds, meId, indicators }: { task: TaskItem; activeIds: string[]; meId: string; indicators?: React.ReactNode }) {
+  const p = teamProgress(task.memberSubmissions ?? [], activeIds);
+  const myStatus = task.memberSubmissions?.find((m) => m.userId === meId)?.status ?? TaskStatus.TODO;
+  const pct = p.total ? Math.round((p.done / p.total) * 100) : 0;
+  return (
+    <div className="mt-3.5 w-full rounded-xl bg-[#F4F8F6] px-3.5 py-2.5 dark:bg-[#13241E]" data-team-progress={`${p.done}/${p.total}`}>
+      <div className="mb-2 flex items-center justify-between gap-2 text-xs">
+        <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[#4A5D56] dark:text-[#9DB0A8]">
+          {indicators}
+          <span className="font-semibold tabular-nums text-[#0F4C3A] dark:text-[#6EE7B7]">{p.done}/{p.total} Selesai</span>
+          {p.review > 0 && <span className="tabular-nums">· {p.review} Menunggu Review</span>}
+          {p.blocked > 0 && <span className="tabular-nums text-[#B45309] dark:text-[#FBBF24]">· {p.blocked} Terkendala</span>}
+        </span>
+        <span className="shrink-0 tabular-nums text-[#4A5D56] dark:text-[#9DB0A8]" data-team-progress-pct="">{pct}%</span>
+      </div>
+      <div className="h-2 w-full overflow-hidden rounded-full bg-[#DCE7E1] dark:bg-[#1F362E]" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label={`Progres tim ${p.done} dari ${p.total} selesai`}>
+        <div className="h-full rounded-full bg-[#0F4C3A] transition-all duration-300 dark:bg-[#10B981]" style={{ width: `${pct}%` }} />
+      </div>
+      <p className="mt-2 text-[11.5px] leading-none text-[#4A5D56] dark:text-[#9DB0A8]">
+        Status Anda:{" "}
+        <span className="font-semibold text-[#111C18] dark:text-[#F1F5F3]" data-team-my-status={myStatus}>
+          {TASK_STATUS_META[myStatus].label}
+        </span>
+      </p>
+    </div>
+  );
+}
+
+/**
+ * Zona 2 kartu Daftar Tugas: pratinjau 3 baris. Tombol "Selengkapnya" hanya muncul bila deskripsi
+ * panjang (>140 karakter) DAN benar-benar terpotong pada lebar kartu saat ini.
+ */
+function CardDescription({ text, expanded, onToggle }: { text: string; expanded: boolean; onToggle: () => void }) {
+  const ref = React.useRef<HTMLParagraphElement>(null);
+  const [clamped, setClamped] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const check = () => setClamped(el.scrollHeight > el.clientHeight + 1);
+    check();
+    const ro = new ResizeObserver(check);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [text, expanded]);
+  const showToggle = text.length > 140 && (expanded || clamped);
+  return (
+    <div className="min-w-0">
+      <p
+        ref={ref}
+        className={cn(
+          "mt-2 max-w-[75ch] whitespace-pre-line break-words text-sm leading-relaxed text-[#4A5D56] dark:text-[#9DB0A8]",
+          !expanded && "line-clamp-3"
+        )}
+        data-task-card-desc=""
+        data-expanded={expanded ? "true" : "false"}
+      >
+        {text}
+      </p>
+      {showToggle && (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onToggle();
+          }}
+          aria-expanded={expanded}
+          className="relative z-10 -my-1 -ml-1 inline-flex min-h-[44px] min-w-[44px] items-center rounded-lg px-1 text-[13px] font-semibold text-[#0F4C3A] transition hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/40 active:opacity-70 dark:text-[#6EE7B7]"
+          data-task-desc-toggle=""
+        >
+          {expanded ? "Ringkas" : "Selengkapnya"}
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** Zona 4 (kiri) untuk tugas Seluruh Tim: tumpukan avatar mini + jumlah anggota yang dihitung. */
+function TeamOwnerInline({ members }: { members: TeamMemberOption[] }) {
+  return (
+    <div className="flex min-w-0 items-center gap-2.5" data-team-owner="">
+      <span className="flex shrink-0 -space-x-2" aria-hidden>
+        {members.slice(0, 3).map((m) => (
+          <UserAvatar key={m.id} name={m.name} avatarColor={m.avatarColor} size="sm" className="ring-2 ring-white dark:ring-[#0F1D19]" />
+        ))}
+      </span>
+      <span className="truncate text-sm font-medium text-[#111C18] dark:text-[#F1F5F3]" data-all-team-badge="">
+        Tim KaryaKita ({members.length} Anggota)
+      </span>
+    </div>
+  );
+}
+
 
 export function TaskBoardClient({
   initialTasks,
@@ -342,6 +435,15 @@ export function TaskBoardClient({
   const [openedId, setOpenedId] = useState<string | null>(initialTaskId && initialSelected?.id === initialTaskId ? initialTaskId : null);
   const startRequested = React.useRef(new Set<string>());
   const statusOnlyRefresh = React.useRef(false);
+  // Kartu Daftar Tugas yang deskripsinya sedang dibuka penuh ("Selengkapnya").
+  const [expandedDesc, setExpandedDesc] = useState<Set<string>>(() => new Set());
+  const toggleDesc = (id: string) =>
+    setExpandedDesc((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
   const [editAssigneeId, setEditAssigneeId] = useState(
     initialSelected?.assigneeId ?? currentUser.id
   );
@@ -368,7 +470,8 @@ export function TaskBoardClient({
   /** Hak akses tugas (sumber yang sama dengan API): definisi khusus pembuat, progres untuk penerima & pembuat. */
   const permsOf = (t: TaskItem) => taskPermissions(t, currentUser);
   // Progres Seluruh Tim hanya menghitung anggota aktif yang sudah mengklaim akun (sama dengan API).
-  const activeIds = useMemo(() => members.filter((m) => m.claimed !== false).map((m) => m.id), [members]);
+  const claimedMembers = useMemo(() => members.filter((m) => m.claimed !== false), [members]);
+  const activeIds = useMemo(() => claimedMembers.map((m) => m.id), [claimedMembers]);
   const mySubOf = (t: TaskItem) => t.memberSubmissions?.find((m) => m.userId === currentUser.id) ?? null;
   const progressOf = (t: TaskItem): ProgressView => {
     if (!isAllTeamTask(t)) {
@@ -585,35 +688,18 @@ export function TaskBoardClient({
   const editHasEvidence = () =>
     editLinks.length > 0 || editSlots.some((x) => x.item) || commitLinkDraft(editLinks, linkDraft, newLinkId).added;
 
-  function handleStatusButtonClick(nextStatus: TaskStatus | "BLOCKED") {
-    // statusTouched hanya ditandai bila pilihan diterima; klik yang ditolak (mis. belum ada bukti)
-    // tidak boleh mematikan kenaikan status otomatis saat hasil dikumpulkan.
-    if (nextStatus === "BLOCKED") {
-      // Penerima (tanpa tombol status): Terkendala berfungsi sebagai sakelar.
-      if (editBlocked && selectedTask && !permsOf(selectedTask).canDecide) {
-        setEditBlocked(false);
-        setDriveError(null);
-        return;
-      }
-      setStatusTouched(true);
-      setEditBlocked(true);
-      if (editStatus === TaskStatus.IN_REVIEW || editStatus === TaskStatus.DONE) setEditStatus(TaskStatus.IN_PROGRESS);
-      setDriveError(null);
-      return;
-    }
-    if (nextStatus === TaskStatus.DONE && selectedTask && !permsOf(selectedTask).canDecide) {
-      triggerDriveShake(DONE_FORBIDDEN);
-      return;
-    }
-    if ((nextStatus === TaskStatus.IN_REVIEW || nextStatus === TaskStatus.DONE) && !editHasEvidence()) {
-      triggerDriveShake(EVIDENCE_REQUIRED);
+  /** Terkendala = sakelar (status lain diatur otomatis oleh sistem, tanpa tombol pilihan). */
+  function handleToggleBlocked() {
+    setDriveError(null);
+    if (editBlocked) {
+      setEditBlocked(false);
       return;
     }
     setStatusTouched(true);
-    setDriveError(null);
-    setEditBlocked(false);
-    setEditStatus(nextStatus);
+    setEditBlocked(true);
+    if (editStatus === TaskStatus.IN_REVIEW || editStatus === TaskStatus.DONE) setEditStatus(TaskStatus.IN_PROGRESS);
   }
+
 
   async function handleSaveTask(e: React.FormEvent) {
     e.preventDefault();
@@ -898,7 +984,6 @@ export function TaskBoardClient({
     const perms = permsOf(selectedTask);
     const executor = perms.canProgress;
     const reviewer = perms.canReview;
-    const canEditMeta = perms.canProgress;
     const owner = perms.canEditDefinition;
     const team = isAllTeam(selectedTask);
     const pv = progressOf(selectedTask);
@@ -986,23 +1071,39 @@ export function TaskBoardClient({
         : null;
     const autoHint = autoCandidate === TaskStatus.IN_REVIEW || autoCandidate === TaskStatus.DONE ? (autoCandidate !== pv.status ? autoCandidate : null) : null;
 
-    // Penerima tidak memilih status: sistem yang mengatur (buka → Dikerjakan, kumpulkan bukti → Menunggu
-    // Review, disetujui → Selesai). Tombol status hanya untuk pemutus review (pembuat tugas).
-    const autoMode = !perms.canDecide;
+    // Tidak ada tombol pilihan status untuk siapa pun: sistem yang mengatur (buka → Dikerjakan,
+    // kumpulkan bukti → Menunggu Review, Setujui → Selesai, Minta Revisi → Dikerjakan).
+    // Pembuat tugas memutuskan lewat panel review (Setujui & Selesai / Minta Revisi).
     const trackIndex = STATUS_COLUMNS.indexOf(editStatus);
+    const ownTask = perms.isCreator && perms.isRecipient;
+    const who = selectedTask.assignee?.name ?? "Penerima";
     const autoExplain = !executor
       ? "Status diatur otomatis dari pengumpulan hasil dan keputusan pembuat tugas."
       : editBlocked
-      ? "Ditandai Terkendala: pembuat tugas melihat tanda ini. Ketuk lagi tombol Terkendala bila kendala sudah teratasi."
+      ? perms.isRecipient
+        ? "Ditandai Terkendala: pembuat tugas melihat tanda ini. Ketuk lagi tombol Terkendala bila kendala sudah teratasi."
+        : "Ditandai Terkendala. Ketuk lagi tombol Terkendala bila kendala sudah teratasi."
       : editStatus === TaskStatus.TODO
-      ? "Status otomatis menjadi Dikerjakan saat tugas ini dibuka."
+      ? perms.isRecipient
+        ? "Status otomatis menjadi Dikerjakan saat tugas ini dibuka."
+        : `Status otomatis menjadi Dikerjakan saat ${who} membuka tugas ini.`
       : editStatus === TaskStatus.IN_PROGRESS
-      ? needsRevision
-        ? "Perbaiki sesuai catatan review, lampirkan file/foto atau link, lalu tekan Simpan. Status otomatis kembali Menunggu Review."
-        : "Lampirkan file/foto atau link, lalu tekan Simpan. Status otomatis menjadi Menunggu Review."
+      ? ownTask
+        ? "Lampirkan file/foto atau link, lalu tekan Simpan. Status otomatis menjadi Selesai karena ini tugas Anda sendiri."
+        : perms.isRecipient
+        ? needsRevision
+          ? "Perbaiki sesuai catatan review, lampirkan file/foto atau link, lalu tekan Simpan. Status otomatis kembali Menunggu Review."
+          : "Lampirkan file/foto atau link, lalu tekan Simpan. Status otomatis menjadi Menunggu Review."
+        : needsRevision
+        ? `Menunggu ${who} memperbaiki hasil sesuai catatan revisi.`
+        : `${who} sedang mengerjakan. Status menjadi Menunggu Review setelah hasil (file/foto atau link) dikumpulkan.`
       : editStatus === TaskStatus.IN_REVIEW
-      ? `Hasil Anda sedang ditinjau ${creatorName ?? "pembuat tugas"}. Status menjadi Selesai setelah disetujui.`
-      : "Hasil Anda sudah disetujui. Tugas selesai.";
+      ? perms.isRecipient && !perms.canDecide
+        ? `Hasil Anda sedang ditinjau ${creatorName ?? "pembuat tugas"}. Status menjadi Selesai setelah disetujui.`
+        : "Hasil sudah dikumpulkan. Tinjau buktinya, lalu pilih Setujui & Selesai atau Minta Revisi."
+      : perms.isRecipient
+      ? "Hasil Anda sudah disetujui. Tugas selesai."
+      : "Hasil sudah disetujui. Tugas selesai.";
     const autoTrack = (
       <div data-task-auto-track={editBlocked ? "BLOCKED" : editStatus}>
         <ol className="grid grid-cols-4" aria-label="Alur status otomatis">
@@ -1054,58 +1155,11 @@ export function TaskBoardClient({
             Tugas Seluruh Tim: status ini milik Anda sendiri. Status tugas dihitung otomatis dari progres seluruh anggota.
           </p>
         )}
-        {autoMode ? (
-          autoTrack
-        ) : (
-        <div className="grid grid-cols-2 gap-2" data-task-status-pills="">
-          {STATUS_COLUMNS.map((status) => {
-            const meta = TASK_STATUS_META[status];
-            const selected = editStatus === status && !editBlocked;
-            // Selesai diberikan pemutus review; penerima cukup mengajukan Menunggu Review.
-            const doneLocked = status === TaskStatus.DONE && !perms.canDecide;
-            return (
-              <button
-                key={status}
-                type="button"
-                onClick={() => handleStatusButtonClick(status)}
-                aria-pressed={selected}
-                disabled={!canEditMeta || doneLocked}
-                title={doneLocked ? "Selesai diberikan pembuat tugas setelah review" : undefined}
-                className={cn(
-                  "flex min-h-[44px] items-center gap-2 rounded-[12px] px-3 py-2.5 text-left text-[13px] font-medium transition-all active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-60 md:min-h-0",
-                  selected
-                    ? "bg-[#0F4C3A]/[0.12] text-[#0F4C3A] ring-2 ring-[#0F4C3A]/20 animate-pill-pop"
-                    : "bg-[#F5F5F7]/90 text-[#1D1D1F] hover:bg-[#ECECF0]"
-                )}
-                data-task-status-pill={status}
-              >
-                <span className={cn("h-2 w-2 shrink-0 rounded-full", meta.dotClass)} />
-                <span className="truncate">{meta.label}</span>
-              </button>
-            );
-          })}
+        {autoTrack}
+        {executor && (
           <button
             type="button"
-            onClick={() => handleStatusButtonClick("BLOCKED")}
-            aria-pressed={editBlocked}
-            disabled={!executor}
-            className={cn(
-              "col-span-2 flex min-h-[44px] items-center justify-center gap-2 rounded-[12px] px-3 py-2.5 text-[13px] font-semibold transition-all active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-60 md:min-h-0",
-              editBlocked
-                ? "bg-[#B45309] text-white ring-2 ring-[#B45309]/30 animate-pill-pop"
-                : "bg-[#FEF3C7]/70 text-[#B45309] hover:bg-[#FEF3C7]"
-            )}
-            data-task-status-pill="BLOCKED"
-          >
-            <AlertTriangle className="h-4 w-4 shrink-0" strokeWidth={2} />
-            Terkendala / Butuh Bantuan
-          </button>
-        </div>
-        )}
-        {autoMode && executor && (
-          <button
-            type="button"
-            onClick={() => handleStatusButtonClick("BLOCKED")}
+            onClick={handleToggleBlocked}
             aria-pressed={editBlocked}
             className={cn(
               "mt-3 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-[12px] px-3 py-2.5 text-[13px] font-semibold transition-all active:scale-[0.97] md:min-h-0",
@@ -1121,7 +1175,7 @@ export function TaskBoardClient({
         )}
         {autoHint && (
           <p className="mt-2 text-[12px] leading-snug text-[#6E6E73]" data-task-auto-status={autoHint}>
-            Saat hasil dikumpulkan, status otomatis menjadi <span className="font-semibold text-[#0F4C3A] dark:text-emerald-300">{TASK_STATUS_META[autoHint].label}</span>.{autoMode ? "" : " Pilih status lain bila perlu."}
+            Saat hasil dikumpulkan, status otomatis menjadi <span className="font-semibold text-[#0F4C3A] dark:text-emerald-300">{TASK_STATUS_META[autoHint].label}</span>.
           </p>
         )}
       </div>
@@ -1858,88 +1912,120 @@ export function TaskBoardClient({
       {scopeFilter === "REVIEW" && reviewQueueView}
       {scopeFilter !== "REVIEW" && viewMode === "SPLIT" && (
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-          <div className="apple-card overflow-hidden lg:col-span-6">
-            <div className="border-b border-black/[0.06] bg-[#FAFAFB] px-5 py-3.5 flex items-center justify-between">
-              <p className="font-heading text-[14px] font-semibold text-[#1D1D1F]">
+          {/* Daftar kartu mengikuti satu alur scroll halaman (tanpa kotak ber-scroll sendiri yang memotong kartu). */}
+          <section className="min-w-0 lg:col-span-6" data-task-list="">
+            <div className="flex items-center justify-between gap-3 px-1">
+              <p className="font-heading text-[14px] font-semibold text-[#111C18] dark:text-[#F1F5F3]">
                 Daftar Tugas ({filteredTasks.length})
               </p>
-              <span className="text-[12px] text-[#6E6E73]">
-                Klik baris untuk inspeksi cepat
-              </span>
+              <span className="text-[12px] text-[#5C6F68] dark:text-[#8FA39B]">Klik kartu untuk melihat detail</span>
             </div>
 
             {filteredTasks.length === 0 ? (
-              <div className="px-5 py-12 text-center text-[14px] text-[#6E6E73]">
+              <div className="mt-2 rounded-2xl border border-[#E2EAE6] bg-white px-5 py-12 text-center text-[14px] text-[#4A5D56] dark:border-[#1E332B] dark:bg-[#0F1D19] dark:text-[#9DB0A8]">
                 Tidak ada tugas yang sesuai filter saat ini.
               </div>
             ) : (
-              <div className="divide-y divide-black/[0.06] max-h-[640px] overflow-y-auto">
+              <div className="mx-auto flex w-full max-w-5xl flex-col gap-3.5 pb-12 pt-2" data-task-list-cards="">
                 {filteredTasks.map((task) => {
                   const meta = TASK_STATUS_META[task.status];
                   const isActive = selectedTask?.id === task.id;
                   const ev = evidenceOf(task);
-                  const hasDrive = ev.any;
+                  const team = isAllTeam(task);
+                  const desc = task.description ?? "";
+                  const expanded = expandedDesc.has(task.id);
+                  const evCount = ev.attachments + ev.links;
+                  const indicators = (
+                    <TaskCardIndicators blocked={!!task.isBlocked} revision={needsRevisionOf(task)} attachments={ev.attachments} links={ev.links} hasNote={ev.note} />
+                  );
 
                   return (
-                    <div key={task.id} className="relative" data-task-row={task.id}>
-                    <button
-                      type="button"
-                      onClick={() => openTask(task)}
+                    <article
+                      key={task.id}
                       className={cn(
-                        "w-full px-5 py-4 text-left transition-colors hover:bg-[#FAFAFB]",
-                        isActive && "bg-[#EEF5F2]/60"
+                        "group relative h-auto w-full rounded-2xl border bg-white p-4 shadow-[0_1px_2px_rgba(15,76,58,0.04)] transition-colors sm:p-5 dark:bg-[#0F1D19]",
+                        "has-[[data-task-card-open]:focus-visible]:ring-2 has-[[data-task-card-open]:focus-visible]:ring-[#0F4C3A]/40 dark:has-[[data-task-card-open]:focus-visible]:ring-[#6EE7B7]/40",
+                        isActive
+                          ? "border-[#0F4C3A]/45 dark:border-[#2C5B49]"
+                          : "border-[#E2EAE6] hover:border-[#0F4C3A]/35 dark:border-[#1E332B] dark:hover:border-[#2C5B49]"
                       )}
+                      data-task-row={task.id}
+                      data-task-card-active={isActive ? "" : undefined}
                     >
+                      {/* Zona 1 — judul utuh (tanpa truncate) + status */}
                       <div className="flex items-start justify-between gap-3">
-                        <div className="min-w-0">
-                          <p className="font-heading text-[14.5px] font-semibold leading-snug text-[#1D1D1F] line-clamp-2">
+                        <h3 className="min-w-0 flex-1 break-words text-[15px] font-semibold leading-snug text-[#111C18] sm:text-base dark:text-[#F1F5F3]">
+                          {/* Seluruh kartu dapat diklik lewat ::after; tombol lain di atasnya memakai z-10. */}
+                          <button
+                            type="button"
+                            onClick={() => openTask(task)}
+                            className="text-left after:absolute after:inset-0 after:rounded-2xl after:content-[''] focus-visible:outline-none active:opacity-80"
+                            data-task-card-open=""
+                          >
                             {task.title}
-                          </p>
-                          <p className="mt-1 line-clamp-2 whitespace-pre-line break-words text-[12.5px] leading-relaxed text-[#6E6E73]" data-task-card-desc="">
-                            {task.description}
-                          </p>
-                        </div>
+                          </button>
+                        </h3>
                         <Badge
                           pop={poppedTaskId === task.id}
-                          className={cn("shrink-0", meta.badgeClass)}
+                          className={cn("shrink-0 whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium", meta.badgeClass)}
                         >
                           {meta.label}
                         </Badge>
                       </div>
 
-                      <TaskCardIndicators blocked={!!task.isBlocked} revision={needsRevisionOf(task)} attachments={ev.attachments} links={ev.links} hasNote={ev.note} className="mt-2" />
-                      {isAllTeam(task) && <TeamProgressInline task={task} activeIds={activeIds} meId={currentUser.id} className="mt-2" />}
-                      <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 pr-11 text-[12.5px]">
-                        <AssigneeInline task={task} showDivision />
+                      {/* Zona 2 — ringkasan deskripsi */}
+                      {desc && <CardDescription text={desc} expanded={expanded} onToggle={() => toggleDesc(task.id)} />}
 
-                        <div className="flex items-center gap-2.5 shrink-0">
+                      {!team && (
+                        <TaskCardIndicators blocked={!!task.isBlocked} revision={needsRevisionOf(task)} attachments={ev.attachments} links={ev.links} hasNote={ev.note} className="mt-2" />
+                      )}
+
+                      {/* Zona 3 — progres tim */}
+                      {team && <TeamProgressBlock task={task} activeIds={activeIds} meId={currentUser.id} indicators={indicators} />}
+
+                      {/* Zona 4 — footer metadata (semua kartu, termasuk tugas tim) */}
+                      <div className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-[#EDF2EF] pt-3 dark:border-[#1B2E27]" data-task-card-footer="">
+                        {team ? (
+                          <TeamOwnerInline members={claimedMembers} />
+                        ) : (
+                          <div className="flex min-w-0 items-center gap-2.5">
+                            {task.assignee && <UserAvatar name={task.assignee.name} avatarColor={task.assignee.avatarColor} size="sm" />}
+                            <span className="truncate text-sm font-medium text-[#111C18] dark:text-[#F1F5F3]">{task.assignee?.name ?? "-"}</span>
+                            {task.assignee?.division && <span className="shrink-0 text-xs text-[#5C6F68] dark:text-[#8FA39B]">· {task.assignee.division}</span>}
+                          </div>
+                        )}
+                        <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2 sm:gap-3">
                           <span
                             className={cn(
-                              "whitespace-nowrap shrink-0 rounded-[8px] px-2.5 py-1 text-[11.5px] font-semibold",
-                              hasDrive
-                                ? "bg-[#0F4C3A]/[0.1] text-[#0F4C3A]"
-                                : "bg-[#767680]/[0.1] text-[#6E6E73]"
+                              "whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-semibold lg:px-2 xl:px-2.5",
+                              evCount
+                                ? "bg-[#0F4C3A]/10 text-[#0F4C3A] dark:bg-[#10B981]/15 dark:text-[#6EE7B7]"
+                                : "bg-[#EEF2F0] text-[#4A5D56] dark:bg-[#1B2E27] dark:text-[#9DB0A8]"
                             )}
+                            data-task-card-evidence={evCount}
                           >
-                            {hasDrive ? "Bukti ✓" : "Belum ada bukti"}
+                            {evCount ? `${evCount} Bukti` : "Belum ada bukti"}
                           </span>
-                          <span className="text-[12px] text-[#6E6E73] tabular-nums">
+                          <span className="whitespace-nowrap text-xs tabular-nums text-[#4A5D56] sm:text-sm lg:text-xs xl:text-sm dark:text-[#9DB0A8]">
                             {formatTanggalSingkat(task.dueDate)}
                           </span>
                           {lateOf(task) && <LateBadge days={lateDays(task.dueDate, todayYmd)} />}
+                          <TaskShareIconButton
+                            taskTitle={task.title}
+                            onShare={() => shareTask(task)}
+                            className="relative z-10 -mr-2 min-h-[44px] min-w-[44px] rounded-xl text-[#0F4C3A] hover:bg-[#EDF5F1] dark:text-[#6EE7B7] dark:hover:bg-[#183028] md:min-h-[44px] md:min-w-[44px]"
+                          />
                         </div>
                       </div>
-                    </button>
-                    {/* Saudara tombol kartu (bukan di dalamnya) agar tidak ada tombol bersarang */}
-                    <TaskShareIconButton taskTitle={task.title} onShare={() => shareTask(task)} className="absolute bottom-2.5 right-3" />
-                    </div>
+                    </article>
                   );
                 })}
               </div>
             )}
-          </div>
+          </section>
 
-          <div className="apple-card hidden p-6 lg:block lg:col-span-6">
+          {/* Panel detail ikut menempel saat daftar digulir (daftar kini memakai scroll halaman). */}
+          <div className="apple-card hidden p-6 lg:sticky lg:top-[4.5rem] lg:col-span-6 lg:block lg:max-h-[calc(100dvh-5.5rem)] lg:self-start lg:overflow-y-auto">
             {InspectorForm("split-inspector-form")}
           </div>
         </div>
