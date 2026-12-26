@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
+import { countStudioTrash } from "@/lib/studio-lifecycle";
 import { canReviewSubmissions, pendingSubmissionCount } from "@/lib/finance-submissions";
 import { canWriteLedger } from "@/lib/finance-server";
 
@@ -94,6 +95,8 @@ export async function requirePageContext() {
 
   // Badge Sampah hanya menghitung Sampah Keuangan untuk SUPER_ADMIN & FINANCE_ADMIN.
   const financeTrashCount = canWriteLedger(matchedUser.role) ? await countFinanceTrash() : 0;
+  // Sampah Studio Data: hanya laporan yang boleh dikelola pengguna ini (Keuangan tetap terproteksi).
+  const studioTrashCount = await countStudioTrash({ id: matchedUser.id, role: matchedUser.role });
 
   // Sprint aktif = pekan yang sedang berjalan; sprint pekan mendatang (dibuat otomatis dari tenggat) tidak menggesernya.
   const now = Date.now();
@@ -124,7 +127,7 @@ export async function requirePageContext() {
       division: m.division,
       avatarColor: m.avatarColor,
     })),
-    trashCount: trashedTaskCount + trashedLeadCount + financeTrashCount,
+    trashCount: trashedTaskCount + trashedLeadCount + financeTrashCount + studioTrashCount,
     financePendingCount,
   };
 }

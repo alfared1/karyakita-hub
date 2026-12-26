@@ -709,19 +709,24 @@ model BiDataSource {
 
 /// Studio Data — laporan analitik (multi-halaman).
 model BiReport {
-  id          String         @id @default(cuid())
-  title       String
-  description String?
-  layoutMode  String         @default("SCROLL") // "SCROLL" | "SLIDE_16_9"
-  isPublished Boolean        @default(true)
-  authorId    String
-  author      User           @relation("BiReportAuthor", fields: [authorId], references: [id], onDelete: Restrict)
-  pages       BiReportPage[]
-  createdAt   DateTime       @default(now())
-  updatedAt   DateTime       @updatedAt
-  deletedAt   DateTime?
+  id           String         @id @default(cuid())
+  title        String
+  description  String?
+  layoutMode   String         @default("SCROLL") // "SCROLL" | "SLIDE_16_9"
+  isPublished  Boolean        @default(true)
+  authorId     String
+  author       User           @relation("BiReportAuthor", fields: [authorId], references: [id], onDelete: Restrict)
+  pages        BiReportPage[]
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  deletedAt    DateTime?
+  /// Pemindah ke Sampah (id User). Sampah dihapus otomatis 30 hari; Arsip aman permanen.
+  deletedById  String?
+  archivedAt   DateTime?
+  archivedById String?
 
   @@index([deletedAt])
+  @@index([archivedAt])
 }
 
 model BiReportPage {

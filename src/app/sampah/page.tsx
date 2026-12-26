@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { requirePageContext } from "@/lib/server-shell";
 import { purgeExpiredTrashIfStale } from "@/lib/trash-retention";
 import { canPurgeLedger, canWriteLedger } from "@/lib/finance-server";
+import { listStudioBin } from "@/lib/studio-lifecycle";
 
 export const dynamic = "force-dynamic";
 
@@ -15,7 +16,8 @@ export default async function SampahPage() {
   const { user, activeSprint, sprints, teamMembers, trashCount, financePendingCount } =
     await requirePageContext();
 
-  const [trashedTasks, trashedLeads] = await Promise.all([
+  const viewer = { id: user.id, role: user.role };
+  const [trashedTasks, trashedLeads, studioTrash, studioArchive] = await Promise.all([
     prisma.task.findMany({
       where: { deletedAt: { not: null } },
       orderBy: { deletedAt: "desc" },
@@ -55,6 +57,8 @@ export default async function SampahPage() {
         },
       },
     }),
+    listStudioBin(viewer, "trash"),
+    listStudioBin(viewer, "archive"),
   ]);
 
   const serializedTasks = trashedTasks.map((t) => ({
@@ -94,7 +98,7 @@ export default async function SampahPage() {
             Sampah &amp; Arsip
           </h2>
           <p className="mt-1 text-[14px] text-[#6E6E73]">
-            Item yang dihapus tersimpan di sini agar dapat dipulihkan kembali atau dihapus permanen.
+            Item yang dihapus tersimpan di sini agar dapat dipulihkan kembali atau dihapus permanen. Dokumen yang diarsipkan tersimpan aman di tab Arsip.
           </p>
         </div>
 
@@ -104,6 +108,8 @@ export default async function SampahPage() {
           currentUser={{ id: user.id, role: user.role }}
           canSeeFinance={canWriteLedger(user.role)}
           canPurgeFinance={canPurgeLedger(user.role)}
+          initialStudio={studioTrash}
+          initialStudioArchive={studioArchive}
         />
       </div>
     </AppShell>

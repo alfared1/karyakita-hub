@@ -7,6 +7,17 @@ import {
   getActiveSession,
   unauthorizedResponse,
 } from "@/lib/rbac";
+import type { Role } from "@prisma/client";
+import { applyStudioLifecycle } from "@/lib/studio-lifecycle";
+
+/** Studio Data: Pulihkan (PATCH) / Hapus Permanen (DELETE) mengikuti aturan siklus hidup terpusat. */
+async function studioAction(action: "restore" | "purge", id: string) {
+  const session = await getActiveSession();
+  if (!session) return unauthorizedResponse();
+  const result = await applyStudioLifecycle({ id: session.user.id, role: session.user.role as Role }, id, action);
+  if (!result.ok) return NextResponse.json({ error: result.error }, { status: result.status });
+  return NextResponse.json(action === "purge" ? { ok: true, permanent: true } : { ok: true });
+}
 
 function isValidType(value: string): value is "task" | "lead" {
   return value === "task" || value === "lead";
@@ -20,6 +31,7 @@ export async function PATCH(
   if (!session) return unauthorizedResponse();
 
   const { type, id } = await context.params;
+  if (type === "studio") return studioAction("restore", id);
   if (!isValidType(type)) {
     return NextResponse.json({ error: "Jenis arsip tidak valid." }, { status: 400 });
   }
@@ -85,6 +97,7 @@ export async function DELETE(
   if (!session) return unauthorizedResponse();
 
   const { type, id } = await context.params;
+  if (type === "studio") return studioAction("purge", id);
   if (!isValidType(type)) {
     return NextResponse.json({ error: "Jenis arsip tidak valid." }, { status: 400 });
   }

@@ -8,30 +8,32 @@ export interface TrashPurgeSummary {
   ok: true;
   retentionDays: number;
   cutoffDate: string;
-  purged: { tasks: number; leads: number };
+  purged: { tasks: number; leads: number; studioReports: number };
   total: number;
   /** Sampah Keuangan (transaksi & kontrak sewa) sengaja tidak ikut dihapus otomatis. */
   financeExcluded: true;
 }
 
 /**
- * Hapus permanen Tugas & Prospek Klien yang sudah lebih dari 30 hari di Sampah.
+ * Hapus permanen Tugas, Prospek Klien, dan laporan Studio Data yang sudah lebih dari 30 hari di Sampah.
  * Hanya menyasar baris dengan deletedAt IS NOT NULL AND deletedAt <= cutoff, sehingga data aktif
  * dan data Arsip (deletedAt IS NULL) tidak pernah tersentuh. Keuangan tidak termasuk.
  */
 export async function purgeExpiredTrash(now: Date = new Date()): Promise<TrashPurgeSummary> {
   const cutoff = getTrashCutoffDate(now);
   const expired = { deletedAt: { not: null, lte: cutoff } };
-  const [tasks, leads] = await prisma.$transaction([
+  // Arsip (deletedAt IS NULL) tidak pernah cocok dengan filter ini. Halaman & komponen laporan ikut terhapus (Cascade).
+  const [tasks, leads, studioReports] = await prisma.$transaction([
     prisma.task.deleteMany({ where: expired }),
     prisma.clientLead.deleteMany({ where: expired }),
+    prisma.biReport.deleteMany({ where: expired }),
   ]);
   return {
     ok: true,
     retentionDays: TRASH_RETENTION_DAYS,
     cutoffDate: cutoff.toISOString(),
-    purged: { tasks: tasks.count, leads: leads.count },
-    total: tasks.count + leads.count,
+    purged: { tasks: tasks.count, leads: leads.count, studioReports: studioReports.count },
+    total: tasks.count + leads.count + studioReports.count,
     financeExcluded: true,
   };
 }

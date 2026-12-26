@@ -2,7 +2,7 @@
 @tailwind components;
 
 /* @dark-theme:start — dibuat oleh scripts/gen-dark-theme.mjs, jangan diedit manual */
-/* 316 aturan dari 393 kelas warna. */
+/* 321 aturan dari 401 kelas warna. */
 [data-mode="dark"] [class~="active:bg-[#0B3B2D]"]:not(:where(.kk-keep-light, .kk-keep-light *)):active { background-color: #15634D; }
 [data-mode="dark"] [class~="active:bg-[#F8FAF9]"]:not(:where(.kk-keep-light, .kk-keep-light *)):active { background-color: rgb(20 38 32); }
 [data-mode="dark"] [class~="active:bg-[#FEF2F2]"]:not(:where(.kk-keep-light, .kk-keep-light *)):active { background-color: rgb(248 113 113 / 0.14); }
@@ -34,6 +34,7 @@
 [data-mode="dark"] [class~="bg-[#E7F2EE]"]:not(:where(.kk-keep-light, .kk-keep-light *)) { background-color: rgb(52 211 153 / 0.14); }
 [data-mode="dark"] [class~="bg-[#E8F1EE]"]:not(:where(.kk-keep-light, .kk-keep-light *)) { background-color: rgb(20 38 32); }
 [data-mode="dark"] [class~="bg-[#EAEAEE]"]:not(:where(.kk-keep-light, .kk-keep-light *)) { background-color: rgb(20 38 32); }
+[data-mode="dark"] [class~="bg-[#EDF2EF]"]:not(:where(.kk-keep-light, .kk-keep-light *)) { background-color: rgb(20 38 32); }
 [data-mode="dark"] [class~="bg-[#EEF2F0]"]:not(:where(.kk-keep-light, .kk-keep-light *)) { background-color: rgb(20 38 32); }
 [data-mode="dark"] [class~="bg-[#EEF2FA]"]:not(:where(.kk-keep-light, .kk-keep-light *)) { background-color: rgb(56 189 248 / 0.14); }
 [data-mode="dark"] [class~="bg-[#EEF5F2]"]:not(:where(.kk-keep-light, .kk-keep-light *)) { background-color: rgb(20 38 32); }
@@ -144,6 +145,8 @@
 [data-mode="dark"] [class~="border-rose-400"]:not(:where(.kk-keep-light, .kk-keep-light *)) { border-color: rgb(248 113 113 / 0.7); }
 [data-mode="dark"] [class~="data-[highlighted]:bg-[#0F4C3A]/[0.08]"]:not(:where(.kk-keep-light, .kk-keep-light *))[data-highlighted] { background-color: rgb(52 211 153 / 0.112); }
 [data-mode="dark"] [class~="data-[highlighted]:bg-[#0F4C3A]/[0.1]"]:not(:where(.kk-keep-light, .kk-keep-light *))[data-highlighted] { background-color: rgb(52 211 153 / 0.14); }
+[data-mode="dark"] [class~="data-[highlighted]:bg-[#EEF5F2]"]:not(:where(.kk-keep-light, .kk-keep-light *))[data-highlighted] { background-color: rgb(20 38 32); }
+[data-mode="dark"] [class~="data-[highlighted]:bg-rose-50"]:not(:where(.kk-keep-light, .kk-keep-light *))[data-highlighted] { background-color: rgb(248 113 113 / 0.14); }
 [data-mode="dark"] [class~="data-[highlighted]:bg-rose-500/[0.12]"]:not(:where(.kk-keep-light, .kk-keep-light *))[data-highlighted] { background-color: rgb(248 113 113 / 0.168); }
 [data-mode="dark"] [class~="data-[highlighted]:text-[#0F4C3A]"]:not(:where(.kk-keep-light, .kk-keep-light *))[data-highlighted] { color: #34D399; }
 [data-mode="dark"] [class~="data-[highlighted]:text-rose-700"]:not(:where(.kk-keep-light, .kk-keep-light *))[data-highlighted] { color: #F87171; }
@@ -259,6 +262,7 @@
 [data-mode="dark"] [class~="ring-[#B45309]/20"]:not(:where(.kk-keep-light, .kk-keep-light *)) { --tw-ring-color: rgb(245 158 11 / 0.32); }
 [data-mode="dark"] [class~="ring-[#B45309]/25"]:not(:where(.kk-keep-light, .kk-keep-light *)) { --tw-ring-color: rgb(245 158 11 / 0.4); }
 [data-mode="dark"] [class~="ring-[#B45309]/30"]:not(:where(.kk-keep-light, .kk-keep-light *)) { --tw-ring-color: rgb(245 158 11 / 0.48); }
+[data-mode="dark"] [class~="ring-[#FECDD3]"]:not(:where(.kk-keep-light, .kk-keep-light *)) { --tw-ring-color: rgb(255 255 255 / 0.1); }
 [data-mode="dark"] [class~="ring-black/[0.06]"]:not(:where(.kk-keep-light, .kk-keep-light *)) { --tw-ring-color: rgb(255 255 255 / 0.084); }
 [data-mode="dark"] [class~="ring-black/[0.08]"]:not(:where(.kk-keep-light, .kk-keep-light *)) { --tw-ring-color: rgb(255 255 255 / 0.112); }
 [data-mode="dark"] [class~="ring-black/10"]:not(:where(.kk-keep-light, .kk-keep-light *)) { --tw-ring-color: rgb(255 255 255 / 0.14); }
@@ -308,6 +312,7 @@
 [data-mode="dark"] [class~="text-[#B45309]"]:not(:where(.kk-keep-light, .kk-keep-light *)) { color: #F59E0B; }
 [data-mode="dark"] [class~="text-[#B8C2BE]"]:not(:where(.kk-keep-light, .kk-keep-light *)) { color: #94A3B8; }
 [data-mode="dark"] [class~="text-[#B91C1C]"]:not(:where(.kk-keep-light, .kk-keep-light *)) { color: #F87171; }
+[data-mode="dark"] [class~="text-[#BE123C]"]:not(:where(.kk-keep-light, .kk-keep-light *)) { color: #F87171; }
 [data-mode="dark"] [class~="text-[#DC2626]"]:not(:where(.kk-keep-light, .kk-keep-light *)) { color: #F87171; }
 [data-mode="dark"] [class~="text-emerald-700"]:not(:where(.kk-keep-light, .kk-keep-light *)) { color: #34D399; }
 [data-mode="dark"] [class~="text-emerald-800"]:not(:where(.kk-keep-light, .kk-keep-light *)) { color: #34D399; }
@@ -967,6 +972,7 @@ body:has([data-studio-root]) { page: studio; }
     rgb(248 250 249 / 0) 100%
   );
 }
+.dark .topbar-scrim,
 [data-mode="dark"] .topbar-scrim {
   background-image: linear-gradient(
     to bottom,

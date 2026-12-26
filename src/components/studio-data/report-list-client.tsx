@@ -1,12 +1,14 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { BarChart3, FileStack, LayoutTemplate, Loader2, Pencil, Plus, Trash2 } from "lucide-react";
+import { Archive, BarChart3, FileStack, LayoutTemplate, Loader2, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { BTN_PRIMARY, BTN_SECONDARY } from "@/components/studio-data/studio-ui";
+import { runStudioLifecycle } from "@/components/studio-data/studio-lifecycle-ui";
+import { TRASH_RETENTION_DAYS } from "@/lib/trash-retention-shared";
 
 export interface ReportCard {
   id: string;
@@ -15,7 +17,11 @@ export interface ReportCard {
   updatedAt: string;
   authorName: string;
   pageCount: number;
+  /** Boleh Arsipkan / Pindahkan ke Sampah (Super Admin, Admin Operasional, atau pembuat). */
+  canManage: boolean;
 }
+
+type ListToast = { msg: string; tone: "ok" | "error"; undo?: { report: ReportCard; index: number; action: "archive" | "trash" } };
 
 const fmt = (iso: string) => new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" }).format(new Date(iso));
 
@@ -24,8 +30,14 @@ export function ReportListClient({ initialReports, canEdit }: { initialReports: 
   const [reports, setReports] = useState(initialReports);
   const [busy, setBusy] = useState<"blank" | "cbdo" | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [toDelete, setToDelete] = useState<ReportCard | null>(null);
-  const [deleting, setDeleting] = useState(false);
+  const [toast, setToast] = useState<ListToast | null>(null);
+  const [pending, setPending] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!toast) return;
+    const t = window.setTimeout(() => setToast(null), toast.undo ? 7000 : 4000);
+    return () => window.clearTimeout(t);
+  }, [toast]);
 
   async function create(template: "blank" | "cbdo") {
     setBusy(template);
@@ -45,18 +57,41 @@ export function ReportListClient({ initialReports, canEdit }: { initialReports: 
     }
   }
 
-  async function confirmDelete() {
-    if (!toDelete) return;
-    setDeleting(true);
-    try {
-      const res = await fetch(`/api/studio-data/reports/${toDelete.id}`, { method: "DELETE" });
-      const body = await res.json().catch(() => ({}));
-      if (!res.ok) setError(body.error ?? "Laporan gagal dihapus.");
-      else setReports((r) => r.filter((x) => x.id !== toDelete.id));
-      setToDelete(null);
-    } finally {
-      setDeleting(false);
+  async function moveOut(report: ReportCard, action: "archive" | "trash") {
+    const index = reports.findIndex((r) => r.id === report.id);
+    setPending(report.id);
+    const err = await runStudioLifecycle(report.id, action);
+    setPending(null);
+    if (err) {
+      setToast({ msg: err, tone: "error" });
+      return;
     }
+    setReports((list) => list.filter((r) => r.id !== report.id));
+    setToast({
+      msg: action === "trash" ? `Dipindahkan ke Sampah (terhapus otomatis dalam ${TRASH_RETENTION_DAYS} hari)` : "Diarsipkan · aman permanen di Sampah & Arsip",
+      tone: "ok",
+      undo: { report, index, action },
+    });
+    router.refresh();
+  }
+
+  async function undo() {
+    const u = toast?.undo;
+    if (!u) return;
+    setToast(null);
+    const err = await runStudioLifecycle(u.report.id, u.action === "trash" ? "restore" : "unarchive");
+    if (err) {
+      setToast({ msg: err, tone: "error" });
+      return;
+    }
+    setReports((list) => {
+      if (list.some((r) => r.id === u.report.id)) return list;
+      const next = [...list];
+      next.splice(Math.min(u.index, next.length), 0, u.report);
+      return next;
+    });
+    setToast({ msg: `"${u.report.title}" dikembalikan ke daftar aktif.`, tone: "ok" });
+    router.refresh();
   }
 
   return (
@@ -117,39 +152,40 @@ export function ReportListClient({ initialReports, canEdit }: { initialReports: 
                   Buka
                 </Link>
                 {canEdit && (
-                  <>
-                    <Link href={`/studio-data/${r.id}?mode=edit`} className={cn(BTN_SECONDARY, "h-11 w-11 px-0")} aria-label={`Edit ${r.title}`} data-studio-edit="">
-                      <Pencil className="h-4 w-4" />
-                    </Link>
-                    <button type="button" className={cn(BTN_SECONDARY, "h-11 w-11 px-0 text-[#B91C1C] dark:text-rose-300")} aria-label={`Hapus ${r.title}`} onClick={() => setToDelete(r)} data-studio-delete="">
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  </>
+                  <Link href={`/studio-data/${r.id}?mode=edit`} className={cn(BTN_SECONDARY, "h-11 w-11 px-0")} aria-label={`Edit ${r.title}`} data-studio-edit="">
+                    <Pencil className="h-4 w-4" />
+                  </Link>
                 )}
+                {r.canManage && <CardMenu report={r} busy={pending === r.id} onAction={(a) => moveOut(r, a)} />}
               </div>
             </article>
           ))}
         </div>
       )}
 
-      <Dialog open={toDelete !== null} onOpenChange={(o) => !o && !deleting && setToDelete(null)}>
-        <DialogContent className="max-w-md" data-studio-delete-dialog="">
-          <DialogHeader>
-            <DialogTitle>Hapus laporan?</DialogTitle>
-            <DialogDescription>
-              Laporan &ldquo;{toDelete?.title}&rdquo; akan dihapus dari Studio Data. Sumber data dan data asli di Hub tidak terpengaruh.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            <button type="button" className={BTN_SECONDARY} onClick={() => setToDelete(null)} disabled={deleting}>
-              Batal
+      {toast && (
+        <div
+          role="status"
+          aria-live="polite"
+          data-studio-list-toast={toast.tone}
+          className={cn(
+            "fixed inset-x-4 bottom-[calc(6.5rem+env(safe-area-inset-bottom))] z-[70] mx-auto flex max-w-md items-center gap-3 rounded-2xl px-4 py-3 text-[13.5px] font-medium shadow-xl md:bottom-8",
+            toast.tone === "ok" ? "bg-[#111C18] text-white dark:bg-[#E6EEEA] dark:text-[#0B1714]" : "bg-rose-700 text-white"
+          )}
+        >
+          <span className="min-w-0 flex-1">{toast.msg}</span>
+          {toast.undo && (
+            <button
+              type="button"
+              onClick={undo}
+              className="-my-1 inline-flex min-h-[40px] shrink-0 items-center rounded-full px-3 text-[13.5px] font-semibold text-[#6EE7B7] hover:bg-white/10 dark:text-[#0F4C3A] dark:hover:bg-black/5"
+              data-studio-undo=""
+            >
+              Urungkan
             </button>
-            <button type="button" className={cn(BTN_PRIMARY, "bg-[#B91C1C] hover:bg-[#991B1B] dark:bg-rose-500 dark:text-white dark:hover:bg-rose-600")} onClick={confirmDelete} disabled={deleting} data-studio-delete-confirm="">
-              Hapus Laporan
-            </button>
-          </div>
-        </DialogContent>
-      </Dialog>
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -185,5 +221,44 @@ function CreateActions({ busy, onCreate, variant = "header" }: { busy: "blank" |
         Template Pipeline CBDO
       </button>
     </div>
+  );
+}
+
+/** Menu ⋯ kartu laporan: Arsipkan / Pindahkan ke Sampah. */
+function CardMenu({ report, busy, onAction }: { report: ReportCard; busy: boolean; onAction: (a: "archive" | "trash") => void }) {
+  const item =
+    "flex min-h-[44px] cursor-pointer select-none items-center gap-2.5 rounded-xl px-3 text-[14px] font-medium outline-none transition-colors";
+  return (
+    <DropdownMenu.Root>
+      <DropdownMenu.Trigger asChild>
+        <button type="button" className={cn(BTN_SECONDARY, "h-11 w-11 min-w-[44px] px-0")} aria-label={`Aksi lain untuk ${report.title}`} disabled={busy} data-studio-card-menu="">
+          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <MoreHorizontal className="h-4 w-4" />}
+        </button>
+      </DropdownMenu.Trigger>
+      <DropdownMenu.Portal>
+        <DropdownMenu.Content
+          align="end"
+          sideOffset={8}
+          className="z-[60] min-w-[220px] rounded-2xl border border-[#E2EAE6] bg-white p-1.5 shadow-xl dark:border-[#1E332B] dark:bg-[#0F1D19]"
+          data-studio-card-menu-content=""
+        >
+          <DropdownMenu.Item
+            onSelect={() => onAction("archive")}
+            className={cn(item, "text-[#111C18] data-[highlighted]:bg-[#EEF5F2] data-[highlighted]:text-[#0F4C3A] dark:text-[#E6EEEA] dark:data-[highlighted]:bg-[#13241E]")}
+            data-studio-archive=""
+          >
+            <Archive className="h-4 w-4" strokeWidth={1.75} aria-hidden /> Arsipkan
+          </DropdownMenu.Item>
+          <DropdownMenu.Separator className="my-1 h-px bg-[#EDF2EF] dark:bg-[#1B2E27]" />
+          <DropdownMenu.Item
+            onSelect={() => onAction("trash")}
+            className={cn(item, "text-[#B91C1C] data-[highlighted]:bg-rose-50 dark:text-rose-300 dark:data-[highlighted]:bg-rose-500/10")}
+            data-studio-trash=""
+          >
+            <Trash2 className="h-4 w-4" strokeWidth={1.75} aria-hidden /> Pindahkan ke Sampah
+          </DropdownMenu.Item>
+        </DropdownMenu.Content>
+      </DropdownMenu.Portal>
+    </DropdownMenu.Root>
   );
 }

@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getActiveSession, unauthorizedResponse } from "@/lib/rbac";
 import { purgeExpiredTrashIfStale } from "@/lib/trash-retention";
+import { listStudioBin } from "@/lib/studio-lifecycle";
+import type { Role } from "@prisma/client";
 
 export const dynamic = "force-dynamic";
 
@@ -41,8 +43,13 @@ export async function GET() {
     }),
   ]);
 
+  const viewer = { id: session.user.id, role: session.user.role as Role };
+  const [studio, studioArchive] = await Promise.all([listStudioBin(viewer, "trash"), listStudioBin(viewer, "archive")]);
+
   return NextResponse.json({
     tasks: trashedTasks,
     leads: trashedLeads,
+    studio,
+    studioArchive,
   });
 }

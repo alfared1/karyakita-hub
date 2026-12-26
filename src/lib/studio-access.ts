@@ -20,3 +20,16 @@ export function canAccessFinanceSource(user: WithRole): boolean {
 }
 
 export const FINANCE_LOCKED_MESSAGE = "Data terbatas untuk Finance & Admin";
+
+/**
+ * Kelola Arsip & Sampah laporan: SUPER_ADMIN & OPS_ADMIN untuk semua laporan, pembuat untuk laporannya.
+ * Laporan yang memakai data Keuangan hanya dapat dikelola SUPER_ADMIN atau pembuatnya sendiri.
+ */
+export function canManageStudioReport(
+  user: ({ id: string; role: Role | string }) | null | undefined,
+  report: { authorId: string; financeBound?: boolean }
+): boolean {
+  if (!user) return false;
+  if (user.role === Role.SUPER_ADMIN || report.authorId === user.id) return true;
+  return user.role === Role.OPS_ADMIN && !report.financeBound;
+}

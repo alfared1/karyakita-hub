@@ -2,9 +2,14 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import {
+  Archive,
   ArchiveRestore,
+  BarChart3,
   BriefcaseBusiness,
+  Eye,
+  ShieldCheck,
   CheckSquare,
   Clock3,
   Loader2,
@@ -27,6 +32,7 @@ import { LEAD_STAGE_META, TASK_STATUS_META } from "@/lib/constants";
 import { rp } from "@/lib/finance-ledger";
 import { getRemainingTrashDays, TRASH_RETENTION_DAYS } from "@/lib/trash-retention-shared";
 import { cn, formatTanggalSingkat } from "@/lib/utils";
+import { runStudioLifecycle } from "@/components/studio-data/studio-lifecycle-ui";
 
 export interface TrashedTaskItem {
   id: string;
@@ -71,6 +77,18 @@ export interface TrashedLeadItem {
   } | null;
 }
 
+/** Laporan Studio Data di Sampah / Arsip (dari listStudioBin). */
+export interface StudioBinItem {
+  id: string;
+  title: string;
+  authorName: string;
+  authorDivision: string | null;
+  pageCount: number;
+  financeBound: boolean;
+  at: string;
+  byName: string | null;
+}
+
 interface TrashClientProps {
   initialTasks: TrashedTaskItem[];
   initialLeads: TrashedLeadItem[];
@@ -82,30 +100,41 @@ interface TrashClientProps {
   canSeeFinance?: boolean;
   /** Hapus permanen Keuangan mengikuti aturan Pembukuan (khusus SUPER_ADMIN). */
   canPurgeFinance?: boolean;
+  /** Laporan Studio Data yang boleh dikelola pengguna (Sampah & Arsip). */
+  initialStudio?: StudioBinItem[];
+  initialStudioArchive?: StudioBinItem[];
 }
 
-type FilterType = "ALL" | "TASK" | "LEAD" | "FINANCE";
+type FilterType = "ALL" | "TASK" | "LEAD" | "FINANCE" | "STUDIO";
+type BinView = "trash" | "archive";
 type PurgeTarget =
-  | { kind: "task" | "lead"; id: string; label: string }
+  | { kind: "task" | "lead" | "studio"; id: string; label: string }
   | { kind: "finance"; item: TrashArchiveItem; label: string };
 
 const ACTION_BTN = "h-11 min-h-[44px] sm:h-11 sm:min-h-[44px] px-4";
 const META_TEXT = "text-[12.5px] text-[#4A5D56] dark:text-[#9DB0A8]";
 const FINANCE_KIND_LABEL: Record<TrashArchiveItem["kind"], string> = { txn: "Transaksi", lease: "Langganan Sewa" };
 
-/** Lencana hitung mundur hapus otomatis untuk Tugas & Prospek. */
+const WIB_DATETIME = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" });
+const fmtWib = (iso: string) => `${WIB_DATETIME.format(new Date(iso))} WIB`;
+
+/** Lencana hitung mundur hapus otomatis: hijau > 7 hari, amber 4–7 hari, rose ≤ 3 hari. */
 function RetentionBadge({ deletedAt }: { deletedAt: string }) {
   const days = getRemainingTrashDays(deletedAt);
   const urgent = days <= 3;
+  const soon = !urgent && days <= 7;
   const label = days === 0 ? "Terhapus hari ini" : urgent ? `Tersisa ${days} hari lagi` : `Hapus otomatis dalam ${days} hari`;
   return (
     <span
       data-trash-countdown={days}
+      data-trash-countdown-tone={urgent ? "rose" : soon ? "amber" : "green"}
       className={cn(
         "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[12px] font-medium tabular-nums",
         urgent
-          ? "bg-[#FEF3C7] text-[#B45309] dark:bg-[#3A270B] dark:text-[#FBBF24]"
-          : "bg-[#F1F5F3] text-[#4A5D56] dark:bg-[#162822] dark:text-[#9DB0A8]"
+          ? "bg-[#FFF1F2] text-[#BE123C] ring-1 ring-inset ring-[#FECDD3] dark:bg-[#3B0D17] dark:text-[#FDA4AF] dark:ring-[#5B1A27]"
+          : soon
+            ? "bg-[#FEF3C7] text-[#92400E] dark:bg-[#3A270B] dark:text-[#FBBF24]"
+            : "bg-[#EEF5F2] text-[#0F4C3A] dark:bg-[#123227] dark:text-[#6EE7B7]"
       )}
     >
       <Clock3 className="h-3 w-3" strokeWidth={1.75} aria-hidden />
@@ -132,6 +161,8 @@ export function TrashClient({
   currentUser,
   canSeeFinance = false,
   canPurgeFinance = false,
+  initialStudio = [],
+  initialStudioArchive = [],
 }: TrashClientProps) {
   const router = useRouter();
   const [tasks, setTasks] = useState<TrashedTaskItem[]>(initialTasks);
@@ -145,6 +176,17 @@ export function TrashClient({
   const [confirmCode, setConfirmCode] = useState("");
   const [purgeError, setPurgeError] = useState<string | null>(null);
   const [toast, setToast] = useState<{ msg: string; tone: "ok" | "error" } | null>(null);
+  const [studio, setStudio] = useState<StudioBinItem[]>(initialStudio);
+  const [studioArchive, setStudioArchive] = useState<StudioBinItem[]>(initialStudioArchive);
+  const [view, setView] = useState<BinView>("trash");
+
+  useEffect(() => {
+    setStudio(initialStudio);
+  }, [initialStudio]);
+
+  useEffect(() => {
+    setStudioArchive(initialStudioArchive);
+  }, [initialStudioArchive]);
 
   useEffect(() => {
     setTasks(initialTasks);
@@ -228,17 +270,55 @@ export function TrashClient({
             })
             .map((f) => ({ kind: "finance" as const, id: `${f.kind}:${f.id}`, deletedAt: f.at, item: f }));
 
-    return [...taskEntries, ...leadEntries, ...financeEntries].sort(
+    const matchStudio = (r: StudioBinItem) =>
+      !q || r.title.toLowerCase().includes(q) || r.authorName.toLowerCase().includes(q) || (r.authorDivision ?? "").toLowerCase().includes(q);
+    const studioEntries =
+      filter !== "ALL" && filter !== "STUDIO"
+        ? []
+        : studio.filter(matchStudio).map((r) => ({ kind: "studio" as const, id: r.id, deletedAt: r.at, report: r }));
+
+    if (view === "archive") {
+      return studioArchive
+        .filter((r) => (filter === "ALL" || filter === "STUDIO") && matchStudio(r))
+        .map((r) => ({ kind: "studio-archive" as const, id: r.id, deletedAt: r.at, report: r }));
+    }
+
+    return [...taskEntries, ...leadEntries, ...financeEntries, ...studioEntries].sort(
       (a, b) => new Date(b.deletedAt).getTime() - new Date(a.deletedAt).getTime()
     );
-  }, [tasks, leads, finance, canSeeFinance, filter, search]);
+  }, [tasks, leads, finance, studio, studioArchive, view, canSeeFinance, filter, search]);
 
-  function removeLocal(kind: "task" | "lead", id: string) {
+  function removeLocal(kind: "task" | "lead" | "studio", id: string) {
     if (kind === "task") setTasks((prev) => prev.filter((item) => item.id !== id));
+    else if (kind === "studio") setStudio((prev) => prev.filter((item) => item.id !== id));
     else setLeads((prev) => prev.filter((item) => item.id !== id));
   }
 
-  async function handleRestore(kind: "task" | "lead", id: string, label: string) {
+  /** Arsip Studio Data: Keluarkan dari Arsip atau Pindahkan ke Sampah. */
+  async function handleArchiveAction(r: StudioBinItem, action: "unarchive" | "trash") {
+    const key = `studio-archive:${r.id}`;
+    setBusyKey(key);
+    try {
+      const err = await runStudioLifecycle(r.id, action);
+      if (err) {
+        setToast({ msg: err, tone: "error" });
+        return;
+      }
+      setStudioArchive((prev) => prev.filter((x) => x.id !== r.id));
+      if (action === "trash") {
+        setStudio((prev) => [{ ...r, at: new Date().toISOString(), byName: null }, ...prev]);
+        setToast({ msg: `"${r.title}" dipindahkan ke Sampah (terhapus otomatis dalam ${TRASH_RETENTION_DAYS} hari).`, tone: "ok" });
+      } else {
+        setToast({ msg: `"${r.title}" dikeluarkan dari Arsip dan kembali ke Studio Data.`, tone: "ok" });
+      }
+      notifyWorkspaceMutation();
+      router.refresh();
+    } finally {
+      setBusyKey(null);
+    }
+  }
+
+  async function handleRestore(kind: "task" | "lead" | "studio", id: string, label: string) {
     const key = `${kind}:${id}`;
     setBusyKey(key);
     try {
@@ -324,13 +404,22 @@ export function TrashClient({
   }
 
   const financeCount = canSeeFinance ? finance.length : 0;
-  const totalCount = tasks.length + leads.length + financeCount;
-  const filterOptions: { value: FilterType; label: string; count: number }[] = [
-    { value: "ALL", label: "Semua", count: totalCount },
-    { value: "TASK", label: "Tugas", count: tasks.length },
-    { value: "LEAD", label: "Prospek Klien", count: leads.length },
-    ...(canSeeFinance ? [{ value: "FINANCE" as const, label: "Keuangan", count: financeCount }] : []),
-  ];
+  const trashTotal = tasks.length + leads.length + financeCount + studio.length;
+  const archiveTotal = studioArchive.length;
+  const totalCount = view === "archive" ? archiveTotal : trashTotal;
+  const filterOptions: { value: FilterType; label: string; count: number; icon?: React.ElementType }[] =
+    view === "archive"
+      ? [
+          { value: "ALL", label: "Semua", count: archiveTotal },
+          { value: "STUDIO", label: "Studio Data", count: studioArchive.length, icon: BarChart3 },
+        ]
+      : [
+          { value: "ALL", label: "Semua", count: trashTotal },
+          { value: "TASK", label: "Tugas", count: tasks.length, icon: CheckSquare },
+          { value: "LEAD", label: "Prospek Klien", count: leads.length, icon: BriefcaseBusiness },
+          ...(canSeeFinance ? [{ value: "FINANCE" as const, label: "Keuangan", count: financeCount, icon: Wallet }] : []),
+          { value: "STUDIO", label: "Studio Data", count: studio.length, icon: BarChart3 },
+        ];
   const purgeIsFinance = purgeTarget?.kind === "finance";
   const purgeCode = purgeTarget?.kind === "finance" ? purgeTarget.item.code : "";
   const purgeBusy =
@@ -356,10 +445,51 @@ export function TrashClient({
         </p>
       </div>
 
+      {/* Sub-tab Sampah | Arsip */}
+      <div
+        className="grid w-full grid-cols-2 rounded-full border border-[#E2EAE6] bg-[#F1F5F3] p-1 sm:inline-grid sm:w-auto dark:border-[#1E332B] dark:bg-[#13241E]"
+        role="group"
+        aria-label="Sampah atau Arsip"
+        data-trash-views=""
+      >
+        {(
+          [
+            ["trash", "Sampah", Trash2, trashTotal],
+            ["archive", "Arsip", Archive, archiveTotal],
+          ] as const
+        ).map(([v, label, Icon, count]) => (
+          <button
+            key={v}
+            type="button"
+            aria-pressed={view === v}
+            data-trash-view={v}
+            onClick={() => {
+              setView(v);
+              setFilter("ALL");
+            }}
+            className={cn(
+              "inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full px-5 text-[13.5px] transition-colors",
+              view === v
+                ? "bg-white font-semibold text-[#0F4C3A] shadow-sm dark:bg-[#0F1D19] dark:text-[#6EE7B7]"
+                : "font-medium text-[#4A5D56] hover:text-[#0F4C3A] dark:text-[#9DB0A8] dark:hover:text-[#E6EEEA]"
+            )}
+          >
+            <Icon className="h-4 w-4" strokeWidth={1.75} aria-hidden />
+            {label}
+            <span className="tabular-nums opacity-80">({count})</span>
+          </button>
+        ))}
+      </div>
+
       {/* Toolbar Filter */}
       <div className="apple-card p-4 sm:p-5">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Filter modul Sampah" data-trash-filters="">
+          <div
+            className="no-scrollbar -mx-1 flex min-w-0 items-center gap-2 overflow-x-auto whitespace-nowrap px-1 py-0.5"
+            role="group"
+            aria-label={view === "archive" ? "Filter modul Arsip" : "Filter modul Sampah"}
+            data-trash-filters=""
+          >
             {filterOptions.map((opt) => {
               const active = filter === opt.value;
               return (
@@ -370,12 +500,13 @@ export function TrashClient({
                   aria-pressed={active}
                   onClick={() => setFilter(opt.value)}
                   className={cn(
-                    "inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-4 text-[13.5px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/30",
+                    "inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full border px-4 text-[13.5px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/30",
                     active
                       ? "border-[#0F4C3A] bg-[#0F4C3A] text-white dark:border-[#10B981] dark:bg-[#10B981] dark:text-[#04140E]"
                       : "border-[#E2EAE6] bg-white text-[#2D3B36] hover:border-[#0F4C3A]/40 dark:border-[#1E332B] dark:bg-[#0F1D19] dark:text-[#C9D6D0]"
                   )}
                 >
+                  {opt.icon && <opt.icon className="h-4 w-4" strokeWidth={1.75} aria-hidden />}
                   {opt.label}
                   <span className="tabular-nums opacity-80">({opt.count})</span>
                 </button>
@@ -391,20 +522,34 @@ export function TrashClient({
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Cari item di Sampah..."
+              placeholder={view === "archive" ? "Cari item di Arsip..." : "Cari item di Sampah..."}
               className="pl-10"
             />
           </div>
         </div>
       </div>
 
-      {financeError && (filter === "FINANCE" || filter === "ALL") && (
+      {view === "archive" && (
+        <p className="text-[12.5px] text-[#4A5D56] dark:text-[#9DB0A8]" data-trash-archive-note="">
+          Arsip aman permanen dan tidak pernah dihapus otomatis.{canSeeFinance && " Arsip Keuangan tetap dikelola di Pembukuan → tab Arsip."}
+        </p>
+      )}
+
+      {view === "trash" && financeError && (filter === "FINANCE" || filter === "ALL") && (
         <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-[13.5px] text-rose-700" data-trash-finance-error="">
           Sampah Keuangan belum dapat dimuat: {financeError}
         </div>
       )}
 
-      {totalCount === 0 ? (
+      {totalCount === 0 && view === "archive" ? (
+        <div className="apple-card flex flex-col items-center gap-2 p-10 text-center" data-trash-archive-empty="">
+          <Archive className="h-5 w-5 text-[#0F4C3A] dark:text-[#6EE7B7]" strokeWidth={1.75} aria-hidden />
+          <p className="text-[15px] font-semibold text-[#111C18] dark:text-[#F1F5F3]">Arsip masih kosong</p>
+          <p className="max-w-md text-[13.5px] text-[#4A5D56] dark:text-[#9DB0A8]">
+            Laporan Studio Data yang diarsipkan lewat menu ⋯ akan tersimpan aman di sini tanpa batas waktu.
+          </p>
+        </div>
+      ) : totalCount === 0 ? (
         <ContextualEmptyGuide
           icon={<Trash2 className="h-5 w-5" strokeWidth={1.75} />}
           badgeLabel="Sampah Bersih"
@@ -415,13 +560,104 @@ export function TrashClient({
         />
       ) : combinedItems.length === 0 ? (
         <div className="apple-card p-10 text-center text-[14px] text-[#6E6E73]">
-          Tidak ada item di Sampah yang sesuai filter atau pencarian Anda.
+          Tidak ada item di {view === "archive" ? "Arsip" : "Sampah"} yang sesuai filter atau pencarian Anda.
         </div>
       ) : (
         <div className="apple-card divide-y divide-black/[0.06] overflow-hidden dark:divide-[#1E332B]" data-trash-list="">
           {combinedItems.map((entry) => {
             const key = entry.kind === "finance" ? `finance:${entry.id}` : `${entry.kind}:${entry.id}`;
             const isBusy = busyKey === key;
+
+            if (entry.kind === "studio" || entry.kind === "studio-archive") {
+              const r = entry.report;
+              const archived = entry.kind === "studio-archive";
+              const rowKey = archived ? `studio-archive:${r.id}` : `studio:${r.id}`;
+              const rowBusy = busyKey === rowKey;
+              return (
+                <div
+                  key={rowKey}
+                  data-trash-item={archived ? "studio-archive" : "studio"}
+                  className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div className="min-w-0 space-y-1.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge shape="square" className="bg-[#EEF5F2] text-[#0F4C3A] ring-1 ring-inset ring-[#0F4C3A]/20">
+                        <BarChart3 className="h-3 w-3" strokeWidth={1.75} />
+                        Studio Data
+                      </Badge>
+                      {r.financeBound && (
+                        <Badge className="bg-[#FEF3C7] text-[#92400E] ring-1 ring-inset ring-[#B45309]/20" data-trash-finance-bound="">
+                          <Wallet className="h-3 w-3" strokeWidth={1.75} />
+                          Data Keuangan
+                        </Badge>
+                      )}
+                      <span className="text-[12px] tabular-nums text-[#4A5D56] dark:text-[#9DB0A8]">{r.pageCount} halaman</span>
+                      {archived ? (
+                        <span
+                          className="inline-flex items-center gap-1 rounded-full bg-[#EEF5F2] px-2.5 py-1 text-[12px] font-medium text-[#0F4C3A] dark:bg-[#123227] dark:text-[#6EE7B7]"
+                          data-trash-archive-safe=""
+                        >
+                          <ShieldCheck className="h-3 w-3" strokeWidth={1.75} aria-hidden />
+                          Diarsipkan · Aman Permanen
+                        </span>
+                      ) : (
+                        <RetentionBadge deletedAt={r.at} />
+                      )}
+                    </div>
+                    <h3 className="font-heading text-[15.5px] font-semibold text-[#1D1D1F]">{r.title}</h3>
+                    <div className={cn("flex flex-wrap items-center gap-x-2 gap-y-1", META_TEXT)}>
+                      <span className="font-medium text-[#1D1D1F]">
+                        {r.authorName}
+                        {r.authorDivision ? ` · ${r.authorDivision}` : ""}
+                      </span>
+                      <span className="tabular-nums">
+                        · {archived ? "Diarsipkan" : "Dihapus"} {fmtWib(r.at)}
+                      </span>
+                      {r.byName && <span>oleh {r.byName}</span>}
+                    </div>
+                  </div>
+
+                  <div className="flex shrink-0 flex-wrap items-center gap-2">
+                    {archived ? (
+                      <>
+                        <Link
+                          href={`/studio-data/${r.id}`}
+                          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[#E2EAE6] bg-white px-4 text-[13.5px] font-medium text-[#1F2A27] hover:border-[#0F4C3A]/40 dark:border-[#1E332B] dark:bg-[#0F1D19] dark:text-[#E6EEEA]"
+                          data-trash-view-link=""
+                        >
+                          <Eye className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden /> Lihat
+                        </Link>
+                        <Button type="button" variant="tinted" shape="capsule" size="sm" className={ACTION_BTN} disabled={rowBusy} data-trash-unarchive="" onClick={() => handleArchiveAction(r, "unarchive")}>
+                          <ArchiveRestore className="h-3.5 w-3.5" strokeWidth={1.75} />
+                          Keluarkan dari Arsip
+                        </Button>
+                        <Button type="button" variant="destructive" shape="capsule" size="sm" className={ACTION_BTN} disabled={rowBusy} data-trash-archive-trash="" onClick={() => handleArchiveAction(r, "trash")}>
+                          <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} />
+                          Pindahkan ke Sampah
+                        </Button>
+                      </>
+                    ) : (
+                      <>
+                        <button
+                          type="button"
+                          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-[#0F4C3A] px-4 text-[13.5px] font-semibold text-white transition-colors hover:bg-[#15634D] disabled:opacity-60 dark:bg-[#10B981] dark:text-[#04140E] dark:hover:bg-[#34D399]"
+                          disabled={rowBusy}
+                          data-trash-restore=""
+                          onClick={() => handleRestore("studio", r.id, r.title)}
+                        >
+                          <ArchiveRestore className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden />
+                          Pulihkan
+                        </button>
+                        <Button type="button" variant="destructive" shape="capsule" size="sm" className={ACTION_BTN} disabled={rowBusy} data-trash-purge="" onClick={() => openPurge({ kind: "studio", id: r.id, label: r.title })}>
+                          <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} />
+                          Hapus Permanen
+                        </Button>
+                      </>
+                    )}
+                  </div>
+                </div>
+              );
+            }
 
             if (entry.kind === "finance") {
               const f = entry.item;
@@ -670,6 +906,7 @@ export function TrashClient({
                 &ldquo;{purgeTarget?.label}&rdquo;
               </span>{" "}
               akan dihapus permanen dan tidak dapat dipulihkan lagi.
+              {purgeTarget?.kind === "studio" && " Seluruh halaman dan komponen grafik laporan ini ikut terhapus; data asli di Hub tidak terpengaruh."}
             </DialogDescription>
           </DialogHeader>
 

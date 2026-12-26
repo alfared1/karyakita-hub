@@ -2,6 +2,7 @@ import type { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { guardStudio, json } from "@/lib/studio-server";
 import { getStudioReport, saveReportSchema, saveStudioReport } from "@/lib/studio-reports";
+import { applyStudioLifecycle } from "@/lib/studio-lifecycle";
 
 export const dynamic = "force-dynamic";
 type Ctx = { params: Promise<{ id: string }> };
@@ -18,8 +19,9 @@ export async function PUT(req: NextRequest, { params }: Ctx) {
   const g = await guardStudio("edit");
   if (!g.ok) return g.response;
   const { id } = await params;
-  const exists = await prisma.biReport.findFirst({ where: { id, deletedAt: null }, select: { id: true } });
+  const exists = await prisma.biReport.findFirst({ where: { id, deletedAt: null }, select: { id: true, archivedAt: true } });
   if (!exists) return json({ error: "Laporan tidak ditemukan." }, 404);
+  if (exists.archivedAt) return json({ error: "Laporan sedang diarsipkan (mode baca saja). Keluarkan dari Arsip untuk mengedit." }, 409);
   const raw = await req.text();
   if (raw.length > 600_000) return json({ error: "Laporan terlalu besar untuk disimpan." }, 413);
   let body: unknown;
@@ -39,11 +41,11 @@ export async function PUT(req: NextRequest, { params }: Ctx) {
   }
 }
 
+/** Pindahkan ke Sampah (bukan hapus permanen). */
 export async function DELETE(_req: NextRequest, { params }: Ctx) {
-  const g = await guardStudio("edit");
+  const g = await guardStudio("view");
   if (!g.ok) return g.response;
-  const { id } = await params;
-  const done = await prisma.biReport.updateMany({ where: { id, deletedAt: null }, data: { deletedAt: new Date() } });
-  if (done.count !== 1) return json({ error: "Laporan tidak ditemukan." }, 404);
+  const result = await applyStudioLifecycle(g.user, (await params).id, "trash");
+  if (!result.ok) return json({ error: result.error }, result.status);
   return json({ ok: true });
 }
