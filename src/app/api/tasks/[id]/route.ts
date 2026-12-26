@@ -274,6 +274,8 @@ export async function PATCH(
       ...(progress && submissionChanged ? { submittedAt: now, submittedByName: actorName } : {}),
       ...(progress && blockedChanged ? { isBlocked: nextBlocked, blockedAt: nextBlocked ? now : null } : {}),
       ...(parsed.data.dueDate !== undefined ? { dueDate: new Date(dueYmd) } : {}),
+      // Tenggat berubah → pengingat H-1 & -5 jam dijadwalkan ulang sesuai tenggat baru.
+      ...(parsed.data.dueDate !== undefined && dueYmd !== existing.dueDate.toISOString().slice(0, 10) ? { reminder24hSentAt: null, reminder5hSentAt: null } : {}),
       ...(shouldSetReviewer ? { reviewedById: session.user.id } : {}),
     },
   });

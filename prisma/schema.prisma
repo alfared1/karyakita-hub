@@ -139,6 +139,9 @@ model Task {
   /// Progres per anggota untuk tugas Seluruh Tim (status Task = agregat).
   memberSubmissions     TaskMemberSubmission[]
   dueDate               DateTime
+  /// Pengingat tenggat (H-1 & -5 jam) yang sudah terkirim; direset saat tenggat diubah.
+  reminder24hSentAt     DateTime?
+  reminder5hSentAt      DateTime?
   deletedAt             DateTime?
   deletedById           String?
   deletedBy             User?                  @relation("TaskDeleter", fields: [deletedById], references: [id])
@@ -146,6 +149,7 @@ model Task {
   updatedAt             DateTime               @updatedAt
 
   @@index([deletedAt])
+  @@index([dueDate, reminder24hSentAt, reminder5hSentAt])
 }
 
 model ClientLead {

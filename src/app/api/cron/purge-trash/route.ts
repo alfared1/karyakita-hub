@@ -1,23 +1,12 @@
-import { timingSafeEqual } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
+import { isAuthorizedCron } from "@/lib/cron-auth";
 import { purgeExpiredTrash } from "@/lib/trash-retention";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-/** Vercel Cron mengirim `Authorization: Bearer <CRON_SECRET>`; tanpa secret, endpoint selalu menolak. */
-function authorized(req: NextRequest): boolean {
-  const secret = process.env.CRON_SECRET;
-  if (!secret || secret.length < 16) return false;
-  const given = req.headers.get("authorization") ?? "";
-  const expected = `Bearer ${secret}`;
-  const a = Buffer.from(given);
-  const b = Buffer.from(expected);
-  return a.length === b.length && timingSafeEqual(a, b);
-}
-
 async function handle(req: NextRequest) {
-  if (!authorized(req)) {
+  if (!isAuthorizedCron(req)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401, headers: { "Cache-Control": "no-store" } });
   }
   try {

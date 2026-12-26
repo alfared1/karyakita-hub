@@ -1,0 +1,35 @@
+name: Pengingat Tenggat Tugas
+
+# Memanggil endpoint pengingat H-1 & -5 jam KaryaKita Hub tiap 15 menit.
+# Butuh 2 secret repositori: HUB_BASE_URL (mis. https://karyakita-hub.vercel.app) dan CRON_SECRET
+# (sama persis dengan env CRON_SECRET di Vercel). Respons hanya berisi angka ringkasan.
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: task-reminders
+  cancel-in-progress: false
+
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Panggil endpoint pengingat tenggat
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          HUB_BASE_URL: ${{ secrets.HUB_BASE_URL }}
+        run: |
+          if [ -z "$CRON_SECRET" ] || [ -z "$HUB_BASE_URL" ]; then
+            echo "::error::Secret CRON_SECRET atau HUB_BASE_URL belum diatur di Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+          curl --fail-with-body --silent --show-error --max-time 60 \
+            --retry 2 --retry-delay 15 \
+            -X POST -H "Authorization: Bearer ${CRON_SECRET}" \
+            "${HUB_BASE_URL%/}/api/cron/task-reminders"
+          echo

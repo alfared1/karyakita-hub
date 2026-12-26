@@ -29,7 +29,7 @@ export interface TaskMailInput {
 
 // ── Konfigurasi ─────────────────────────────────────────────────────────────────
 
-interface SmtpConfig {
+export interface SmtpConfig {
   user: string;
   pass: string;
   fromName: string;
@@ -237,6 +237,19 @@ export function buildTaskCreatedEmail(task: TaskMailInput, creatorName: string, 
 
 // ── Pengiriman ──────────────────────────────────────────────────────────────────
 
+/** Transporter Gmail SMTP bersama (dipakai notifikasi tugas baru & pengingat tenggat). */
+export function createMailTransport(config: SmtpConfig) {
+  return nodemailer.createTransport({
+    host: config.host,
+    port: config.port,
+    secure: config.secure,
+    auth: { user: config.user, pass: config.pass },
+    connectionTimeout: 5000,
+    greetingTimeout: 5000,
+    socketTimeout: 8000,
+  });
+}
+
 /**
  * Kirim email "Tugas Baru" ke penerima yang berhak. Tidak pernah melempar error.
  * 1 penerima → `to`; lebih dari 1 → satu transaksi SMTP dengan `bcc` (alamat antar-anggota tidak terlihat).
@@ -253,15 +266,7 @@ export async function sendTaskCreatedNotification({ task, creatorName }: { task:
     if (recipients.length === 0) return { sent: false, reason: "no_recipients", recipients: 0 };
 
     const content = buildTaskCreatedEmail(task, creatorName?.trim() || task.createdByName?.trim() || "Tim KaryaKita");
-    const transporter = nodemailer.createTransport({
-      host: config.host,
-      port: config.port,
-      secure: config.secure,
-      auth: { user: config.user, pass: config.pass },
-      connectionTimeout: 5000,
-      greetingTimeout: 5000,
-      socketTimeout: 8000,
-    });
+    const transporter = createMailTransport(config);
 
     const single = recipients.length === 1;
     await transporter.sendMail({
