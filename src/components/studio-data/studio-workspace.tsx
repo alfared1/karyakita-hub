@@ -166,13 +166,19 @@ export function StudioWorkspace({
     for (const k of neededKeys) if (!cache[k]) void loadSource(k);
   }, [neededKeys, cache, loadSource]);
 
-  // Data live diperbarui otomatis tiap 60 detik selama tab terlihat.
+  // Data live (termasuk tab Lembar Kerja) diperbarui otomatis tiap 60 detik selama tab terlihat
+  // dan saat jendela kembali difokuskan, jadi Lembar Kerja yang dipulihkan dari Sampah langsung tersinkron lagi.
   useEffect(() => {
-    const t = window.setInterval(() => {
+    const refresh = () => {
       if (document.visibilityState !== "visible") return;
-      for (const k of neededKeys) if (LIVE_KEYS.has(k)) void loadSource(k, true);
-    }, 60_000);
-    return () => window.clearInterval(t);
+      for (const k of neededKeys) if (LIVE_KEYS.has(k) || k.startsWith("SHEET:")) void loadSource(k, true);
+    };
+    const t = window.setInterval(refresh, 60_000);
+    window.addEventListener("focus", refresh);
+    return () => {
+      window.clearInterval(t);
+      window.removeEventListener("focus", refresh);
+    };
   }, [neededKeys, loadSource]);
 
   useEffect(() => {

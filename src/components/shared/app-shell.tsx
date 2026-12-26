@@ -27,6 +27,7 @@ import {
   Users,
   X,
   PieChart as PieChartIcon,
+  Table2,
 } from "lucide-react";
 import { Role } from "@prisma/client";
 import { ScrollFadeArea } from "@/components/shared/scroll-fade";
@@ -88,6 +89,7 @@ const NAV_ITEMS: Array<{ href: string; label: string; mobileLabel: string; icon:
   { href: "/spreadsheets", label: "Pembukuan", mobileLabel: "Pembukuan", icon: Sheet, roles: [Role.SUPER_ADMIN, Role.FINANCE_ADMIN] },
   { href: "/laporan-keuangan", label: "Laporan Keuangan", mobileLabel: "Laporan", icon: FileBarChart2 },
   { href: "/studio-data", label: "Studio Data", mobileLabel: "Studio", icon: PieChartIcon },
+  { href: "/lembar-kerja", label: "Lembar Kerja", mobileLabel: "Lembar", icon: Table2 },
   { href: "/pengaturan-pembayaran", label: "Pengaturan Pembayaran", mobileLabel: "Pembayaran", icon: QrCode },
   { href: "/monev", label: "Media & Monev", mobileLabel: "Monev", icon: BarChart3 },
   { href: "/asisten", label: "Asisten AI", mobileLabel: "Asisten", icon: MessageSquareText },

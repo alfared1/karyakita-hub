@@ -89,6 +89,9 @@ model User {
   teamAuditTargets             TeamAuditLog[]       @relation("TeamAuditTarget")
   biDataSources                BiDataSource[]       @relation("BiDataSourceCreator")
   biReports                    BiReport[]           @relation("BiReportAuthor")
+  sheetWorkbooks               SheetWorkbook[]      @relation("SheetWorkbookOwner")
+  sheetRevisions               SheetRevision[]      @relation("SheetRevisionAuthor")
+  sheetPresences               SheetPresence[]      @relation("SheetPresenceUser")
   createdAt                    DateTime             @default(now())
 }
 
@@ -751,4 +754,74 @@ model BiWidget {
   configJson Json
 
   @@index([pageId])
+}
+
+/// Lembar Kerja: spreadsheet kolaboratif tim. Sel disimpan sparse per tab (cellsJson).
+/// Sampah dihapus otomatis 30 hari (deletedAt); Arsip aman permanen (archivedAt).
+model SheetWorkbook {
+  id           String          @id @default(cuid())
+  title        String
+  description  String?
+  division     String          @default("UMUM") // UMUM | OPERASIONAL | KEUANGAN | PEMASARAN | RISET_B2B | KREATIF | AI_ACADEMY
+  accessMode   String          @default("TEAM_VIEW") // TEAM_VIEW | TEAM_EDIT | ROLE_RESTRICTED
+  allowedRoles String[]        @default([])
+  ownerId      String
+  owner        User            @relation("SheetWorkbookOwner", fields: [ownerId], references: [id], onDelete: Restrict)
+  version      Int             @default(1)
+  tabs         SheetTab[]
+  revisions    SheetRevision[]
+  presences    SheetPresence[]
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+  deletedAt    DateTime?
+  deletedById  String?
+  archivedAt   DateTime?
+  archivedById String?
+
+  @@index([deletedAt])
+  @@index([archivedAt])
+  @@index([division])
+}
+
+model SheetTab {
+  id           String        @id @default(cuid())
+  workbookId   String
+  workbook     SheetWorkbook @relation(fields: [workbookId], references: [id], onDelete: Cascade)
+  name         String        @default("Sheet 1")
+  accentColor  String?
+  order        Int           @default(0)
+  freezeHeader Boolean       @default(true)
+  rowCount     Int           @default(30)
+  colCount     Int           @default(12)
+  columnsJson  Json // { "A": { width?: number } }
+  cellsJson    Json // { "A1": { raw, format?, options?, style? } }
+
+  @@index([workbookId, order])
+}
+
+model SheetRevision {
+  id           String        @id @default(cuid())
+  workbookId   String
+  workbook     SheetWorkbook @relation(fields: [workbookId], references: [id], onDelete: Cascade)
+  version      Int
+  summary      String?
+  snapshotJson Json
+  createdById  String
+  createdBy    User          @relation("SheetRevisionAuthor", fields: [createdById], references: [id], onDelete: Restrict)
+  createdAt    DateTime      @default(now())
+
+  @@index([workbookId, createdAt])
+}
+
+model SheetPresence {
+  id         String        @id @default(cuid())
+  workbookId String
+  workbook   SheetWorkbook @relation(fields: [workbookId], references: [id], onDelete: Cascade)
+  userId     String
+  user       User          @relation("SheetPresenceUser", fields: [userId], references: [id], onDelete: Cascade)
+  activeCell String?
+  lastSeenAt DateTime      @default(now())
+
+  @@unique([workbookId, userId])
+  @@index([workbookId, lastSeenAt])
 }

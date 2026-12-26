@@ -6,6 +6,7 @@ import { requirePageContext } from "@/lib/server-shell";
 import { purgeExpiredTrashIfStale } from "@/lib/trash-retention";
 import { canPurgeLedger, canWriteLedger } from "@/lib/finance-server";
 import { listStudioBin } from "@/lib/studio-lifecycle";
+import { listSheetBin } from "@/lib/sheet-lifecycle";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +18,7 @@ export default async function SampahPage() {
     await requirePageContext();
 
   const viewer = { id: user.id, role: user.role };
-  const [trashedTasks, trashedLeads, studioTrash, studioArchive] = await Promise.all([
+  const [trashedTasks, trashedLeads, studioTrash, studioArchive, sheetTrash, sheetArchive] = await Promise.all([
     prisma.task.findMany({
       where: { deletedAt: { not: null } },
       orderBy: { deletedAt: "desc" },
@@ -59,6 +60,8 @@ export default async function SampahPage() {
     }),
     listStudioBin(viewer, "trash"),
     listStudioBin(viewer, "archive"),
+    listSheetBin(viewer, "trash"),
+    listSheetBin(viewer, "archive"),
   ]);
 
   const serializedTasks = trashedTasks.map((t) => ({
@@ -110,6 +113,8 @@ export default async function SampahPage() {
           canPurgeFinance={canPurgeLedger(user.role)}
           initialStudio={studioTrash}
           initialStudioArchive={studioArchive}
+          initialSheet={sheetTrash}
+          initialSheetArchive={sheetArchive}
         />
       </div>
     </AppShell>

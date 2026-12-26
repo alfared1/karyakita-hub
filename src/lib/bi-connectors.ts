@@ -5,9 +5,14 @@ import { CATEGORY_LABEL, PAYMENT_LABEL, STATUS_LABEL, TYPE_LABEL } from "@/lib/f
 import { LEAD_STAGE_META, TASK_STATUS_META } from "@/lib/constants";
 import { isTaskLate } from "@/lib/task-deadline";
 import { canAccessFinanceSource } from "@/lib/studio-access";
+import { getWorkbookPermission } from "@/lib/sheet-access";
+import { sheetVisibleWhere, tabToDto } from "@/lib/sheet-server";
+import { SheetEvaluator, evaluateSheetToTable, isNumericFormat, isSheetError, type SheetTabLike, type SheetValue } from "@/lib/sheet-formula";
 import {
   BI_SOURCE_LABEL,
   compileCalculatedField,
+  makeFieldKey,
+  parseLooseDate,
   type BiCalculatedField,
   type BiField,
   type BiNumberFormat,
@@ -29,6 +34,8 @@ export interface BiSourceMeta {
   dateField: string | null;
   rowCount: number;
   locked: boolean;
+  /** Judul workbook (khusus sumber Lembar Kerja). */
+  group?: string;
 }
 
 const WIB = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta", year: "numeric", month: "2-digit", day: "2-digit" });
@@ -195,7 +202,114 @@ export function validateCalculatedFields(fields: BiField[], calcs: BiCalculatedF
   return calcs;
 }
 
-type Viewer = { role: string };
+type Viewer = { id: string; role: string };
+
+/* ───────────────────────── Lembar Kerja (LIVE_SHEET) ───────────────────────── */
+
+export const SHEET_SOURCE_PREFIX = "SHEET:";
+export const isSheetKey = (key: string) => key.startsWith(SHEET_SOURCE_PREFIX) && /^[A-Za-z0-9_-]{6,40}$/.test(key.slice(SHEET_SOURCE_PREFIX.length));
+export const SHEET_TRASHED_MESSAGE = "Sumber Lembar Kerja sedang berada di Sampah — pulihkan untuk menyinkronkan data kembali.";
+
+/** Hasil rumus tab (baris 1 = judul, baris 2 sampai baris kosong pertama = data) → skema & baris Studio Data. */
+function sheetTableToBi(tabs: SheetTabLike[], idx: number, ev: SheetEvaluator): { fields: BiField[]; rows: BiRow[] } {
+  const table = evaluateSheetToTable(tabs, idx, "data", ev);
+  const taken: string[] = [];
+  const fields: BiField[] = table.headers.map((label, c) => {
+    const key = makeFieldKey(label, taken);
+    taken.push(key);
+    const values = table.rows.map((r) => r[c]).filter((v) => v !== null && v !== "" && !isSheetError(v));
+    const fmt = table.formats[c];
+    let dataType: BiField["dataType"] = "string";
+    if (values.length && (isNumericFormat(fmt) || values.every((v) => typeof v === "number")) && values.every((v) => typeof v === "number")) dataType = "number";
+    else if (values.length && values.every((v) => typeof v === "string" && parseLooseDate(v) !== null)) dataType = "date";
+    return { key, label: label.slice(0, 80), dataType };
+  });
+  const cell = (v: SheetValue, type: BiField["dataType"]): BiRow[string] => {
+    if (v === null || v === "" || isSheetError(v)) return null;
+    if (typeof v === "boolean") return v ? "Ya" : "Tidak";
+    if (type === "number") return typeof v === "number" ? v : null;
+    if (type === "date") return typeof v === "string" ? parseLooseDate(v) : null;
+    return typeof v === "number" ? String(v) : String(v).slice(0, 500);
+  };
+  const rows = table.rows.map((r) => {
+    const out: BiRow = {};
+    fields.forEach((f, c) => (out[f.key] = cell(r[c], f.dataType)));
+    return out;
+  });
+  return { fields, rows };
+}
+
+const toTabLike = (t: ReturnType<typeof tabToDto>): SheetTabLike => ({ name: t.name, rowCount: t.rowCount, colCount: t.colCount, cells: t.cells });
+
+async function sheetCalcMap(keys: string[]): Promise<Map<string, BiCalculatedField[]>> {
+  if (!keys.length) return new Map();
+  const rows = await prisma.biDataSource.findMany({ where: { type: "LIVE_SHEET", name: { in: keys } }, select: { name: true, calculatedFieldsJson: true } });
+  return new Map(rows.map((r) => [r.name, readCalculatedFields(r.calculatedFieldsJson)]));
+}
+
+/** Tab Lembar Kerja aktif yang boleh diakses viewer (mengikuti RBAC getWorkbookPermission). */
+async function listSheetSources(viewer: Viewer): Promise<BiSourceMeta[]> {
+  const books = await prisma.sheetWorkbook.findMany({
+    where: { AND: [{ deletedAt: null, archivedAt: null }, sheetVisibleWhere(viewer)] },
+    orderBy: { updatedAt: "desc" },
+    take: 60,
+    include: { tabs: { orderBy: { order: "asc" } } },
+  });
+  const out: BiSourceMeta[] = [];
+  for (const wb of books) {
+    if (getWorkbookPermission(viewer, wb) === "NONE") continue;
+    const tabs = wb.tabs.map((t) => toTabLike(tabToDto(t)));
+    const ev = new SheetEvaluator(tabs);
+    wb.tabs.forEach((t, i) => {
+      const { fields, rows } = sheetTableToBi(tabs, i, ev);
+      out.push({
+        key: `${SHEET_SOURCE_PREFIX}${t.id}`,
+        name: `${wb.title} › ${t.name}`,
+        type: "LIVE_SHEET",
+        fields,
+        calculatedFields: [],
+        dateField: fields.find((f) => f.dataType === "date")?.key ?? null,
+        rowCount: rows.length,
+        locked: false,
+        group: wb.title,
+      });
+    });
+  }
+  const calc = await sheetCalcMap(out.map((s) => s.key));
+  for (const s of out) s.calculatedFields = calc.get(s.key) ?? [];
+  return out;
+}
+
+async function loadSheetSource(key: string, viewer: Viewer): Promise<SourceDataResult> {
+  const tabId = key.slice(SHEET_SOURCE_PREFIX.length);
+  const tab = await prisma.sheetTab.findUnique({
+    where: { id: tabId },
+    include: { workbook: { include: { tabs: { orderBy: { order: "asc" } } } } },
+  });
+  if (!tab) return { ok: false, status: 404, error: "Sumber Lembar Kerja tidak ditemukan — tab mungkin sudah dihapus." };
+  const wb = tab.workbook;
+  if (getWorkbookPermission(viewer, wb) === "NONE") return { ok: false, status: 403, error: "Lembar Kerja ini terbatas untuk role tertentu.", locked: true };
+  if (wb.deletedAt) return { ok: false, status: 410, error: SHEET_TRASHED_MESSAGE, trashed: true };
+  const tabs = wb.tabs.map((t) => toTabLike(tabToDto(t)));
+  const idx = wb.tabs.findIndex((t) => t.id === tabId);
+  const { fields, rows } = sheetTableToBi(tabs, idx, new SheetEvaluator(tabs));
+  const calc = await sheetCalcMap([key]);
+  return {
+    ok: true,
+    rows,
+    source: {
+      key,
+      name: `${wb.title} › ${tab.name}`,
+      type: "LIVE_SHEET",
+      fields,
+      calculatedFields: calc.get(key) ?? [],
+      dateField: fields.find((f) => f.dataType === "date")?.key ?? null,
+      rowCount: rows.length,
+      locked: false,
+      group: wb.title,
+    },
+  };
+}
 
 /** Daftar seluruh sumber data yang tersedia (Keuangan ditandai terkunci untuk role tanpa izin). */
 export async function listSources(viewer: Viewer): Promise<BiSourceMeta[]> {
@@ -227,15 +341,16 @@ export async function listSources(viewer: Viewer): Promise<BiSourceMeta[]> {
         locked: false,
       };
     });
-  return [...live, ...csv];
+  return [...live, ...csv, ...(await listSheetSources(viewer))];
 }
 
 export type SourceDataResult =
   | { ok: true; source: BiSourceMeta; rows: BiRow[] }
-  | { ok: false; status: 403 | 404; error: string; locked?: boolean };
+  | { ok: false; status: 403 | 404 | 410; error: string; locked?: boolean; trashed?: boolean };
 
 /** Ambil skema + baris satu sumber data (live ditarik langsung dari database, selalu terbaru). */
 export async function loadSourceData(key: string, viewer: Viewer): Promise<SourceDataResult> {
+  if (isSheetKey(key)) return loadSheetSource(key, viewer);
   if (isLiveType(key)) {
     if (key === "LIVE_FINANCE" && !canAccessFinanceSource(viewer)) {
       return { ok: false, status: 403, error: "Data terbatas untuk Finance & Admin", locked: true };

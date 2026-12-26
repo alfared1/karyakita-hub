@@ -10,7 +10,7 @@ export type BiNumberFormat = "number" | "currency" | "percent";
 export type BiAggregation = "COUNT" | "SUM" | "AVG" | "MIN" | "MAX";
 export type BiWidgetType = "SCORECARD" | "BAR" | "LINE" | "DONUT" | "TABLE" | "TEXT";
 export type BiPalette = "emerald" | "emeraldAmber" | "slate";
-export type BiSourceType = "LIVE_PROSPECTS" | "LIVE_TASKS" | "LIVE_FINANCE" | "CSV_UPLOAD";
+export type BiSourceType = "LIVE_PROSPECTS" | "LIVE_TASKS" | "LIVE_FINANCE" | "CSV_UPLOAD" | "LIVE_SHEET";
 
 export interface BiField {
   key: string;
@@ -78,6 +78,7 @@ export const BI_SOURCE_LABEL: Record<BiSourceType, string> = {
   LIVE_TASKS: "Papan Tugas (Live)",
   LIVE_FINANCE: "Ringkasan Keuangan (Live)",
   CSV_UPLOAD: "Unggahan CSV",
+  LIVE_SHEET: "Lembar Kerja (Live)",
 };
 
 export const BI_WIDGET_LABEL: Record<BiWidgetType, string> = {

@@ -9,9 +9,9 @@ import { cn } from "@/lib/utils";
 export type StudioLifecycleAction = "archive" | "unarchive" | "trash" | "restore" | "purge";
 
 /** Panggil aksi siklus hidup laporan. Mengembalikan pesan galat atau null bila berhasil. */
-export async function runStudioLifecycle(id: string, action: StudioLifecycleAction): Promise<string | null> {
+export async function runStudioLifecycle(id: string, action: StudioLifecycleAction, apiBase = "/api/studio-data/reports"): Promise<string | null> {
   try {
-    const res = await fetch(`/api/studio-data/reports/${encodeURIComponent(id)}/lifecycle`, {
+    const res = await fetch(`${apiBase}/${encodeURIComponent(id)}/lifecycle`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action }),
@@ -29,15 +29,15 @@ const PRIMARY =
 const SECONDARY =
   "inline-flex min-h-[44px] items-center justify-center gap-2 whitespace-nowrap rounded-full border border-[#E2EAE6] bg-white px-4 text-[14px] font-medium text-[#1F2A27] transition-colors hover:border-[#0F4C3A]/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/30 dark:border-[#1E332B] dark:bg-[#0F1D19] dark:text-[#E6EEEA]";
 
-/** Laporan dibuka lewat URL langsung saat berada di Sampah. */
-export function StudioTrashedState({ id, title, daysLeft, canRestore }: { id: string; title: string; daysLeft: number; canRestore: boolean }) {
+/** Dokumen (laporan Studio Data / Lembar Kerja) dibuka lewat URL langsung saat berada di Sampah. */
+export function StudioTrashedState({ id, title, daysLeft, canRestore, apiBase }: { id: string; title: string; daysLeft: number; canRestore: boolean; apiBase?: string }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   async function restore() {
     setBusy(true);
     setError(null);
-    const err = await runStudioLifecycle(id, "restore");
+    const err = await runStudioLifecycle(id, "restore", apiBase);
     if (err) {
       setError(err);
       setBusy(false);
@@ -76,14 +76,14 @@ export function StudioTrashedState({ id, title, daysLeft, canRestore }: { id: st
 }
 
 /** Banner halus di atas laporan yang sedang diarsipkan (mode baca saja). */
-export function StudioArchivedBanner({ id, canUnarchive }: { id: string; canUnarchive: boolean }) {
+export function StudioArchivedBanner({ id, canUnarchive, apiBase }: { id: string; canUnarchive: boolean; apiBase?: string }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   async function unarchive() {
     setBusy(true);
     setError(null);
-    const err = await runStudioLifecycle(id, "unarchive");
+    const err = await runStudioLifecycle(id, "unarchive", apiBase);
     if (err) {
       setError(err);
       setBusy(false);

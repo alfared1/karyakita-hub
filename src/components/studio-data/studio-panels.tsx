@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { Calculator, Database, FileUp, Lock, Plus, Trash2, X } from "lucide-react";
+import Link from "next/link";
+import { Calculator, Database, FileUp, Lock, Plus, Table2, Trash2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
@@ -575,14 +576,20 @@ export function SourceDialog({
   onPick: (key: string) => void;
   onUploaded: (key: string) => void;
 }) {
-  const [tab, setTab] = useState<"live" | "csv">("live");
+  const [tab, setTab] = useState<"live" | "sheet" | "csv">("live");
   const [name, setName] = useState("");
   const [csv, setCsv] = useState<string | null>(null);
   const [preview, setPreview] = useState<{ fields: BiField[]; count: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const live = sources.filter((s) => s.type !== "CSV_UPLOAD");
+  const live = sources.filter((s) => s.type !== "CSV_UPLOAD" && s.type !== "LIVE_SHEET");
   const uploaded = sources.filter((s) => s.type === "CSV_UPLOAD");
+  const sheets = sources.filter((s) => s.type === "LIVE_SHEET");
+  const sheetGroups = useMemo(() => {
+    const m = new Map<string, BiSourceMeta[]>();
+    for (const s of sheets) m.set(s.group ?? "Lembar Kerja", [...(m.get(s.group ?? "Lembar Kerja") ?? []), s]);
+    return [...m.entries()];
+  }, [sheets]);
 
   async function onFile(file: File | undefined) {
     setError(null);
@@ -625,12 +632,13 @@ export function SourceDialog({
       <DialogContent className="max-h-[90dvh] max-w-lg overflow-y-auto" data-source-dialog="">
         <DialogHeader>
           <DialogTitle>Tambah Sumber Data</DialogTitle>
-          <DialogDescription>Pilih data live dari Hub atau unggah CSV (maks. {BI_CSV_MAX_ROWS.toLocaleString("id-ID")} baris).</DialogDescription>
+          <DialogDescription>Pilih data live dari Hub, tab Lembar Kerja, atau unggah CSV (maks. {BI_CSV_MAX_ROWS.toLocaleString("id-ID")} baris).</DialogDescription>
         </DialogHeader>
-        <div className="mb-3 grid grid-cols-2 gap-1 rounded-full bg-[#F1F5F3] p-1 dark:bg-[#13241E]" role="tablist">
+        <div className="mb-3 grid grid-cols-3 gap-1 rounded-full bg-[#F1F5F3] p-1 dark:bg-[#13241E]" role="tablist">
           {(
             [
               ["live", "Live Database"],
+              ["sheet", "Lembar Kerja"],
               ["csv", "Unggah CSV"],
             ] as const
           ).map(([t, l]) => (
@@ -639,7 +647,46 @@ export function SourceDialog({
             </button>
           ))}
         </div>
-        {tab === "live" ? (
+        {tab === "sheet" ? (
+          <div className="space-y-4" data-source-sheets="">
+            {sheetGroups.length === 0 ? (
+              <p className="rounded-2xl border border-dashed border-[#B9CCC3] px-4 py-5 text-center text-[13px] leading-relaxed text-[#4A5D56] dark:border-[#2A4238] dark:text-[#9DB0A8]" data-source-sheets-empty="">
+                Belum ada Lembar Kerja yang bisa Anda akses.{" "}
+                <Link href="/lembar-kerja" className="font-semibold text-[#0F4C3A] underline-offset-2 hover:underline dark:text-[#6EE7B7]">
+                  Buat Lembar Kerja
+                </Link>
+              </p>
+            ) : (
+              sheetGroups.map(([group, items]) => (
+                <div key={group}>
+                  <p className="mb-1.5 flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-wide text-[#4A5D56] dark:text-[#9DB0A8]">
+                    <Table2 className="h-3.5 w-3.5" aria-hidden /> {group}
+                  </p>
+                  <div className="space-y-2">
+                    {items.map((s) => (
+                      <button
+                        key={s.key}
+                        type="button"
+                        data-source-option={s.key}
+                        onClick={() => onPick(s.key)}
+                        className="flex min-h-[56px] w-full items-center justify-between gap-3 rounded-2xl border border-[#E2EAE6] px-4 text-left hover:border-[#0F4C3A]/40 dark:border-[#1E332B]"
+                      >
+                        <span className="min-w-0">
+                          <span className="block truncate text-[14px] font-semibold text-[#111C18] dark:text-[#F1F5F3]">{s.name.split(" › ").slice(1).join(" › ") || s.name}</span>
+                          <span className="block text-[12px] tabular-nums text-[#4A5D56] dark:text-[#9DB0A8]">
+                            {s.rowCount.toLocaleString("id-ID")} baris · {s.fields.length} kolom · selalu terbaru
+                          </span>
+                        </span>
+                        <Table2 className="h-4 w-4 shrink-0 text-[#0F4C3A] dark:text-[#6EE7B7]" aria-hidden />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ))
+            )}
+            <p className="text-[12px] leading-relaxed text-[#4A5D56] dark:text-[#9DB0A8]">Baris 1 dibaca sebagai judul kolom; data diambil dari baris 2 sampai baris kosong pertama, sesuai hasil rumus terbaru.</p>
+          </div>
+        ) : tab === "live" ? (
           <div className="space-y-2">
             {[...live, ...uploaded].map((s) => (
               <button

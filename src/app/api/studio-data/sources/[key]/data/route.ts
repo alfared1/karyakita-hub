@@ -9,7 +9,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ key
   if (!g.ok) return g.response;
   try {
     const res = await loadSourceData((await params).key, g.user);
-    if (!res.ok) return json({ error: res.error, locked: res.locked ?? false }, res.status);
+    if (!res.ok) return json({ error: res.error, locked: res.locked ?? false, trashed: res.trashed ?? false }, res.status);
     return json({ source: res.source, rows: res.rows });
   } catch (err) {
     console.error("[studio-data] gagal memuat sumber", err instanceof Error ? err.message : err);
