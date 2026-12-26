@@ -45,7 +45,7 @@ export default async function LembarKerjaDetailPage({ params }: { params: Promis
   return (
     <AppShell {...shell}>
       {archived && <StudioArchivedBanner id={wb.id} canUnarchive={wb.canManage} apiBase="/api/lembar-kerja" />}
-      <SheetEditor key={`${wb.id}:${wb.version}:${archived}`} workbook={wb} members={members} readOnlyReason={archived ? "archived" : null} canFinance={canUseFinanceSheetTemplate(user)} />
+      <SheetEditor key={`${wb.id}:${wb.version}:${archived}`} workbook={wb} members={members} readOnlyReason={archived ? "archived" : null} canFinance={canUseFinanceSheetTemplate(user)} currentUserId={user.id} />
     </AppShell>
   );
 }

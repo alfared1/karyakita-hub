@@ -3,6 +3,9 @@ import { parseLooseDate } from "@/lib/bi-engine";
 import {
   cellKey,
   colLabel,
+  formatSheetValue,
+  isSheetError,
+  rewriteRowRefs,
   SHEET_MAX_COLS,
   SHEET_MAX_ROWS,
   type CellFormat,
@@ -240,4 +243,149 @@ export function initials(name: string): string {
     .slice(0, 2)
     .map((w) => w[0]!.toUpperCase())
     .join("");
+}
+
+/* ───────────────────────── Sortir & filter kolom ───────────────────────── */
+
+const AGGREGATE_RE = /^=\s*(SUM|AVERAGE|COUNTA?|MIN|MAX|SUMIF|COUNTIF|SUBTOTAL)\s*\(/i;
+const LOCAL_RANGE_RE = /(^|[^A-Za-z0-9_!'$])\$?[A-Za-z]{1,3}\$?(\d{1,5}):\$?[A-Za-z]{1,3}\$?(\d{1,5})/g;
+
+/** Rumus agregat yang merangkum baris DI ATASNYA (mis. =SUM(C2:C7) di baris 8) → baris ringkasan. */
+function isSummaryFormula(raw: string, row1: number): boolean {
+  if (!AGGREGATE_RE.test(raw)) return false;
+  for (const m of raw.matchAll(LOCAL_RANGE_RE)) {
+    const a = Number(m[2]);
+    const b = Number(m[3]);
+    if (Math.max(a, b) < row1 && Math.min(a, b) < Math.max(a, b)) return true;
+  }
+  return false;
+}
+const SUMMARY_LABEL_RE = /^(total|jumlah|ringkasan|rata-rata|grand total|subtotal)\b/i;
+
+/**
+ * Baris data yang boleh diurutkan/difilter: dari baris 2 sampai sebelum baris kosong pertama
+ * atau baris ringkasan (rumus agregat seperti =SUM(...) atau label "Total"/"Ringkasan").
+ * Baris 1 (judul) dan baris ringkasan di bawahnya tidak pernah ikut berpindah.
+ */
+export function dataRegion(tab: TabState, values: Map<string, SheetValue>): { r1: number; r2: number } | null {
+  const r1 = 1;
+  let r = r1;
+  for (; r < tab.rowCount; r++) {
+    let empty = true;
+    let summary = false;
+    for (let c = 0; c < tab.colCount; c++) {
+      const k = cellKey(c, r);
+      const raw = tab.cells[k]?.raw ?? "";
+      if (isSummaryFormula(raw, r + 1) || (c === 0 && SUMMARY_LABEL_RE.test(raw.trim()))) summary = true;
+      const v = values.get(k) ?? null;
+      if (v !== null && v !== "") empty = false;
+    }
+    if (summary || empty) break;
+  }
+  return r - 1 >= r1 ? { r1, r2: r - 1 } : null;
+}
+
+function sortKey(v: SheetValue): { rank: number; n?: number; s?: string } {
+  if (v === null || v === "") return { rank: 9 };
+  if (isSheetError(v)) return { rank: 8 };
+  if (typeof v === "number") return { rank: 0, n: v };
+  if (typeof v === "boolean") return { rank: 2, n: v ? 1 : 0 };
+  return { rank: 1, s: v.toLowerCase() };
+}
+
+/** Urutkan baris data berdasarkan nilai terhitung kolom `col`. Sel kosong selalu di bawah. Rumus sebaris ikut digeser. */
+export function sortRegion(tab: TabState, values: Map<string, SheetValue>, region: { r1: number; r2: number }, col: number, dir: "asc" | "desc"): TabState {
+  const rows = [];
+  for (let r = region.r1; r <= region.r2; r++) rows.push({ r, k: sortKey(values.get(cellKey(col, r)) ?? null) });
+  const sign = dir === "asc" ? 1 : -1;
+  rows.sort((a, b) => {
+    if (a.k.rank !== b.k.rank) {
+      if (a.k.rank >= 8 || b.k.rank >= 8) return a.k.rank - b.k.rank; // kosong & galat tetap di bawah
+      return sign * (a.k.rank - b.k.rank);
+    }
+    if (a.k.n !== undefined && b.k.n !== undefined && a.k.n !== b.k.n) return sign * (a.k.n - b.k.n);
+    if (a.k.s !== undefined && b.k.s !== undefined && a.k.s !== b.k.s) return sign * a.k.s.localeCompare(b.k.s, "id");
+    return a.r - b.r;
+  });
+  if (rows.every((x, i) => x.r === region.r1 + i)) return tab;
+  const cells: SheetCells = {};
+  for (const [k, v] of Object.entries(tab.cells)) {
+    const m = /^([A-Z]+)(\d+)$/.exec(k);
+    const r = m ? Number(m[2]) - 1 : -1;
+    if (r < region.r1 || r > region.r2) cells[k] = v;
+  }
+  rows.forEach((src, i) => {
+    const dest = region.r1 + i;
+    for (let c = 0; c < tab.colCount; c++) {
+      const cell = tab.cells[cellKey(c, src.r)];
+      if (!cell) continue;
+      const raw = cell.raw.startsWith("=") && src.r !== dest ? rewriteRowRefs(cell.raw, (r) => (r === src.r ? dest : r)) : cell.raw;
+      cells[cellKey(c, dest)] = { ...cell, raw };
+    }
+  });
+  return { ...tab, cells };
+}
+
+export const EMPTY_FILTER_LABEL = "(Kosong)";
+export const filterText = (v: SheetValue, cell: SheetCell | undefined) => {
+  const t = formatSheetValue(v, cell?.format).trim();
+  return t === "" ? EMPTY_FILTER_LABEL : t;
+};
+
+/** Nilai unik (teks tampilan) satu kolom di area data, beserta jumlah kemunculannya. */
+export function uniqueColumnValues(tab: TabState, values: Map<string, SheetValue>, region: { r1: number; r2: number }, col: number): Array<{ text: string; count: number }> {
+  const map = new Map<string, number>();
+  for (let r = region.r1; r <= region.r2; r++) {
+    const k = cellKey(col, r);
+    const t = filterText(values.get(k) ?? null, tab.cells[k]);
+    map.set(t, (map.get(t) ?? 0) + 1);
+  }
+  return [...map.entries()].map(([text, count]) => ({ text, count })).sort((a, b) => (a.text === EMPTY_FILTER_LABEL ? 1 : b.text === EMPTY_FILTER_LABEL ? -1 : a.text.localeCompare(b.text, "id", { numeric: true })));
+}
+
+/** Filter tampilan: kolom → nilai yang diizinkan. Baris di luar area data selalu tampil. */
+export type ColumnFilters = Record<number, string[]>;
+
+export function visibleRows(tab: TabState, values: Map<string, SheetValue>, filters: ColumnFilters | undefined, region: { r1: number; r2: number } | null): number[] | null {
+  const cols = filters ? Object.keys(filters).map(Number) : [];
+  if (!cols.length || !region) return null;
+  const sets = new Map(cols.map((c) => [c, new Set(filters![c])]));
+  const out: number[] = [];
+  for (let r = 0; r < tab.rowCount; r++) {
+    if (r < region.r1 || r > region.r2) {
+      out.push(r);
+      continue;
+    }
+    let ok = true;
+    for (const [c, set] of sets) {
+      const k = cellKey(c, r);
+      if (!set.has(filterText(values.get(k) ?? null, tab.cells[k]))) {
+        ok = false;
+        break;
+      }
+    }
+    if (ok) out.push(r);
+  }
+  return out;
+}
+
+/* ───────────────────────── Multi-kursor ───────────────────────── */
+
+export const PEER_COLORS = [
+  { key: "emerald", border: "#059669", label: "bg-[#047857] text-white" },
+  { key: "amber", border: "#D97706", label: "bg-[#B45309] text-white" },
+  { key: "blue", border: "#2563EB", label: "bg-[#1D4ED8] text-white" },
+  { key: "violet", border: "#7C3AED", label: "bg-[#6D28D9] text-white" },
+] as const;
+
+export function peerColor(userId: string) {
+  let h = 0;
+  for (const ch of userId) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return PEER_COLORS[h % PEER_COLORS.length];
+}
+
+export interface PeerCursor {
+  id: string;
+  name: string;
+  color: (typeof PEER_COLORS)[number];
 }

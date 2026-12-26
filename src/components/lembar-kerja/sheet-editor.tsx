@@ -13,11 +13,14 @@ import {
   ChevronDown,
   Copy,
   Download,
+  FileSpreadsheet,
+  Filter,
   Highlighter,
   History,
   Italic,
   ListChecks,
   Lock,
+  MessageSquare,
   MoreVertical,
   Palette,
   Pencil,
@@ -29,12 +32,16 @@ import {
   Columns3,
   Trash2,
   Undo2,
+  Upload,
+  X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
   cellKey,
   colLabel,
   formatSheetValue,
+  importKey,
+  isNumericFormat,
   parseCellKey,
   parseTsv,
   SheetEvaluator,
@@ -48,31 +55,43 @@ import {
   type CellFormat,
   type CellHighlight,
   type SheetCell,
+  type SheetError,
   type SheetTabLike,
+  type SheetValue,
 } from "@/lib/sheet-formula";
 import type { SheetTabDto, SheetWorkbookDto } from "@/lib/sheet-server";
 import { TAB_ACCENTS } from "@/lib/sheet-templates";
 import { AccessBadge, DivisionBadge } from "./sheet-list-client";
 import { AccessDialog, DeleteTabDialog, DropdownOptionsDialog, HistoryDrawer, RenameTabDialog } from "./sheet-dialogs";
 import { SheetGrid, type GridMember } from "./sheet-grid";
+import { CellContextMenu, ColumnMenu, CommentsPanel, type CommentItem } from "./sheet-panels";
+import { diffCells, hasStructuralChanges, rebaseDoc, toServerState, type ServerState } from "./sheet-sync";
+import { exportWorkbookXlsx, importSheetFile } from "./sheet-xlsx";
 import {
   allStyled,
   applyFormat,
   applyStyle,
   clearRange,
+  dataRegion,
   FORMAT_OPTIONS,
   HIGHLIGHT_OPTIONS,
   initials,
   newTabKey,
   pasteMatrix,
+  peerColor,
   rangeKeys,
   rangeLabel,
   setCellRaw,
+  sortRegion,
   TAB_ACCENT_CLASS,
   toRange,
+  uniqueColumnValues,
   uniqueTabName,
   updateCells,
+  visibleRows,
+  type ColumnFilters,
   type DocState,
+  type PeerCursor,
   type Pos,
   type TabState,
 } from "./sheet-model";
@@ -92,7 +111,9 @@ interface Viewer {
   name: string;
   avatarColor: string;
   activeCell: string | null;
+  activeTabId: string | null;
 }
+type ImportValue = SheetValue[][] | SheetError;
 
 const HISTORY_LIMIT = 30;
 const TOOL =
@@ -125,7 +146,7 @@ function SaveIndicator({ state }: { state: SaveState }) {
   );
 }
 
-export function SheetEditor({ workbook, members, readOnlyReason, canFinance }: { workbook: SheetWorkbookDto; members: GridMember[]; readOnlyReason: "archived" | null; canFinance: boolean }) {
+export function SheetEditor({ workbook, members, readOnlyReason, canFinance, currentUserId }: { workbook: SheetWorkbookDto; members: GridMember[]; readOnlyReason: "archived" | null; canFinance: boolean; currentUserId: string }) {
   const canEdit = workbook.permission === "EDIT" && !readOnlyReason;
   const wbId = workbook.id;
 
@@ -139,7 +160,9 @@ export function SheetEditor({ workbook, members, readOnlyReason, canFinance }: {
     initIds.current = true;
     initialDoc.tabs.forEach((t, i) => idByKey.current.set(t.key, workbook.tabs[i].id));
   }
-  const version = useRef(workbook.version);
+  /** Data server terakhir yang diketahui (dasar penggabungan 3-arah). */
+  const serverRef = useRef<ServerState>(toServerState(workbook.version, workbook.title, workbook.tabs));
+  const conflictRetries = useRef(0);
   const past = useRef<DocState[]>([]);
   const future = useRef<DocState[]>([]);
   const [, setHistoryTick] = useState(0);
@@ -196,33 +219,91 @@ export function SheetEditor({ workbook, members, readOnlyReason, canFinance }: {
     setSaveState((s) => (s === "conflict" ? s : "dirty"));
   }, [setDoc]);
 
+  /** Terapkan data server baru ke dokumen lokal + riwayat undo tanpa menimpa suntingan tertunda. */
+  const absorbServer = useCallback(
+    (base: ServerState, next: ServerState) => {
+      const ids = idByKey.current;
+      const merged = rebaseDoc(docRef.current, ids, base, next);
+      past.current = past.current.map((d) => rebaseDoc(d, ids, base, next).doc);
+      future.current = future.current.map((d) => rebaseDoc(d, ids, base, next).doc);
+      idByKey.current = merged.idByKey;
+      serverRef.current = next;
+      if (merged.doc !== docRef.current) setDoc(merged.doc);
+      setActive((a) => Math.min(a, merged.doc.tabs.length - 1));
+    },
+    [setDoc]
+  );
+
   const save = useCallback(async (): Promise<boolean> => {
     if (inflight.current) return inflight.current;
     const run = (async () => {
       const seqAt = seq.current;
       const snap = docRef.current;
       const keys = snap.tabs.map((t) => t.key);
+      const server = serverRef.current;
+      const idOf = (k: string) => idByKey.current.get(k);
+      const title = snap.title.trim() || "Lembar Kerja Tanpa Judul";
       setSaveState("saving");
       try {
-        const res = await fetch(`/api/lembar-kerja/${wbId}`, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            baseVersion: version.current,
-            title: snap.title.trim() || "Lembar Kerja Tanpa Judul",
-            tabs: snap.tabs.map((t) => ({ id: idByKey.current.get(t.key), name: t.name, accentColor: t.accentColor, freezeHeader: t.freezeHeader, rowCount: t.rowCount, colCount: t.colCount, columns: t.columns, cells: t.cells })),
-          }),
-        });
+        // Perubahan struktur (tab, ukuran) → simpan utuh dengan cek versi; selain itu kirim per sel saja.
+        const structural = hasStructuralChanges(snap, idOf, server);
+        let res: Response;
+        if (structural) {
+          res = await fetch(`/api/lembar-kerja/${wbId}`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              baseVersion: server.version,
+              title,
+              tabs: snap.tabs.map((t) => ({ id: idOf(t.key), name: t.name, accentColor: t.accentColor, freezeHeader: t.freezeHeader, rowCount: t.rowCount, colCount: t.colCount, columns: t.columns, cells: t.cells })),
+            }),
+          });
+        } else {
+          const patches = diffCells(snap, idOf, server);
+          if (!patches.length && title === server.title) {
+            savedSeq.current = seqAt;
+            setSaveError(null);
+            setSaveState(seq.current === seqAt ? "saved" : "dirty");
+            return true;
+          }
+          res = await fetch(`/api/lembar-kerja/${wbId}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ baseVersion: server.version, ...(title !== server.title ? { title } : {}), patches }),
+          });
+        }
         const body = await res.json().catch(() => ({}));
         if (res.ok) {
-          version.current = body.version;
-          (body.tabs as SheetTabDto[]).forEach((bt, i) => keys[i] && idByKey.current.set(keys[i], bt.id));
+          const next = toServerState(body.version, title, body.tabs as SheetTabDto[]);
+          if (structural) {
+            (body.tabs as SheetTabDto[]).forEach((bt, i) => keys[i] && idByKey.current.set(keys[i], bt.id));
+            serverRef.current = next;
+          } else {
+            // Dasar = isi yang dikirim: sel yang ditolak (konflik) atau diubah rekan ikut nilai server.
+            const sent = toServerState(server.version, title, snap.tabs.filter((t) => idOf(t.key)).map((t) => ({ id: idOf(t.key)!, name: t.name, accentColor: t.accentColor, freezeHeader: t.freezeHeader, rowCount: t.rowCount, colCount: t.colCount, columns: t.columns, cells: t.cells })));
+            absorbServer(sent, next);
+            const conflicts = (body.conflicts as Array<{ key: string }> | undefined) ?? [];
+            if (conflicts.length) showToast(conflicts.length === 1 ? `Sel ${conflicts[0].key} baru saja diubah anggota lain — nilai terbaru dipertahankan.` : `${conflicts.length} sel baru saja diubah anggota lain — nilai terbaru dipertahankan.`);
+          }
+          conflictRetries.current = 0;
           savedSeq.current = seqAt;
           setSaveError(null);
           setSaveState(seq.current === seqAt ? "saved" : "dirty");
           return true;
         }
         if (res.status === 409 && body.conflict) {
+          // Versi bentrok saat simpan struktur: gabungkan perubahan rekan lalu coba lagi otomatis.
+          if (conflictRetries.current < 2) {
+            conflictRetries.current++;
+            const latest = await fetch(`/api/lembar-kerja/${wbId}`, { cache: "no-store" });
+            const lb = await latest.json().catch(() => ({}));
+            if (latest.ok) {
+              const wb = lb.workbook as SheetWorkbookDto;
+              absorbServer(serverRef.current, toServerState(wb.version, wb.title, wb.tabs));
+              setSaveState("dirty");
+              return false;
+            }
+          }
           setSaveState("conflict");
           setSaveError(body.error ?? "Ada perubahan dari anggota tim lain.");
           return false;
@@ -240,7 +321,7 @@ export function SheetEditor({ workbook, members, readOnlyReason, canFinance }: {
     const ok = await run;
     inflight.current = null;
     return ok;
-  }, [wbId]);
+  }, [wbId, absorbServer]);
 
   // Autosave debounce 800 ms setelah perubahan terakhir.
   useEffect(() => {
@@ -280,7 +361,8 @@ export function SheetEditor({ workbook, members, readOnlyReason, canFinance }: {
     (ver: number, tabs: SheetTabDto[], title?: string) => {
       const next: DocState = { title: title ?? docRef.current.title, tabs: tabs.map(toTab) };
       idByKey.current = new Map(next.tabs.map((t, i) => [t.key, tabs[i].id]));
-      version.current = ver;
+      serverRef.current = toServerState(ver, next.title, tabs);
+      conflictRetries.current = 0;
       past.current = [];
       future.current = [];
       setDoc(next);
@@ -309,8 +391,46 @@ export function SheetEditor({ workbook, members, readOnlyReason, canFinance }: {
   }
 
   /* ── Evaluasi rumus ── */
-  const evaluator = useMemo(() => new SheetEvaluator(doc.tabs.map(asLike)), [doc.tabs]);
+  const [importMap, setImportMap] = useState<Map<string, ImportValue>>(() => new Map());
+  const importInflight = useRef(new Set<string>());
+  const evaluator = useMemo(() => new SheetEvaluator(doc.tabs.map(asLike), { imports: (id, r) => importMap.get(importKey(id, r)) }), [doc.tabs, importMap]);
   const values = useMemo(() => evaluator.evaluateTab(tabIdx), [evaluator, tabIdx]);
+
+  // IMPORTRANGE: ambil rentang yang belum ada dari server (izin dicek per sumber di server).
+  const fetchImports = useCallback(async (reqs: Array<{ workbookId: string; range: string }>) => {
+    const todo = reqs.filter((r) => !importInflight.current.has(importKey(r.workbookId, r.range))).slice(0, 20);
+    if (!todo.length) return;
+    todo.forEach((r) => importInflight.current.add(importKey(r.workbookId, r.range)));
+    try {
+      const res = await fetch("/api/lembar-kerja/import-range", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ requests: todo }) });
+      const body = await res.json().catch(() => ({}));
+      setImportMap((prev) => {
+        const next = new Map(prev);
+        if (res.ok) for (const it of body.results as Array<{ key: string; values?: SheetValue[][]; error?: SheetError }>) next.set(it.key, it.values ?? it.error ?? { error: "#REF!" });
+        else todo.forEach((r) => next.set(importKey(r.workbookId, r.range), { error: "#REF!", detail: res.status === 401 ? "Sesi berakhir" : "Gagal memuat" }));
+        return next;
+      });
+    } catch {
+      setImportMap((prev) => {
+        const next = new Map(prev);
+        todo.forEach((r) => next.set(importKey(r.workbookId, r.range), { error: "#REF!", detail: "Gagal memuat" }));
+        return next;
+      });
+    } finally {
+      todo.forEach((r) => importInflight.current.delete(importKey(r.workbookId, r.range)));
+    }
+  }, []);
+  useEffect(() => {
+    if (evaluator.pendingImports.size) void fetchImports([...evaluator.pendingImports.values()]);
+  }, [evaluator, values, fetchImports]);
+  // Segarkan data IMPORTRANGE tiap 60 detik selama halaman terlihat.
+  useEffect(() => {
+    const t = window.setInterval(() => {
+      if (document.visibilityState !== "visible" || !importMap.size) return;
+      void fetchImports([...importMap.keys()].map((k) => ({ workbookId: k.slice(0, k.indexOf("|")), range: k.slice(k.indexOf("|") + 1) })));
+    }, 60_000);
+    return () => window.clearInterval(t);
+  }, [importMap, fetchImports]);
   const memberMap = useMemo(() => new Map(members.map((m) => [m.name.toLowerCase(), m])), [members]);
 
   /* ── Seleksi & pengeditan ── */
@@ -376,11 +496,24 @@ export function SheetEditor({ workbook, members, readOnlyReason, canFinance }: {
     }
   }, [editing?.source, editing?.pos.c, editing?.pos.r, editing?.picker]);
 
+  /* ── Filter kolom (tampilan lokal, data asli tidak berubah) ── */
+  const [filters, setFilters] = useState<Record<string, ColumnFilters>>({});
+  const tabFilters = filters[tab.key];
+  const region = useMemo(() => dataRegion(tab, values), [tab, values]);
+  const shownRows = useMemo(() => visibleRows(tab, values, tabFilters, region), [tab, values, tabFilters, region]);
+  const filteredCols = useMemo(() => new Set(Object.keys(tabFilters ?? {}).map(Number)), [tabFilters]);
+
   const move = useCallback(
     (dc: number, dr: number) => {
+      if (shownRows && dr) {
+        const idx = shownRows.indexOf(sel.r);
+        const ni = Math.max(0, Math.min(shownRows.length - 1, (idx < 0 ? 0 : idx) + dr));
+        select({ c: sel.c + dc, r: shownRows[ni] ?? sel.r });
+        return;
+      }
       select({ c: sel.c + dc, r: sel.r + dr });
     },
-    [select, sel.c, sel.r]
+    [select, sel.c, sel.r, shownRows]
   );
 
   const commitEdit = useCallback(
@@ -696,28 +829,131 @@ export function SheetEditor({ workbook, members, readOnlyReason, canFinance }: {
     setDeleteIdx(null);
   }
 
-  /* ── Kehadiran tim (polling 10 detik) ── */
+  /* ── Kehadiran, multi-kursor & perubahan rekan (polling 3 detik saat tab terlihat) ── */
   const [viewers, setViewers] = useState<Viewer[]>([]);
   const activeKeyRef = useRef(activeKey);
   activeKeyRef.current = activeKey;
+  const activeTabIdRef = useRef<string | undefined>(undefined);
+  activeTabIdRef.current = idByKey.current.get(tab.key);
+  const [comments, setComments] = useState<CommentItem[]>([]);
+  const commentStamp = useRef<string | null>(null);
+  const loadComments = useCallback(async () => {
+    try {
+      const res = await fetch(`/api/lembar-kerja/${wbId}/comments`, { cache: "no-store" });
+      if (res.ok) setComments(((await res.json()).comments ?? []) as CommentItem[]);
+    } catch {
+      /* komentar dimuat ulang pada detak berikutnya */
+    }
+  }, [wbId]);
+  const pullLatest = useCallback(async () => {
+    if (inflight.current) return;
+    try {
+      const res = await fetch(`/api/lembar-kerja/${wbId}`, { cache: "no-store" });
+      if (!res.ok || inflight.current) return;
+      const wb = (await res.json()).workbook as SheetWorkbookDto;
+      if (wb.version <= serverRef.current.version) return;
+      absorbServer(serverRef.current, toServerState(wb.version, wb.title, wb.tabs));
+      setMeta({ accessMode: wb.accessMode, allowedRoles: wb.allowedRoles, division: wb.division });
+    } catch {
+      /* dicoba lagi pada detak berikutnya */
+    }
+  }, [wbId, absorbServer]);
+  const beatRef = useRef<() => void>(() => {});
   useEffect(() => {
     let stopped = false;
+    let busy = false;
     const beat = async () => {
-      if (document.visibilityState !== "visible") return;
+      if (document.visibilityState !== "visible" || busy) return;
+      busy = true;
       try {
-        const res = await fetch(`/api/lembar-kerja/${wbId}/presence`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ activeCell: activeKeyRef.current }) });
-        if (res.ok && !stopped) setViewers((await res.json()).viewers ?? []);
+        const res = await fetch(`/api/lembar-kerja/${wbId}/presence`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ activeCell: activeKeyRef.current, activeTabId: activeTabIdRef.current }) });
+        if (!res.ok || stopped) return;
+        const body = await res.json();
+        setViewers(body.viewers ?? []);
+        if (typeof body.version === "number" && body.version > serverRef.current.version) void pullLatest();
+        if (typeof body.commentStamp === "string" && body.commentStamp !== commentStamp.current) {
+          commentStamp.current = body.commentStamp;
+          void loadComments();
+        }
       } catch {
         /* kehadiran bersifat opsional */
+      } finally {
+        busy = false;
       }
     };
+    beatRef.current = () => void beat();
     void beat();
-    const t = window.setInterval(beat, 10_000);
+    const t = window.setInterval(beat, 3_000);
+    const onVis = () => document.visibilityState === "visible" && void beat();
+    document.addEventListener("visibilitychange", onVis);
     return () => {
       stopped = true;
       window.clearInterval(t);
+      document.removeEventListener("visibilitychange", onVis);
     };
-  }, [wbId]);
+  }, [wbId, pullLatest, loadComments]);
+
+  // Pindah tab → kabari rekan segera agar kursor tidak tertinggal di tab lama.
+  useEffect(() => {
+    const t = window.setTimeout(() => beatRef.current(), 150);
+    return () => window.clearTimeout(t);
+  }, [tab.key]);
+
+  const peers = useMemo(() => {
+    const id = idByKey.current.get(tab.key);
+    const map = new Map<string, PeerCursor[]>();
+    for (const v of viewers) {
+      if (!v.activeCell || !id || v.activeTabId !== id) continue;
+      const list = map.get(v.activeCell) ?? [];
+      list.push({ id: v.id, name: v.name, color: peerColor(v.id) });
+      map.set(v.activeCell, list);
+    }
+    return map;
+  }, [viewers, tab.key]);
+
+  /* ── Komentar sel ── */
+  const tabId = idByKey.current.get(tab.key);
+  const commentMarks = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const c of comments) if (c.tabId === tabId && !c.resolved) m.set(c.cellKey, (m.get(c.cellKey) ?? 0) + 1);
+    return m;
+  }, [comments, tabId]);
+  const [commentAt, setCommentAt] = useState<{ tabId: string; key: string; anchor: DOMRect | null } | null>(null);
+  const cellRect = (key: string) => (document.querySelector(`[data-sheet-grid] [data-cell="${key}"]`) as HTMLElement | null)?.getBoundingClientRect() ?? null;
+  function openComments(p: Pos) {
+    const id = idByKey.current.get(tab.key);
+    if (!id) return showToast("Tab baru sedang disimpan — coba lagi sebentar.");
+    select(p);
+    setCommentAt({ tabId: id, key: cellKey(p.c, p.r), anchor: cellRect(cellKey(p.c, p.r)) });
+  }
+  const thread = commentAt ? comments.filter((c) => c.tabId === commentAt.tabId && c.cellKey === commentAt.key) : [];
+  async function commentRequest(method: "POST" | "PATCH" | "DELETE", payload: object): Promise<{ ok: boolean; body: Record<string, unknown>; error: string | null }> {
+    try {
+      const res = await fetch(`/api/lembar-kerja/${wbId}/comments`, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+      const body = await res.json().catch(() => ({}));
+      return { ok: res.ok, body, error: res.ok ? null : String(body.error ?? "Komentar gagal diproses.") };
+    } catch {
+      return { ok: false, body: {}, error: "Koneksi bermasalah. Coba lagi." };
+    }
+  }
+
+  /* ── Menu kolom (urutkan & filter) dan menu klik kanan ── */
+  const [colMenu, setColMenu] = useState<{ c: number; anchor: DOMRect | null } | null>(null);
+  const [ctxMenu, setCtxMenu] = useState<{ p: Pos; at: { x: number; y: number } } | null>(null);
+  function sortColumn(c: number, dir: "asc" | "desc") {
+    if (!canEdit) return;
+    if (!region || region.r2 - region.r1 < 1) return showToast("Belum ada cukup baris data untuk diurutkan.");
+    updateTab(tabIdx, (t) => sortRegion(t, values, region, c, dir));
+    showToast(`Baris ${region.r1 + 1}–${region.r2 + 1} diurutkan berdasarkan kolom ${colLabel(c)}. Judul & baris ringkasan tidak berpindah.`);
+  }
+  function applyFilter(c: number, allowed: string[] | null) {
+    setFilters((prev) => {
+      const cur = { ...(prev[tab.key] ?? {}) };
+      if (allowed === null) delete cur[c];
+      else cur[c] = allowed;
+      return { ...prev, [tab.key]: cur };
+    });
+  }
 
   /* ── Dialog & ekspor ── */
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -731,6 +967,36 @@ export function SheetEditor({ workbook, members, readOnlyReason, canFinance }: {
     const t = window.setTimeout(() => setToast(null), 4000);
     return () => window.clearTimeout(t);
   }, [toast]);
+
+  const importRef = useRef<HTMLInputElement>(null);
+  const [importing, setImporting] = useState(false);
+  async function exportXlsx() {
+    try {
+      await exportWorkbookXlsx(doc, (i) => evaluator.evaluateTab(i), `${safeFile(doc.title)}.xlsx`);
+    } catch {
+      showToast("Ekspor Excel gagal. Coba lagi.");
+    }
+  }
+  async function onImportFile(file: File | undefined) {
+    if (!file || !canEdit) return;
+    const slots = SHEET_MAX_TABS - docRef.current.tabs.length;
+    if (slots <= 0) return showToast(`Maksimal ${SHEET_MAX_TABS} tab per Lembar Kerja.`);
+    setImporting(true);
+    try {
+      const res = await importSheetFile(file, docRef.current.tabs.map((t) => t.name), slots);
+      if (!res.tabs.length) return showToast("File tidak berisi lembar yang bisa diimpor.");
+      const first = docRef.current.tabs.length;
+      commit((d) => ({ ...d, tabs: [...d.tabs, ...res.tabs] }));
+      setActive(first);
+      const notes = [res.truncated ? `dipotong ke ${SHEET_MAX_ROWS.toLocaleString("id-ID")} baris × ${SHEET_MAX_COLS} kolom` : "", res.skippedSheets ? `${res.skippedSheets} lembar dilewati (batas ${SHEET_MAX_TABS} tab)` : ""].filter(Boolean);
+      showToast(`${res.tabs.length} tab diimpor dari ${file.name}${notes.length ? ` — ${notes.join("; ")}` : ""}.`);
+    } catch (e) {
+      showToast(e instanceof Error ? e.message : "File gagal diimpor.");
+    } finally {
+      setImporting(false);
+      if (importRef.current) importRef.current.value = "";
+    }
+  }
 
   function exportCsv() {
     const { lastCol, lastRow } = usedBounds(asLike(tab));
@@ -885,9 +1151,32 @@ export function SheetEditor({ workbook, members, readOnlyReason, canFinance }: {
                   <Lock className="h-4 w-4" aria-hidden /> <span className="hidden sm:inline">Atur Akses</span>
                 </button>
               )}
-              <button type="button" className={HEAD_BTN} onClick={exportCsv} aria-label="Ekspor CSV" data-sheet-export-csv="">
-                <Download className="h-4 w-4" aria-hidden /> <span className="hidden sm:inline">Ekspor CSV</span>
-              </button>
+              {canEdit && (
+                <>
+                  <button type="button" className={HEAD_BTN} onClick={() => importRef.current?.click()} disabled={importing} aria-label="Impor file .xlsx atau .csv" data-sheet-import="">
+                    <Upload className="h-4 w-4" aria-hidden /> <span className="hidden sm:inline">{importing ? "Mengimpor…" : "Impor"}</span>
+                  </button>
+                  <input ref={importRef} type="file" accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv" className="hidden" onChange={(e) => void onImportFile(e.target.files?.[0])} data-sheet-import-input="" />
+                </>
+              )}
+              <DropdownMenu.Root>
+                <DropdownMenu.Trigger asChild>
+                  <button type="button" className={HEAD_BTN} aria-label="Ekspor" data-sheet-export="">
+                    <Download className="h-4 w-4" aria-hidden /> <span className="hidden sm:inline">Ekspor</span>
+                    <ChevronDown className="hidden h-3.5 w-3.5 sm:block" aria-hidden />
+                  </button>
+                </DropdownMenu.Trigger>
+                <DropdownMenu.Portal>
+                  <DropdownMenu.Content align="end" sideOffset={6} className={MENU_CONTENT}>
+                    <DropdownMenu.Item className={MENU_ITEM} onSelect={() => void exportXlsx()} data-sheet-export-xlsx="">
+                      <FileSpreadsheet className="h-4 w-4" aria-hidden /> Excel .xlsx (semua tab)
+                    </DropdownMenu.Item>
+                    <DropdownMenu.Item className={MENU_ITEM} onSelect={exportCsv} data-sheet-export-csv="">
+                      <Download className="h-4 w-4" aria-hidden /> CSV (tab ini)
+                    </DropdownMenu.Item>
+                  </DropdownMenu.Content>
+                </DropdownMenu.Portal>
+              </DropdownMenu.Root>
             </div>
           </div>
         </div>
@@ -902,7 +1191,7 @@ export function SheetEditor({ workbook, members, readOnlyReason, canFinance }: {
           >
             <span>
               {saveError}
-              {saveState === "conflict" && " Perubahan Anda yang belum tersimpan akan diganti dengan versi terbaru."}
+              {saveState === "conflict" && " Muat versi terbaru untuk melanjutkan."}
             </span>
             <button type="button" className={cn(HEAD_BTN, "self-start sm:self-auto")} onClick={() => (saveState === "conflict" ? void reloadLatest() : void save())} data-sheet-reload-latest="">
               <RefreshCw className="h-4 w-4" aria-hidden /> {saveState === "conflict" ? "Muat Versi Terbaru" : "Coba Simpan Lagi"}
@@ -1039,6 +1328,13 @@ export function SheetEditor({ workbook, members, readOnlyReason, canFinance }: {
             autoComplete="off"
             data-sheet-formula-input=""
           />
+          <button type="button" className={cn("inline-flex h-11 w-11 shrink-0 items-center justify-center border-l border-[#E2EAE6] text-[#2D3B36] hover:bg-black/[0.04] md:h-10 dark:border-[#1E332B] dark:text-[#C9D6D0] dark:hover:bg-white/[0.05]", filteredCols.has(sel.c) && "text-[#0F4C3A] dark:text-[#6EE7B7]")} onClick={(e) => setColMenu({ c: sel.c, anchor: (e.currentTarget as HTMLElement).getBoundingClientRect() })} aria-label={`Urutkan atau filter kolom ${colLabel(sel.c)}`} data-sheet-open-colmenu="">
+            <Filter className="h-4 w-4" aria-hidden />
+          </button>
+          <button type="button" className="relative inline-flex h-11 w-11 shrink-0 items-center justify-center border-l border-[#E2EAE6] text-[#2D3B36] hover:bg-black/[0.04] md:h-10 dark:border-[#1E332B] dark:text-[#C9D6D0] dark:hover:bg-white/[0.05]" onClick={() => openComments(sel)} aria-label={`Komentar sel ${activeKey}`} data-sheet-comment-open="">
+            <MessageSquare className="h-4 w-4" aria-hidden />
+            {commentMarks.get(activeKey) ? <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-[#B45309] dark:bg-[#FBBF24]" aria-hidden /> : null}
+          </button>
         </div>
         {suggestions && (
           <ul className="absolute left-0 right-0 top-full z-30 mt-1 max-h-72 overflow-y-auto rounded-2xl border border-[#E2EAE6] bg-white p-1.5 shadow-xl sm:left-[96px] sm:right-auto sm:w-[380px] dark:border-[#1E332B] dark:bg-[#0F1D19]" role="listbox" data-sheet-suggestions={suggestions.kind}>
@@ -1077,6 +1373,19 @@ export function SheetEditor({ workbook, members, readOnlyReason, canFinance }: {
         )}
       </div>
 
+      {shownRows && region && (
+        <div className="flex flex-wrap items-center gap-2 rounded-xl bg-[#EEF5F2] px-3 py-2 text-[13px] text-[#0F4C3A] dark:bg-[#13241E] dark:text-[#A7D7C5]" role="status" data-sheet-filter-banner="">
+          <Filter className="h-4 w-4" aria-hidden />
+          <span className="font-semibold">Filter kolom aktif</span>
+          <span className="tabular-nums">
+            · {shownRows.filter((r) => r >= region.r1 && r <= region.r2).length} dari {region.r2 - region.r1 + 1} baris data tampil ({[...filteredCols].map((c) => colLabel(c)).join(", ")})
+          </span>
+          <button type="button" className="ml-auto inline-flex min-h-[36px] items-center gap-1 rounded-full px-3 font-semibold hover:bg-[#0F4C3A]/10 dark:hover:bg-white/[0.06]" onClick={() => setFilters((p) => ({ ...p, [tab.key]: {} }))} data-sheet-filter-reset-all="">
+            <X className="h-3.5 w-3.5" aria-hidden /> Reset
+          </button>
+        </div>
+      )}
+
       {/* 4 ── Spreadsheet Grid Canvas */}
       <SheetGrid
         tab={tab}
@@ -1091,6 +1400,18 @@ export function SheetEditor({ workbook, members, readOnlyReason, canFinance }: {
         onCellPointerEnter={onCellPointerEnter}
         onCellDoubleClick={(p) => startEdit(p)}
         onToggleCheckbox={toggleCheckbox}
+        rows={shownRows}
+        peers={peers}
+        commentMarks={commentMarks}
+        onCommentMarker={openComments}
+        onCellContextMenu={(p, e) => {
+          e.preventDefault();
+          if (editing) commitEdit(null);
+          select(p);
+          setCtxMenu({ p, at: { x: e.clientX, y: e.clientY } });
+        }}
+        onHeaderMenu={(c, rect) => setColMenu({ c, anchor: rect })}
+        filteredCols={filteredCols}
         className="h-[56dvh] min-h-[320px] rounded-2xl border border-[#E2EAE6] bg-white md:h-[calc(100dvh-380px)] md:min-h-[360px] dark:border-[#1E332B] dark:bg-[#0F1D19]"
       />
 
@@ -1206,6 +1527,76 @@ export function SheetEditor({ workbook, members, readOnlyReason, canFinance }: {
         }}
       />
       <DeleteTabDialog open={deleteIdx !== null} name={deleteIdx !== null ? doc.tabs[deleteIdx]?.name ?? "" : ""} onOpenChange={(o) => !o && setDeleteIdx(null)} onConfirm={() => deleteIdx !== null && deleteTab(deleteIdx)} />
+
+      {commentAt && (
+        <CommentsPanel
+          anchor={commentAt.anchor}
+          title={`${doc.tabs.find((t) => idByKey.current.get(t.key) === commentAt.tabId)?.name ?? tab.name} · sel ${commentAt.key}`}
+          thread={thread}
+          members={members}
+          currentUserId={currentUserId}
+          canComment={!readOnlyReason}
+          canResolve={canEdit || workbook.canManage || thread[0]?.authorId === currentUserId}
+          canManage={workbook.canManage}
+          onClose={() => {
+            setCommentAt(null);
+            window.setTimeout(focusSink, 0);
+          }}
+          onPost={async (body) => {
+            const r = await commentRequest("POST", { tabId: commentAt.tabId, cellKey: commentAt.key, body });
+            if (r.ok && r.body.comment) setComments((prev) => [...prev, r.body.comment as CommentItem]);
+            return r.error;
+          }}
+          onResolve={async (resolved) => {
+            const r = await commentRequest("PATCH", { tabId: commentAt.tabId, cellKey: commentAt.key, resolved });
+            if (r.ok) setComments((prev) => prev.map((c) => (c.tabId === commentAt.tabId && c.cellKey === commentAt.key ? { ...c, resolved } : c)));
+            return r.error;
+          }}
+          onDelete={async (id) => {
+            const r = await commentRequest("DELETE", { commentId: id });
+            if (r.ok) setComments((prev) => prev.filter((c) => c.id !== id));
+            return r.error;
+          }}
+        />
+      )}
+      {colMenu && (
+        <ColumnMenu
+          key={`${tab.key}:${colMenu.c}`}
+          anchor={colMenu.anchor}
+          title={`Kolom ${colLabel(colMenu.c)}${(tab.cells[cellKey(colMenu.c, 0)]?.raw ?? "").trim() ? ` · ${formatSheetValue(values.get(cellKey(colMenu.c, 0)) ?? null)}` : ""}`}
+          numeric={!!region && (isNumericFormat(tab.cells[cellKey(colMenu.c, region.r1)]?.format) || typeof values.get(cellKey(colMenu.c, region.r1)) === "number")}
+          canSort={canEdit}
+          hasRegion={!!region}
+          values={region ? uniqueColumnValues(tab, values, region, colMenu.c) : []}
+          allowed={tabFilters?.[colMenu.c]}
+          onSort={(d) => {
+            sortColumn(colMenu.c, d);
+            setColMenu(null);
+          }}
+          onApply={(allowed) => {
+            applyFilter(colMenu.c, allowed);
+            setColMenu(null);
+          }}
+          onClose={() => setColMenu(null)}
+        />
+      )}
+      {ctxMenu && (
+        <CellContextMenu
+          at={ctxMenu.at}
+          hasComments={comments.some((c) => c.tabId === tabId && c.cellKey === cellKey(ctxMenu.p.c, ctxMenu.p.r))}
+          canEdit={canEdit}
+          canSort={canEdit && !!region}
+          onClose={() => setCtxMenu(null)}
+          onAction={(a) => {
+            const p = ctxMenu.p;
+            setCtxMenu(null);
+            if (a === "comment") openComments(p);
+            else if (a === "sort-asc" || a === "sort-desc") sortColumn(p.c, a === "sort-asc" ? "asc" : "desc");
+            else if (a === "filter") setColMenu({ c: p.c, anchor: cellRect(cellKey(p.c, p.r)) });
+            else if (a === "clear") clearSelection();
+          }}
+        />
+      )}
 
       {toast && (
         <div role="status" aria-live="polite" className="fixed inset-x-4 bottom-[calc(6.5rem+env(safe-area-inset-bottom))] z-[70] mx-auto max-w-md rounded-2xl bg-[#111C18] px-4 py-3 text-[13.5px] font-medium text-white shadow-xl md:bottom-8 dark:bg-[#E6EEEA] dark:text-[#0B1714]" data-sheet-toast="">

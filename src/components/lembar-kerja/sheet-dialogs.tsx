@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { History, Loader2, RotateCcw, Save } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -222,14 +222,18 @@ export function AccessDialog({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Isi ulang hanya saat dialog dibuka; sinkronisasi data rekan tidak menimpa pilihan yang sedang diubah.
+  const initialRef = useRef(initial);
+  initialRef.current = initial;
   useEffect(() => {
     if (open) {
-      setMode(initial.accessMode);
-      setRoles(initial.allowedRoles.length ? initial.allowedRoles : ["SUPER_ADMIN"]);
-      setDivision(initial.division);
+      const init = initialRef.current;
+      setMode(init.accessMode);
+      setRoles(init.allowedRoles.length ? init.allowedRoles : ["SUPER_ADMIN"]);
+      setDivision(init.division);
       setError(null);
     }
-  }, [open, initial]);
+  }, [open]);
 
   async function save() {
     setBusy(true);
@@ -326,9 +330,12 @@ export function AccessDialog({
 /** Isi pilihan dropdown sel (satu pilihan per baris atau dipisah koma). */
 export function DropdownOptionsDialog({ open, initial, onOpenChange, onApply }: { open: boolean; initial: string[]; onOpenChange: (o: boolean) => void; onApply: (opts: string[]) => void }) {
   const [text, setText] = useState("");
+  // Isi ulang hanya saat dialog dibuka — render ulang editor (polling kehadiran) tidak boleh menghapus ketikan.
+  const initialRef = useRef(initial);
+  initialRef.current = initial;
   useEffect(() => {
-    if (open) setText(initial.join("\n"));
-  }, [open, initial]);
+    if (open) setText(initialRef.current.join("\n"));
+  }, [open]);
   const opts = [...new Set(text.split(/[\n,]/).map((s) => s.trim()).filter(Boolean))].slice(0, 50);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

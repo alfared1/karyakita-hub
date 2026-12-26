@@ -8,13 +8,19 @@ import { canManageWorkbook, getWorkbookPermission, SHEET_ACCESS_KEYS, SHEET_DIVI
 import {
   CELL_FORMATS,
   CELL_HIGHLIGHTS,
+  importKey,
   parseCellKey,
+  parseRangeRef,
+  SheetEvaluator,
   SHEET_MAX_COLS,
   SHEET_MAX_RAW,
   SHEET_MAX_ROWS,
   SHEET_MAX_TABS,
   type SheetCell,
   type SheetCells,
+  type SheetError,
+  type SheetTabLike,
+  type SheetValue,
 } from "@/lib/sheet-formula";
 import { TAB_ACCENTS, type SheetTabDraft } from "@/lib/sheet-templates";
 
@@ -220,6 +226,17 @@ async function pruneRevisions(tx: Prisma.TransactionClient, workbookId: string) 
   if (old.length) await tx.sheetRevision.deleteMany({ where: { id: { in: old.map((o) => o.id) } } });
 }
 
+/** Snapshot otomatis paling sering tiap 10 menit, jadi riwayat tetap ringkas. */
+async function autoRevision(tx: Prisma.TransactionClient, workbookId: string, version: number, title: string, dtos: SheetTabDto[], userId: string): Promise<boolean> {
+  const last = await tx.sheetRevision.findFirst({ where: { workbookId }, orderBy: { createdAt: "desc" }, select: { createdAt: true } });
+  if (last && Date.now() - last.createdAt.getTime() <= AUTO_REVISION_GAP_MS) return false;
+  await tx.sheetRevision.create({
+    data: { workbookId, version, summary: "Simpan otomatis", snapshotJson: snapshotFromTabs(title, dtos) as unknown as Prisma.InputJsonValue, createdById: userId },
+  });
+  await pruneRevisions(tx, workbookId);
+  return true;
+}
+
 /** Ganti seluruh tab workbook dalam transaksi yang sama (tab lama yang tidak dikirim ikut dihapus). */
 async function replaceTabs(tx: Prisma.TransactionClient, workbookId: string, tabs: Array<{ id?: string; name: string; accentColor?: string | null; freezeHeader: boolean; rowCount: number; colCount: number; columns: object; cells: object }>) {
   const existing = await tx.sheetTab.findMany({ where: { workbookId }, select: { id: true } });
@@ -287,16 +304,7 @@ export async function saveWorkbook(viewer: SheetUser, id: string, input: SaveWor
       const version = input.baseVersion + 1;
       const fresh = await tx.sheetTab.findMany({ where: { workbookId: id }, orderBy: { order: "asc" } });
       const dtos = fresh.map(tabToDto);
-      // Snapshot otomatis paling sering tiap 10 menit, jadi riwayat tetap ringkas.
-      const last = await tx.sheetRevision.findFirst({ where: { workbookId: id }, orderBy: { createdAt: "desc" }, select: { createdAt: true } });
-      let revisionCreated = false;
-      if (!last || Date.now() - last.createdAt.getTime() > AUTO_REVISION_GAP_MS) {
-        await tx.sheetRevision.create({
-          data: { workbookId: id, version, summary: "Simpan otomatis", snapshotJson: snapshotFromTabs(input.title, dtos) as unknown as Prisma.InputJsonValue, createdById: viewer.id },
-        });
-        await pruneRevisions(tx, id);
-        revisionCreated = true;
-      }
+      const revisionCreated = await autoRevision(tx, id, version, input.title, dtos, viewer.id);
       return { ok: true as const, version, tabs: dtos, revisionCreated };
     });
   } catch (err) {
@@ -399,6 +407,197 @@ export async function createWorkbookFromDraft(ownerId: string, draft: { title: s
     select: { id: true },
   });
   return wb.id;
+}
+
+/* ───────────────────────── Simpan per sel (anti-timpa) ───────────────────────── */
+
+const cellChangeSchema = z.object({ base: z.unknown().optional(), next: z.unknown().optional() });
+export const patchCellsSchema = z.object({
+  baseVersion: z.number().int().min(1),
+  title: z.string().trim().min(1, "Judul wajib diisi.").max(120).optional(),
+  patches: z
+    .array(z.object({ tabId: z.string().trim().regex(/^[A-Za-z0-9_-]{6,40}$/), changes: z.record(z.string().max(8), cellChangeSchema) }))
+    .max(SHEET_MAX_TABS),
+});
+export type PatchCellsInput = z.infer<typeof patchCellsSchema>;
+
+const MAX_PATCH_CELLS = 20_000;
+
+/** Bentuk kanonik sel untuk perbandingan (null = kosong). */
+function canonCell(key: string, raw: unknown, rows: number, cols: number): SheetCell | null {
+  if (raw === null || raw === undefined) return null;
+  return sanitizeCells({ [key]: raw }, rows, cols)[key] ?? null;
+}
+const sameCell = (a: SheetCell | null, b: SheetCell | null) => JSON.stringify(a) === JSON.stringify(b);
+function stableCell(c: SheetCell | undefined | null): SheetCell | null {
+  if (!c) return null;
+  const out: SheetCell = { raw: c.raw };
+  if (c.format) out.format = c.format;
+  if (c.options) out.options = c.options;
+  if (c.style) {
+    const st: NonNullable<SheetCell["style"]> = {};
+    if (c.style.bold) st.bold = true;
+    if (c.style.italic) st.italic = true;
+    if (c.style.align) st.align = c.style.align;
+    if (c.style.bg) st.bg = c.style.bg;
+    if (Object.keys(st).length) out.style = st;
+  }
+  return out;
+}
+
+export type PatchResult =
+  | { ok: true; version: number; tabs: SheetTabDto[]; conflicts: Array<{ tabId: string; key: string }>; applied: number; revisionCreated: boolean }
+  | { ok: false; status: number; error: string; conflict?: boolean; version?: number };
+
+/**
+ * Gabungkan perubahan per sel ke data terbaru di database (3-arah: base klien vs isi server).
+ * Sel yang tidak disentuh orang lain selalu tersimpan; konflik hanya bila sel yang sama sudah
+ * diubah anggota lain ke nilai berbeda — nilai server dipertahankan dan sel dilaporkan.
+ */
+export async function patchCells(viewer: SheetUser, id: string, input: PatchCellsInput): Promise<PatchResult> {
+  const wb = await prisma.sheetWorkbook.findUnique({ where: { id }, select: { ownerId: true, accessMode: true, allowedRoles: true, deletedAt: true, archivedAt: true } });
+  if (!wb) return { ok: false, status: 404, error: "Lembar Kerja tidak ditemukan." };
+  const perm = getWorkbookPermission(viewer, wb);
+  if (perm === "NONE") return { ok: false, status: 403, error: "Lembar Kerja ini terbatas untuk role tertentu." };
+  if (perm !== "EDIT") return { ok: false, status: 403, error: "Anda hanya memiliki akses lihat pada Lembar Kerja ini." };
+  if (wb.deletedAt) return { ok: false, status: 410, error: "Lembar Kerja ini berada di Sampah." };
+  if (wb.archivedAt) return { ok: false, status: 409, error: "Lembar Kerja sedang diarsipkan — keluarkan dari Arsip untuk mengedit." };
+  const total = input.patches.reduce((s, p) => s + Object.keys(p.changes).length, 0);
+  if (total > MAX_PATCH_CELLS) return { ok: false, status: 400, error: "Terlalu banyak sel dalam satu penyimpanan." };
+
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const cur = await prisma.sheetWorkbook.findUnique({ where: { id }, select: { version: true, title: true, tabs: { orderBy: { order: "asc" } } } });
+    if (!cur) return { ok: false, status: 404, error: "Lembar Kerja tidak ditemukan." };
+    const byId = new Map(cur.tabs.map((t) => [t.id, t]));
+    const conflicts: Array<{ tabId: string; key: string }> = [];
+    const updates: Array<{ id: string; cells: SheetCells }> = [];
+    let applied = 0;
+    for (const p of input.patches) {
+      const t = byId.get(p.tabId);
+      if (!t) {
+        for (const key of Object.keys(p.changes)) conflicts.push({ tabId: p.tabId, key });
+        continue;
+      }
+      const cells: SheetCells = { ...(tabToDto(t).cells as SheetCells) };
+      let touched = false;
+      for (const [key, ch] of Object.entries(p.changes)) {
+        const pos = parseCellKey(key);
+        if (!pos || key !== key.toUpperCase() || key.includes("$") || pos.r >= t.rowCount || pos.c >= t.colCount) continue;
+        const current = stableCell(cells[key]);
+        const base = canonCell(key, ch.base, t.rowCount, t.colCount);
+        const next = canonCell(key, ch.next, t.rowCount, t.colCount);
+        if (sameCell(current, next)) continue;
+        if (!sameCell(current, base)) {
+          conflicts.push({ tabId: t.id, key });
+          continue;
+        }
+        if (next) cells[key] = next;
+        else delete cells[key];
+        touched = true;
+        applied++;
+      }
+      if (touched) updates.push({ id: t.id, cells });
+    }
+    const title = input.title && input.title !== cur.title ? input.title : undefined;
+    if (!updates.length && !title) {
+      return { ok: true, version: cur.version, tabs: cur.tabs.map(tabToDto), conflicts, applied: 0, revisionCreated: false };
+    }
+    try {
+      const res = await prisma.$transaction(async (tx) => {
+        const bumped = await tx.sheetWorkbook.updateMany({ where: { id, version: cur.version, deletedAt: null, archivedAt: null }, data: { version: { increment: 1 }, ...(title ? { title } : {}) } });
+        if (bumped.count !== 1) return null;
+        for (const u of updates) await tx.sheetTab.update({ where: { id: u.id }, data: { cellsJson: u.cells as unknown as Prisma.InputJsonValue } });
+        const version = cur.version + 1;
+        const fresh = await tx.sheetTab.findMany({ where: { workbookId: id }, orderBy: { order: "asc" } });
+        const dtos = fresh.map(tabToDto);
+        const revisionCreated = await autoRevision(tx, id, version, title ?? cur.title, dtos, viewer.id);
+        return { version, dtos, revisionCreated };
+      });
+      if (!res) continue; // ada simpanan lain di sela-sela: baca ulang lalu gabungkan lagi
+      return { ok: true, version: res.version, tabs: res.dtos, conflicts, applied, revisionCreated: res.revisionCreated };
+    } catch (err) {
+      console.error("[lembar-kerja] gagal menyimpan sel", err instanceof Error ? err.message : err);
+      return { ok: false, status: 500, error: "Lembar Kerja gagal disimpan. Coba lagi." };
+    }
+  }
+  return { ok: false, status: 409, conflict: true, error: "Lembar Kerja sedang ramai disunting. Coba lagi sebentar." };
+}
+
+/* ───────────────────────── IMPORTRANGE internal ───────────────────────── */
+
+export const IMPORT_DENIED: SheetError = { error: "#REF!", detail: "Akses Ditolak" };
+const MAX_IMPORT_REQUESTS = 20;
+
+export const importRangeSchema = z.object({
+  requests: z
+    .array(z.object({ workbookId: z.string().trim().regex(/^[A-Za-z0-9_-]{6,40}$/), range: z.string().trim().min(1).max(200) }))
+    .min(1)
+    .max(MAX_IMPORT_REQUESTS),
+});
+
+/**
+ * Nilai terhitung rentang dari workbook lain. Setiap sumber dicek dengan getWorkbookPermission:
+ * tanpa izin minimal VIEW → #REF! Akses Ditolak (workbook ROLE_RESTRICTED tidak bisa ditembus).
+ * IMPORTRANGE di dalam workbook sumber tidak diteruskan (mencegah rantai & lingkaran antar-workbook).
+ */
+export async function resolveImports(viewer: { id: string; role: Role | string }, requests: Array<{ workbookId: string; range: string }>): Promise<Map<string, SheetValue[][] | SheetError>> {
+  const out = new Map<string, SheetValue[][] | SheetError>();
+  const list = requests.slice(0, MAX_IMPORT_REQUESTS);
+  if (!list.length) return out;
+  const ids = [...new Set(list.map((r) => r.workbookId))];
+  const wbs = await prisma.sheetWorkbook.findMany({ where: { id: { in: ids } }, include: { tabs: { orderBy: { order: "asc" } } } });
+  const byId = new Map(wbs.map((w) => [w.id, w]));
+  const evals = new Map<string, { tabs: SheetTabLike[]; ev: SheetEvaluator }>();
+  for (const req of list) {
+    const key = importKey(req.workbookId, req.range);
+    if (out.has(key)) continue;
+    const wb = byId.get(req.workbookId);
+    if (!wb || wb.deletedAt) {
+      out.set(key, { error: "#REF!", detail: "Sumber tidak ditemukan" });
+      continue;
+    }
+    if (getWorkbookPermission(viewer, wb) === "NONE") {
+      out.set(key, IMPORT_DENIED);
+      continue;
+    }
+    const ref = parseRangeRef(req.range);
+    if (!ref) {
+      out.set(key, { error: "#REF!", detail: "Rentang tidak valid" });
+      continue;
+    }
+    let ctx = evals.get(wb.id);
+    if (!ctx) {
+      const tabs = wb.tabs.map((t) => {
+        const d = tabToDto(t);
+        return { name: d.name, rowCount: d.rowCount, colCount: d.colCount, cells: d.cells };
+      });
+      ctx = { tabs, ev: new SheetEvaluator(tabs, { imports: () => ({ error: "#REF!", detail: "IMPORTRANGE bertingkat tidak didukung" }) }) };
+      evals.set(wb.id, ctx);
+    }
+    const ti = ref.sheet === undefined ? 0 : ctx.tabs.findIndex((t) => t.name.trim().toLowerCase() === ref.sheet!.trim().toLowerCase());
+    const tab = ctx.tabs[ti];
+    if (!tab) {
+      out.set(key, { error: "#REF!", detail: "Tab tidak ditemukan" });
+      continue;
+    }
+    const rows: SheetValue[][] = [];
+    for (let r = ref.r1; r <= ref.r2; r++) {
+      const row: SheetValue[] = [];
+      for (let c = ref.c1; c <= ref.c2; c++) row.push(r < tab.rowCount && c < tab.colCount ? ctx.ev.value(ti, c, r) : null);
+      rows.push(row);
+    }
+    out.set(key, rows);
+  }
+  return out;
+}
+
+/** Evaluator lengkap (termasuk IMPORTRANGE ber-RBAC) untuk pembacaan sisi server, mis. Studio Data. */
+export async function evaluatorWithImports(viewer: { id: string; role: Role | string }, tabs: SheetTabLike[], tabIdx: number): Promise<SheetEvaluator> {
+  const probe = new SheetEvaluator(tabs, { imports: () => undefined });
+  probe.evaluateTab(tabIdx);
+  if (!probe.pendingImports.size) return probe;
+  const resolved = await resolveImports(viewer, [...probe.pendingImports.values()]);
+  return new SheetEvaluator(tabs, { imports: (wid, range) => resolved.get(importKey(wid, range)) ?? { error: "#REF!", detail: "Rentang tidak valid" } });
 }
 
 export const sheetError = (r: { status: number; error: string; conflict?: boolean; version?: number; trashed?: boolean }) =>

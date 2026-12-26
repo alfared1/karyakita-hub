@@ -3,8 +3,9 @@
  * - Tokenizer dan parser recursive descent. TIDAK memakai eval atau new Function.
  * - Referensi A1, rentang B2:B20, referensi lintas tab (Tab!A1, 'Nama Tab'!A1:B5).
  * - Operator + - * / ^ & %, perbandingan (= <> != > < >= <=), dan tanda kurung.
- * - Fungsi: SUM, AVERAGE, COUNT, COUNTA, MIN, MAX, ROUND, IF.
- * - Galat bergaya spreadsheet: #CYCLE!, #DIV/0!, #VALUE!, #NAME?, #REF!, #ERROR!.
+ * - Fungsi: SUM, AVERAGE, COUNT, COUNTA, MIN, MAX, ROUND, IF, VLOOKUP, SUMIF, COUNTIF,
+ *   CONCAT, TEXTJOIN, TODAY, dan IMPORTRANGE (nilainya disediakan resolver yang sudah dicek RBAC-nya).
+ * - Galat bergaya spreadsheet: #CYCLE!, #DIV/0!, #VALUE!, #NAME?, #REF!, #ERROR!, #N/A.
  */
 import { parseLooseDate, parseLooseNumber } from "./bi-engine";
 
@@ -41,11 +42,13 @@ export interface SheetTabLike {
 
 export interface SheetError {
   error: SheetErrorCode;
+  /** Keterangan singkat yang ikut tampil, mis. "Akses Ditolak". */
+  detail?: string;
 }
-export type SheetErrorCode = "#CYCLE!" | "#DIV/0!" | "#VALUE!" | "#NAME?" | "#REF!" | "#ERROR!" | "#N/A";
+export type SheetErrorCode = "#CYCLE!" | "#DIV/0!" | "#VALUE!" | "#NAME?" | "#REF!" | "#ERROR!" | "#N/A" | "#LOADING";
 export type SheetValue = number | string | boolean | null | SheetError;
 
-const err = (code: SheetErrorCode): SheetError => ({ error: code });
+const err = (code: SheetErrorCode, detail?: string): SheetError => (detail ? { error: code, detail } : { error: code });
 export const isSheetError = (v: unknown): v is SheetError => !!v && typeof v === "object" && "error" in (v as object);
 
 /* ───────────────────────── Koordinat ───────────────────────── */
@@ -409,7 +412,186 @@ export const SHEET_FUNCTIONS: Array<{ name: string; syntax: string; hint: string
   { name: "MAX", syntax: "MAX(B2:B20)", hint: "Nilai terbesar" },
   { name: "ROUND", syntax: "ROUND(nilai; digit)", hint: "Membulatkan angka" },
   { name: "IF", syntax: "IF(kondisi; jika_benar; jika_salah)", hint: "Pilih nilai sesuai kondisi" },
+  { name: "VLOOKUP", syntax: "VLOOKUP(kunci; A2:D20; 3; FALSE)", hint: "Cari kunci di kolom pertama, ambil kolom ke-n (#N/A bila tidak ada)" },
+  { name: "SUMIF", syntax: 'SUMIF(F2:F20; "Terbit"; H2:H20)', hint: 'Jumlahkan yang memenuhi kriteria (teks, angka, ">1000000")' },
+  { name: "COUNTIF", syntax: 'COUNTIF(F2:F20; ">=5")', hint: "Hitung sel yang memenuhi kriteria" },
+  { name: "CONCAT", syntax: 'CONCAT(A2; " - "; B2)', hint: "Gabungkan beberapa teks" },
+  { name: "TEXTJOIN", syntax: 'TEXTJOIN(", "; TRUE; B2:B10)', hint: "Gabungkan rentang dengan pemisah" },
+  { name: "TODAY", syntax: "TODAY()", hint: "Tanggal hari ini (WIB), format YYYY-MM-DD" },
+  { name: "IMPORTRANGE", syntax: 'IMPORTRANGE("id-lembar-kerja"; "Tab!A1:D20")', hint: "Ambil data dari Lembar Kerja lain yang boleh Anda lihat" },
 ];
+
+/** Penyedia data IMPORTRANGE. undefined = belum dimuat (sel tampil "Memuat…"). */
+export type ImportResolver = (workbookId: string, range: string) => SheetValue[][] | SheetError | undefined;
+export interface EvaluatorOptions {
+  /** Tanggal hari ini (YYYY-MM-DD). Default: hari ini di zona WIB. */
+  today?: string;
+  imports?: ImportResolver;
+}
+
+export const importKey = (workbookId: string, range: string) => `${workbookId}|${range.trim()}`;
+
+/** Terima ID mentah atau tautan /lembar-kerja/<id>. */
+export function extractWorkbookId(text: string): string | null {
+  const t = text.trim();
+  const m = /\/lembar-kerja\/([A-Za-z0-9_-]{6,40})/.exec(t);
+  if (m) return m[1];
+  return /^[A-Za-z0-9_-]{6,40}$/.test(t) ? t : null;
+}
+
+/** "Tab!A1:D20", "'Nama Tab'!B2", atau "A1:C5" → koordinat rentang (berbasis 0). */
+export function parseRangeRef(text: string): { sheet?: string; c1: number; r1: number; c2: number; r2: number } | null {
+  if (text.length > 200) return null;
+  const node = parseFormula(text.trim());
+  if (!node) return null;
+  if (node.t === "ref") return { sheet: node.sheet, c1: node.c, r1: node.r, c2: node.c, r2: node.r };
+  if (node.t === "range") return { sheet: node.sheet, c1: node.c1, r1: node.r1, c2: node.c2, r2: node.r2 };
+  return null;
+}
+
+/** Tanggal hari ini di WIB (UTC+7) dalam format YYYY-MM-DD. */
+export function todayWib(now: Date = new Date()): string {
+  return new Date(now.getTime() + 7 * 3600_000).toISOString().slice(0, 10);
+}
+
+/** Pencocokan wildcard * dan ? tanpa regex (aman dari backtracking berlebihan). */
+function globMatch(text: string, pattern: string): boolean {
+  let t = 0;
+  let p = 0;
+  let star = -1;
+  let mark = 0;
+  while (t < text.length) {
+    if (p < pattern.length && (pattern[p] === "?" || pattern[p] === text[t])) {
+      t++;
+      p++;
+    } else if (p < pattern.length && pattern[p] === "*") {
+      star = p++;
+      mark = t;
+    } else if (star >= 0) {
+      p = star + 1;
+      t = ++mark;
+    } else return false;
+  }
+  while (p < pattern.length && pattern[p] === "*") p++;
+  return p === pattern.length;
+}
+
+function numberLike(s: string): number | null {
+  const t = s.trim();
+  if (t === "") return null;
+  if (PLAIN_NUMBER.test(t)) return Number(t);
+  return parseLooseNumber(t);
+}
+
+/** Kriteria SUMIF/COUNTIF: "Terbit", 5, ">1000000", "<=5", "<>Batal", "Rev*", "" (kosong). */
+function makeCriteria(crit: SheetValue): (v: SheetValue) => boolean {
+  if (crit === null) return (v) => v === null || v === "";
+  if (typeof crit === "number") return (v) => (typeof v === "number" ? v === crit : typeof v === "string" && numberLike(v) === crit);
+  if (typeof crit === "boolean") return (v) => v === crit;
+  if (isSheetError(crit)) return (v) => isSheetError(v) && v.error === crit.error;
+  const m = /^(<=|>=|<>|=|<|>)?([\s\S]*)$/.exec(crit.slice(0, 255))!;
+  const op = m[1] ?? "=";
+  const operand = m[2];
+  const num = numberLike(operand);
+  if (num !== null) {
+    return (v) => {
+      const x = typeof v === "number" ? v : typeof v === "string" && op === "=" ? numberLike(v) : null;
+      if (x === null) return op === "<>";
+      switch (op) {
+        case "=":
+          return x === num;
+        case "<>":
+          return x !== num;
+        case ">":
+          return x > num;
+        case "<":
+          return x < num;
+        case ">=":
+          return x >= num;
+        default:
+          return x <= num;
+      }
+    };
+  }
+  const pattern = operand.toLowerCase().replace(/\*+/g, "*");
+  if (op === "=" || op === "<>") {
+    const eq = (v: SheetValue) => {
+      if (pattern === "") return v === null || v === "";
+      if (v === null || isSheetError(v)) return false;
+      const text = (typeof v === "boolean" ? (v ? "TRUE" : "FALSE") : String(v)).toLowerCase();
+      return pattern.includes("*") || pattern.includes("?") ? globMatch(text, pattern) : text === pattern;
+    };
+    return op === "=" ? eq : (v) => !eq(v);
+  }
+  return (v) => {
+    if (typeof v !== "string") return false;
+    const c = v.toLowerCase() < pattern ? -1 : v.toLowerCase() > pattern ? 1 : 0;
+    return op === ">" ? c > 0 : op === "<" ? c < 0 : op === ">=" ? c >= 0 : c <= 0;
+  };
+}
+
+const MAX_TEXT = 50_000;
+const MAX_IMPORT_CELLS = 20_000;
+
+/**
+ * Ubah referensi baris di dalam rumus (untuk sortir baris). Hanya referensi tanpa nama tab
+ * dan tanpa $ pada baris yang diubah; teks dalam tanda kutip tidak disentuh.
+ */
+export function rewriteRowRefs(raw: string, mapRow: (r: number) => number): string {
+  if (!raw.startsWith("=")) return raw;
+  let out = "=";
+  let i = 1;
+  const n = raw.length;
+  while (i < n) {
+    const ch = raw[i];
+    if (ch === '"' || ch === "'") {
+      let j = i + 1;
+      while (j < n) {
+        if (raw[j] === ch) {
+          if (raw[j + 1] === ch) {
+            j += 2;
+            continue;
+          }
+          break;
+        }
+        j++;
+      }
+      j = Math.min(n, j + 1);
+      // 'Tab'!A1 → referensi tab lain tidak digeser
+      if (ch === "'" && raw[j] === "!") {
+        const m = /^!\$?[A-Za-z]{1,3}\$?\d{1,5}(:\$?[A-Za-z]{1,3}\$?\d{1,5})?/.exec(raw.slice(j));
+        if (m) j += m[0].length;
+      }
+      out += raw.slice(i, j);
+      i = j;
+      continue;
+    }
+    if (/[A-Za-z_$]/.test(ch) && !/[A-Za-z0-9_.]/.test(raw[i - 1] ?? "")) {
+      const m = /^[A-Za-z_$][A-Za-z0-9_.$]*/.exec(raw.slice(i))!;
+      const word = m[0];
+      let j = i + word.length;
+      if (raw[j] === "!") {
+        const r = /^!\$?[A-Za-z]{1,3}\$?\d{1,5}(:\$?[A-Za-z]{1,3}\$?\d{1,5})?/.exec(raw.slice(j));
+        if (r) j += r[0].length;
+        out += raw.slice(i, j);
+        i = j;
+        continue;
+      }
+      const ref = /^(\$?[A-Za-z]{1,3})(\$?)(\d{1,5})$/.exec(word);
+      // Ujung rentang (B2:B6) tidak digeser agar rentang agregat tetap utuh.
+      const inRange = raw[j] === ":" || raw[i - 1] === ":";
+      if (ref && raw[j] !== "(" && !ref[2] && !inRange) {
+        const r0 = Number(ref[3]) - 1;
+        out += `${ref[1]}${mapRow(r0) + 1}`;
+      } else out += word;
+      i = j;
+      continue;
+    }
+    out += ch;
+    i++;
+  }
+  return out;
+}
 
 type RangeVal = { range: SheetValue[][] };
 type EvalVal = SheetValue | RangeVal;
@@ -460,6 +642,12 @@ function compare(a: SheetValue, b: SheetValue): number {
   return x === y ? 0 : x < y ? -1 : 1;
 }
 
+/** Kesamaan untuk VLOOKUP pencocokan persis: tipe harus sama, teks tidak peka huruf besar/kecil. */
+function compareSameType(a: SheetValue, b: SheetValue): boolean {
+  if (typeof a !== typeof b) return false;
+  return compare(a, b) === 0;
+}
+
 function roundHalfAway(n: number, digits: number): number {
   const f = Math.pow(10, digits);
   const v = Math.abs(n) * f;
@@ -476,7 +664,15 @@ export class SheetEvaluator {
   private visiting = new Set<string>();
   private byName = new Map<string, number>();
 
-  constructor(private tabs: SheetTabLike[]) {
+  /** IMPORTRANGE yang belum tersedia di resolver (perlu diambil dari server). */
+  readonly pendingImports = new Map<string, { workbookId: string; range: string }>();
+  /** Semua IMPORTRANGE yang dipakai pada evaluasi ini. */
+  readonly usedImports = new Set<string>();
+
+  constructor(
+    private tabs: SheetTabLike[],
+    private opts: EvaluatorOptions = {}
+  ) {
     tabs.forEach((t, i) => this.byName.set(t.name.trim().toLowerCase(), i));
   }
 
@@ -498,7 +694,8 @@ export class SheetEvaluator {
         if (!node) out = err("#ERROR!");
         else {
           const v = this.evalNode(node, tabIdx);
-          out = isRange(v) ? (v.range.length === 1 && v.range[0].length === 1 ? v.range[0][0] : err("#VALUE!")) : v;
+          // IMPORTRANGE langsung di sel menampilkan nilai kiri-atas rentang.
+          out = isRange(v) ? (v.range.length === 1 && v.range[0].length === 1 ? v.range[0][0] : node.t === "fn" && node.name === "IMPORTRANGE" ? (v.range[0]?.[0] ?? null) : err("#VALUE!")) : v;
         }
       } catch (e) {
         // Rantai referensi yang sangat panjang: hentikan dengan aman alih-alih membuat halaman crash.
@@ -657,7 +854,36 @@ export class SheetEvaluator {
     return out;
   }
 
-  private call(name: string, args: Node[], tabIdx: number): SheetValue {
+  private matrix(node: Node, tabIdx: number): SheetValue[][] | SheetError {
+    const v = this.evalNode(node, tabIdx);
+    if (isRange(v)) return v.range;
+    return isSheetError(v) ? v : [[v]];
+  }
+
+  private importRange(args: Node[], tabIdx: number): EvalVal {
+    if (args.length !== 2) return err("#VALUE!");
+    const idv = this.scalar(args[0], tabIdx);
+    if (isSheetError(idv)) return idv;
+    const rv = this.scalar(args[1], tabIdx);
+    if (isSheetError(rv)) return rv;
+    const workbookId = extractWorkbookId(toText(idv));
+    const range = toText(rv).trim();
+    if (!workbookId) return err("#REF!", "ID Lembar Kerja tidak valid");
+    const ref = parseRangeRef(range);
+    if (!ref) return err("#REF!", "Rentang tidak valid");
+    if ((ref.r2 - ref.r1 + 1) * (ref.c2 - ref.c1 + 1) > MAX_IMPORT_CELLS) return err("#REF!", "Rentang terlalu besar");
+    if (!this.opts.imports) return err("#REF!", "IMPORTRANGE tidak tersedia di sini");
+    const key = importKey(workbookId, range);
+    this.usedImports.add(key);
+    const got = this.opts.imports(workbookId, range);
+    if (got === undefined) {
+      this.pendingImports.set(key, { workbookId, range });
+      return err("#LOADING");
+    }
+    return isSheetError(got) ? got : { range: got };
+  }
+
+  private call(name: string, args: Node[], tabIdx: number): EvalVal {
     if (name.startsWith("#NAME:")) return err("#NAME?");
     switch (name) {
       case "SUM": {
@@ -703,6 +929,105 @@ export class SheetEvaluator {
         if (cond) return this.scalar(args[1], tabIdx);
         return args[2] ? this.scalar(args[2], tabIdx) : false;
       }
+      case "VLOOKUP": {
+        if (args.length < 3 || args.length > 4) return err("#VALUE!");
+        const key = this.scalar(args[0], tabIdx);
+        if (isSheetError(key)) return key;
+        const table = this.matrix(args[1], tabIdx);
+        if (isSheetError(table)) return table;
+        const col = toNumber(this.scalar(args[2], tabIdx));
+        if (isSheetError(col)) return col;
+        const ci = Math.trunc(col);
+        if (ci < 1) return err("#VALUE!");
+        if (ci > (table[0]?.length ?? 0)) return err("#REF!");
+        const sorted = args[3] ? toBool(this.scalar(args[3], tabIdx)) : true;
+        if (isSheetError(sorted)) return sorted;
+        if (!sorted) {
+          const wild = typeof key === "string" && /[*?]/.test(key);
+          const pat = typeof key === "string" ? key.toLowerCase() : "";
+          for (const row of table) {
+            const first = row[0];
+            if (isSheetError(first) || first === null) continue;
+            const hit = wild ? typeof first === "string" && globMatch(first.toLowerCase(), pat) : compareSameType(first, key);
+            if (hit) return row[ci - 1] ?? null;
+          }
+          return err("#N/A");
+        }
+        let found = -1;
+        for (let i = 0; i < table.length; i++) {
+          const first = table[i][0];
+          if (first === null || isSheetError(first) || typeof first !== typeof key) continue;
+          if (compare(first, key) <= 0) found = i;
+          else break;
+        }
+        return found < 0 ? err("#N/A") : (table[found][ci - 1] ?? null);
+      }
+      case "SUMIF":
+      case "COUNTIF": {
+        if (name === "COUNTIF" ? args.length !== 2 : args.length < 2 || args.length > 3) return err("#VALUE!");
+        const range = this.matrix(args[0], tabIdx);
+        if (isSheetError(range)) return range;
+        const crit = this.scalar(args[1], tabIdx);
+        if (isSheetError(crit)) return crit;
+        const test = makeCriteria(crit);
+        if (name === "COUNTIF") {
+          let n = 0;
+          for (const row of range) for (const v of row) if (test(v)) n++;
+          return n;
+        }
+        const sums = args[2] ? this.matrix(args[2], tabIdx) : range;
+        if (isSheetError(sums)) return sums;
+        let total = 0;
+        for (let i = 0; i < range.length; i++)
+          for (let j = 0; j < range[i].length; j++) {
+            if (!test(range[i][j])) continue;
+            const v = sums[i]?.[j];
+            if (isSheetError(v)) return v;
+            if (typeof v === "number") total += v;
+          }
+        return total;
+      }
+      case "CONCAT":
+      case "CONCATENATE": {
+        let out = "";
+        for (const a of args) {
+          const m = this.matrix(a, tabIdx);
+          if (isSheetError(m)) return m;
+          for (const row of m)
+            for (const v of row) {
+              if (isSheetError(v)) return v;
+              out += toText(v);
+            }
+          if (out.length > MAX_TEXT) return err("#VALUE!");
+        }
+        return out;
+      }
+      case "TEXTJOIN": {
+        if (args.length < 3) return err("#VALUE!");
+        const delim = this.scalar(args[0], tabIdx);
+        if (isSheetError(delim)) return delim;
+        const ignore = toBool(this.scalar(args[1], tabIdx));
+        if (isSheetError(ignore)) return ignore;
+        const parts: string[] = [];
+        for (const a of args.slice(2)) {
+          const m = this.matrix(a, tabIdx);
+          if (isSheetError(m)) return m;
+          for (const row of m)
+            for (const v of row) {
+              if (isSheetError(v)) return v;
+              const t = toText(v);
+              if (ignore && t === "") continue;
+              parts.push(t);
+            }
+        }
+        const out = parts.join(toText(delim));
+        return out.length > MAX_TEXT ? err("#VALUE!") : out;
+      }
+      case "TODAY":
+        if (args.length) return err("#VALUE!");
+        return this.opts.today ?? todayWib();
+      case "IMPORTRANGE":
+        return this.importRange(args, tabIdx);
       default:
         return err("#NAME?");
     }
@@ -723,10 +1048,12 @@ export function formatDateId(ymd: string): string {
   return `${Number(m[3])} ${MONTHS[Number(m[2]) - 1]} ${m[1]}`;
 }
 
+export const sheetErrorText = (e: SheetError) => (e.error === "#LOADING" ? "Memuat…" : e.detail ? `${e.error} ${e.detail}` : e.error);
+
 /** Teks tampilan sel sesuai format (Rupiah, persen, tanggal Indonesia). */
 export function formatSheetValue(v: SheetValue, format?: CellFormat): string {
   if (v === null) return "";
-  if (isSheetError(v)) return v.error;
+  if (isSheetError(v)) return sheetErrorText(v);
   if (typeof v === "boolean") return v ? "TRUE" : "FALSE";
   if (typeof v === "number") {
     switch (format) {

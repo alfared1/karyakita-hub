@@ -92,6 +92,7 @@ model User {
   sheetWorkbooks               SheetWorkbook[]      @relation("SheetWorkbookOwner")
   sheetRevisions               SheetRevision[]      @relation("SheetRevisionAuthor")
   sheetPresences               SheetPresence[]      @relation("SheetPresenceUser")
+  sheetComments                SheetCellComment[]   @relation("SheetCommentAuthor")
   createdAt                    DateTime             @default(now())
 }
 
@@ -759,20 +760,21 @@ model BiWidget {
 /// Lembar Kerja: spreadsheet kolaboratif tim. Sel disimpan sparse per tab (cellsJson).
 /// Sampah dihapus otomatis 30 hari (deletedAt); Arsip aman permanen (archivedAt).
 model SheetWorkbook {
-  id           String          @id @default(cuid())
+  id           String             @id @default(cuid())
   title        String
   description  String?
-  division     String          @default("UMUM") // UMUM | OPERASIONAL | KEUANGAN | PEMASARAN | RISET_B2B | KREATIF | AI_ACADEMY
-  accessMode   String          @default("TEAM_VIEW") // TEAM_VIEW | TEAM_EDIT | ROLE_RESTRICTED
-  allowedRoles String[]        @default([])
+  division     String             @default("UMUM") // UMUM | OPERASIONAL | KEUANGAN | PEMASARAN | RISET_B2B | KREATIF | AI_ACADEMY
+  accessMode   String             @default("TEAM_VIEW") // TEAM_VIEW | TEAM_EDIT | ROLE_RESTRICTED
+  allowedRoles String[]           @default([])
   ownerId      String
-  owner        User            @relation("SheetWorkbookOwner", fields: [ownerId], references: [id], onDelete: Restrict)
-  version      Int             @default(1)
+  owner        User               @relation("SheetWorkbookOwner", fields: [ownerId], references: [id], onDelete: Restrict)
+  version      Int                @default(1)
   tabs         SheetTab[]
   revisions    SheetRevision[]
   presences    SheetPresence[]
-  createdAt    DateTime        @default(now())
-  updatedAt    DateTime        @updatedAt
+  comments     SheetCellComment[]
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
   deletedAt    DateTime?
   deletedById  String?
   archivedAt   DateTime?
@@ -814,14 +816,33 @@ model SheetRevision {
 }
 
 model SheetPresence {
-  id         String        @id @default(cuid())
-  workbookId String
-  workbook   SheetWorkbook @relation(fields: [workbookId], references: [id], onDelete: Cascade)
-  userId     String
-  user       User          @relation("SheetPresenceUser", fields: [userId], references: [id], onDelete: Cascade)
-  activeCell String?
-  lastSeenAt DateTime      @default(now())
+  id          String        @id @default(cuid())
+  workbookId  String
+  workbook    SheetWorkbook @relation(fields: [workbookId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User          @relation("SheetPresenceUser", fields: [userId], references: [id], onDelete: Cascade)
+  activeCell  String?
+  /// Tab yang sedang dibuka (untuk bingkai multi-kursor).
+  activeTabId String?
+  lastSeenAt  DateTime      @default(now())
 
   @@unique([workbookId, userId])
   @@index([workbookId, lastSeenAt])
+}
+
+/// Komentar sel Lembar Kerja (utas per sel; ikut terhapus saat workbook dihapus permanen).
+model SheetCellComment {
+  id         String        @id @default(cuid())
+  workbookId String
+  workbook   SheetWorkbook @relation(fields: [workbookId], references: [id], onDelete: Cascade)
+  tabId      String
+  cellKey    String
+  authorId   String
+  author     User          @relation("SheetCommentAuthor", fields: [authorId], references: [id], onDelete: Restrict)
+  body       String
+  resolved   Boolean       @default(false)
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+
+  @@index([workbookId, tabId, cellKey])
 }

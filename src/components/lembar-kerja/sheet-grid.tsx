@@ -1,10 +1,10 @@
 "use client";
 
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Check, ChevronDown } from "lucide-react";
+import { Check, ChevronDown, Filter } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { cellKey, colLabel, formatSheetValue, isNumericFormat, isSheetError, type SheetCell, type SheetValue } from "@/lib/sheet-formula";
-import { colWidth, HIGHLIGHT_CLASS, inRange, initials, statusTone, TONE_CLASS, type Pos, type Range, type TabState } from "./sheet-model";
+import { cellKey, colLabel, formatSheetValue, isNumericFormat, isSheetError, sheetErrorText, type SheetCell, type SheetValue } from "@/lib/sheet-formula";
+import { colWidth, HIGHLIGHT_CLASS, inRange, initials, statusTone, TONE_CLASS, type PeerCursor, type Pos, type Range, type TabState } from "./sheet-model";
 
 export const ROW_H = 34;
 export const HEAD_H = 30;
@@ -22,8 +22,10 @@ const ERROR_HINT: Record<string, string> = {
   "#DIV/0!": "Pembagian dengan nol.",
   "#VALUE!": "Tipe nilai tidak sesuai (mis. teks dikalikan angka).",
   "#NAME?": "Nama fungsi atau referensi tidak dikenal.",
-  "#REF!": "Referensi tab tidak ditemukan.",
+  "#REF!": "Referensi tab atau sumber IMPORTRANGE tidak dapat dipakai.",
   "#ERROR!": "Sintaks rumus tidak valid.",
+  "#N/A": "Nilai yang dicari tidak ditemukan.",
+  "#LOADING": "Mengambil data IMPORTRANGE…",
 };
 
 function MemberChip({ name, members }: { name: string; members: Map<string, GridMember> }) {
@@ -67,9 +69,15 @@ function CellContent({ cell, value, members, canEdit, onToggle }: { cell: SheetC
     );
   }
   if (isSheetError(value)) {
+    if (value.error === "#LOADING")
+      return (
+        <span className="block truncate text-right text-[12.5px] italic text-[#4A5D56] dark:text-[#9DB0A8]" data-sheet-error="#LOADING">
+          {sheetErrorText(value)}
+        </span>
+      );
     return (
-      <span className="block truncate text-right font-semibold text-[#B91C1C] dark:text-[#FCA5A5]" title={ERROR_HINT[value.error] ?? value.error} data-sheet-error={value.error}>
-        {value.error}
+      <span className="block truncate text-right font-semibold text-[#B91C1C] dark:text-[#FCA5A5]" title={value.detail ? `${value.error} ${value.detail}` : ERROR_HINT[value.error] ?? value.error} data-sheet-error={value.error}>
+        {sheetErrorText(value)}
       </span>
     );
   }
@@ -102,15 +110,32 @@ export interface SheetGridProps {
   onCellDoubleClick: (p: Pos) => void;
   onToggleCheckbox: (p: Pos) => void;
   className?: string;
+  /** Baris yang tampil (filter kolom aktif); null = semua baris. */
+  rows?: number[] | null;
+  /** Rekan yang sedang berada di sel (kunci A1) pada tab ini. */
+  peers?: Map<string, PeerCursor[]>;
+  /** Jumlah komentar terbuka per sel (penanda segitiga amber). */
+  commentMarks?: Map<string, number>;
+  onCommentMarker?: (p: Pos) => void;
+  onCellContextMenu?: (p: Pos, e: React.MouseEvent) => void;
+  /** Tombol urutkan/filter di judul kolom (baris 1 beku). */
+  onHeaderMenu?: (c: number, rect: DOMRect) => void;
+  filteredCols?: Set<number>;
 }
 
 /** Kanvas grid: header kolom & nomor baris sticky, virtualisasi baris untuk tab besar. */
 export function SheetGrid(props: SheetGridProps) {
-  const { tab, values, sel, range, editingPos, editor, canEdit, members, onCellPointerDown, onCellPointerEnter, onCellDoubleClick, onToggleCheckbox, className } = props;
+  const { tab, values, sel, range, editingPos, editor, canEdit, members, onCellPointerDown, onCellPointerEnter, onCellDoubleClick, onToggleCheckbox, className, rows, peers, commentMarks, onCommentMarker, onCellContextMenu, onHeaderMenu, filteredCols } = props;
   const ref = useRef<HTMLDivElement>(null);
   const [view, setView] = useState({ top: 0, height: 600 });
   const freeze = tab.freezeHeader;
-  const firstBody = freeze ? 1 : 0;
+  const bodyTop = HEAD_H + (freeze ? ROW_H : 0);
+  // Baris badan (tanpa baris 1 bila dibekukan), mengikuti filter kolom bila aktif.
+  const bodyRows = useMemo(() => {
+    const all = rows ?? Array.from({ length: tab.rowCount }, (_, r) => r);
+    return freeze ? all.filter((r) => r !== 0) : all;
+  }, [rows, tab.rowCount, freeze]);
+  const indexOf = useMemo(() => new Map(bodyRows.map((r, i) => [r, i])), [bodyRows]);
 
   const widths = useMemo(() => Array.from({ length: tab.colCount }, (_, c) => colWidth(tab, c)), [tab]);
   const lefts = useMemo(() => {
@@ -141,20 +166,20 @@ export function SheetGrid(props: SheetGridProps) {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const stickyTop = HEAD_H + (freeze ? ROW_H : 0);
-    if (!(freeze && sel.r === 0)) {
-      const top = HEAD_H + sel.r * ROW_H;
-      if (top < el.scrollTop + stickyTop) el.scrollTop = Math.max(0, top - stickyTop);
+    const idx = indexOf.get(sel.r);
+    if (!(freeze && sel.r === 0) && idx !== undefined) {
+      const top = bodyTop + idx * ROW_H;
+      if (top < el.scrollTop + bodyTop) el.scrollTop = Math.max(0, top - bodyTop);
       else if (top + ROW_H > el.scrollTop + el.clientHeight) el.scrollTop = top + ROW_H - el.clientHeight;
     }
     const left = lefts[sel.c] ?? ROWNUM_W;
     const w = widths[sel.c] ?? 120;
     if (left - ROWNUM_W < el.scrollLeft) el.scrollLeft = Math.max(0, left - ROWNUM_W);
     else if (left + w > el.scrollLeft + el.clientWidth) el.scrollLeft = left + w - el.clientWidth;
-  }, [sel.c, sel.r, freeze, lefts, widths]);
+  }, [sel.c, sel.r, freeze, lefts, widths, indexOf, bodyTop]);
 
-  const start = Math.max(firstBody, Math.floor((view.top - HEAD_H) / ROW_H) - OVERSCAN);
-  const end = Math.min(tab.rowCount - 1, Math.ceil((view.top + view.height) / ROW_H) + OVERSCAN);
+  const start = Math.max(0, Math.floor((view.top - bodyTop) / ROW_H) - OVERSCAN);
+  const end = Math.min(bodyRows.length - 1, Math.ceil((view.top + view.height - bodyTop) / ROW_H) + OVERSCAN);
 
   const renderRow = (r: number, sticky: boolean) => (
     <tr key={r} style={{ height: ROW_H }} data-sheet-row={r + 1}>
@@ -179,11 +204,15 @@ export function SheetGrid(props: SheetGridProps) {
         const numeric = typeof value === "number" || (isNumericFormat(cell?.format) && value !== null);
         const tone = cell?.format !== "dropdown" ? statusTone(value) : null;
         const align = cell?.style?.align ?? (numeric ? "right" : cell?.format === "checkbox" ? "center" : "left");
+        const here = peers?.get(key);
+        const marks = commentMarks?.get(key) ?? 0;
+        const headerBtn = sticky && r === 0 && onHeaderMenu && (cell?.raw ?? "") !== "";
         return (
           <td
             key={c}
             data-cell={key}
             aria-selected={selected}
+            onContextMenu={onCellContextMenu ? (e) => onCellContextMenu({ c, r }, e) : undefined}
             onPointerDown={(e) => onCellPointerDown({ c, r }, e)}
             onPointerEnter={(e) => onCellPointerEnter({ c, r }, e)}
             onDoubleClick={() => onCellDoubleClick({ c, r })}
@@ -197,12 +226,54 @@ export function SheetGrid(props: SheetGridProps) {
               numeric && "tabular-nums",
               align === "right" ? "text-right" : align === "center" ? "text-center" : "text-left",
               selected && !active && "after:pointer-events-none after:absolute after:inset-0 after:bg-[#0F4C3A]/[0.08] dark:after:bg-[#34D399]/[0.10]",
-              sticky && "sticky z-[3]"
+              sticky && "sticky z-[3]",
+              headerBtn && "pr-8"
             )}
             style={sticky ? { top: HEAD_H } : undefined}
           >
             {isEditing ? editor : <CellContent cell={cell} value={value} members={members} canEdit={canEdit} onToggle={() => onToggleCheckbox({ c, r })} />}
             {active && <span className="pointer-events-none absolute inset-0 z-[1] border-2 border-[#15634D] dark:border-[#34D399]" data-sheet-active-cell={key} aria-hidden />}
+            {here && !isEditing && (
+              <>
+                <span className="pointer-events-none absolute inset-0 z-[1] border-2" style={{ borderColor: here[0].color.border }} aria-hidden data-sheet-peer-frame={here.map((p) => p.name).join(",")} />
+                <span className={cn("pointer-events-none absolute left-0 top-0 z-[2] max-w-[70%] truncate rounded-br-md px-1 text-[9.5px] font-semibold leading-[14px]", here[0].color.label)} data-sheet-peer={here[0].name}>
+                  {here.length > 1 ? `${here[0].name} +${here.length - 1}` : here[0].name}
+                </span>
+              </>
+            )}
+            {marks > 0 && !isEditing && (
+              <button
+                type="button"
+                className="absolute right-0 top-0 z-[2] h-4 w-4"
+                onPointerDown={(e) => {
+                  e.stopPropagation();
+                  e.preventDefault();
+                  onCommentMarker?.({ c, r });
+                }}
+                aria-label={`${marks} komentar terbuka di sel ${key}`}
+                data-sheet-comment-marker={key}
+              >
+                <span className="absolute right-0 top-0 h-0 w-0 border-l-[9px] border-t-[9px] border-l-transparent border-t-[#B45309] dark:border-t-[#FBBF24]" aria-hidden />
+              </button>
+            )}
+            {headerBtn && (
+              <button
+                type="button"
+                className={cn(
+                  "absolute right-1 top-1/2 z-[2] hidden h-7 w-7 -translate-y-1/2 items-center justify-center rounded-lg md:flex",
+                  filteredCols?.has(c) ? "bg-[#0F4C3A] text-white dark:bg-[#10B981] dark:text-[#04140E]" : "text-[#4A5D56] hover:bg-black/[0.06] dark:text-[#9DB0A8] dark:hover:bg-white/[0.08]"
+                )}
+                onPointerDown={(e) => {
+                  e.stopPropagation();
+                  e.preventDefault();
+                  onHeaderMenu(c, (e.currentTarget.closest("td") as HTMLElement).getBoundingClientRect());
+                }}
+                aria-label={`Urutkan atau filter kolom ${colLabel(c)}`}
+                data-sheet-col-menu={colLabel(c)}
+              >
+                {filteredCols?.has(c) ? <Filter className="h-3.5 w-3.5" aria-hidden /> : <ChevronDown className="h-3.5 w-3.5" aria-hidden />}
+              </button>
+            )}
           </td>
         );
       })}
@@ -210,7 +281,7 @@ export function SheetGrid(props: SheetGridProps) {
   );
 
   return (
-    <div ref={ref} onScroll={onScroll} className={cn("relative overflow-auto overscroll-contain", className)} data-sheet-grid="" role="grid" aria-rowcount={tab.rowCount} aria-colcount={tab.colCount}>
+    <div ref={ref} onScroll={onScroll} className={cn("relative overflow-auto overscroll-contain", className)} data-sheet-grid="" role="grid" aria-rowcount={rows ? rows.length : tab.rowCount} aria-colcount={tab.colCount}>
       <table className="border-separate border-spacing-0 select-none" style={{ width: totalW, tableLayout: "fixed" }}>
         <colgroup>
           <col style={{ width: ROWNUM_W }} />
@@ -238,9 +309,9 @@ export function SheetGrid(props: SheetGridProps) {
           {freeze && renderRow(0, true)}
         </thead>
         <tbody>
-          {start > firstBody && <tr style={{ height: (start - firstBody) * ROW_H }} aria-hidden />}
-          {Array.from({ length: Math.max(0, end - start + 1) }, (_, i) => renderRow(start + i, false))}
-          {end < tab.rowCount - 1 && <tr style={{ height: (tab.rowCount - 1 - end) * ROW_H }} aria-hidden />}
+          {start > 0 && <tr style={{ height: start * ROW_H }} aria-hidden />}
+          {Array.from({ length: Math.max(0, end - start + 1) }, (_, i) => renderRow(bodyRows[start + i], false))}
+          {end < bodyRows.length - 1 && <tr style={{ height: (bodyRows.length - 1 - end) * ROW_H }} aria-hidden />}
         </tbody>
       </table>
     </div>

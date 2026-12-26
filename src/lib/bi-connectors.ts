@@ -6,7 +6,7 @@ import { LEAD_STAGE_META, TASK_STATUS_META } from "@/lib/constants";
 import { isTaskLate } from "@/lib/task-deadline";
 import { canAccessFinanceSource } from "@/lib/studio-access";
 import { getWorkbookPermission } from "@/lib/sheet-access";
-import { sheetVisibleWhere, tabToDto } from "@/lib/sheet-server";
+import { evaluatorWithImports, sheetVisibleWhere, tabToDto } from "@/lib/sheet-server";
 import { SheetEvaluator, evaluateSheetToTable, isNumericFormat, isSheetError, type SheetTabLike, type SheetValue } from "@/lib/sheet-formula";
 import {
   BI_SOURCE_LABEL,
@@ -292,7 +292,8 @@ async function loadSheetSource(key: string, viewer: Viewer): Promise<SourceDataR
   if (wb.deletedAt) return { ok: false, status: 410, error: SHEET_TRASHED_MESSAGE, trashed: true };
   const tabs = wb.tabs.map((t) => toTabLike(tabToDto(t)));
   const idx = wb.tabs.findIndex((t) => t.id === tabId);
-  const { fields, rows } = sheetTableToBi(tabs, idx, new SheetEvaluator(tabs));
+  // IMPORTRANGE di dalam tab ikut dihitung dengan izin viewer (sumber terlarang → kosong).
+  const { fields, rows } = sheetTableToBi(tabs, idx, await evaluatorWithImports(viewer, tabs, idx));
   const calc = await sheetCalcMap([key]);
   return {
     ok: true,
