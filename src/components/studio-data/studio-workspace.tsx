@@ -73,6 +73,9 @@ const COL_CLASS_EDIT: Record<number, string> = {
 };
 const DEFAULT_SPAN: Record<BiWidgetType, number> = { SCORECARD: 3, BAR: 6, LINE: 6, DONUT: 6, TABLE: 12, TEXT: 6 };
 const LIVE_KEYS = new Set(["LIVE_PROSPECTS", "LIVE_TASKS", "LIVE_FINANCE"]);
+/** Dropdown filter: lebar penuh di mobile (grid 2 kolom), teks terpotong rapi bila sangat panjang. */
+const FILTER_SELECT =
+  "h-11 w-full min-w-0 truncate rounded-xl border border-[#E2EAE6] bg-[#F8FAF9] px-3 text-[14px] text-[#1F2A27] outline-none focus:border-[#15634D] focus:ring-2 focus:ring-[#0F4C3A]/20 lg:bg-white dark:border-[#1E332B] dark:bg-[#0B1714] dark:text-[#E6EEEA]";
 const ICON_BTN =
   "inline-flex h-11 w-11 items-center justify-center rounded-xl text-[#2D3B36] hover:bg-black/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/30 disabled:opacity-40 sm:h-9 sm:w-9 dark:text-[#C9D6D0] dark:hover:bg-white/[0.06]";
 
@@ -429,13 +432,14 @@ export function StudioWorkspace({
 
   return (
     <div className="space-y-4" data-studio-root="" data-studio-mode={edit ? "edit" : "view"}>
-      {/* ── Bilah alat atas ── */}
+      {/* ── Kartu kontrol terpadu: judul & aksi, mode, tab halaman, kontrol edit, filter ── */}
       <div className="rounded-2xl border border-[#E2EAE6] bg-white p-3 sm:p-4 print:hidden dark:border-[#1E332B] dark:bg-[#0F1D19]" data-studio-toolbar="">
-        <div className="flex flex-wrap items-center gap-2">
-          <Link href="/studio-data" className={cn(ICON_BTN, "sm:h-11 sm:w-11")} aria-label="Kembali ke daftar laporan" data-studio-back="">
+        {/* Baris 1: kembali + judul (+ status simpan) | mode (desktop) + Ekspor PDF */}
+        <div className="flex flex-wrap items-center gap-2 lg:flex-nowrap">
+          <Link href="/studio-data" className={cn(ICON_BTN, "order-1 h-10 w-10 shrink-0 sm:h-11 sm:w-11")} aria-label="Kembali ke daftar laporan" data-studio-back="">
             <ArrowLeft className="h-5 w-5" />
           </Link>
-          <div className="min-w-0 flex-1">
+          <div className="order-2 min-w-0 flex-1">
             {edit ? (
               <input
                 value={report.title}
@@ -443,51 +447,89 @@ export function StudioWorkspace({
                 onChange={(e) => mutate((r) => ({ ...r, title: e.target.value }))}
                 aria-label="Judul laporan"
                 data-studio-title-input=""
-                className="h-11 w-full min-w-0 rounded-xl border border-transparent bg-transparent px-2 font-heading text-[18px] font-bold text-[#111C18] outline-none hover:border-[#E2EAE6] focus:border-[#15634D] dark:text-[#F1F5F3] dark:hover:border-[#1E332B]"
+                className="h-10 w-full min-w-0 truncate rounded-xl border border-transparent bg-transparent px-1.5 font-heading text-[16px] font-semibold text-[#111C18] outline-none hover:border-[#E2EAE6] focus:border-[#15634D] lg:h-11 lg:px-2 lg:text-[18px] lg:font-bold dark:text-[#F1F5F3] dark:hover:border-[#1E332B]"
               />
             ) : (
-              <h1 className="truncate px-2 font-heading text-[18px] font-bold text-[#111C18] dark:text-[#F1F5F3]" data-studio-title="">
+              <h1 className="truncate px-1.5 font-heading text-[16px] font-semibold text-[#111C18] lg:px-2 lg:text-[18px] lg:font-bold dark:text-[#F1F5F3]" data-studio-title="">
                 {report.title}
               </h1>
             )}
-          </div>
-          <div className="ml-auto flex flex-wrap items-center gap-2">
-            {canEdit && (
-              <div className="inline-flex rounded-full bg-[#F1F5F3] p-1 dark:bg-[#13241E]" role="group" aria-label="Mode laporan" data-studio-mode-toggle="">
-                {(
-                  [
-                    ["view", "Mode Lihat", Eye],
-                    ["edit", "Mode Edit", Pencil],
-                  ] as const
-                ).map(([m, l, Icon]) => (
-                  <button
-                    key={m}
-                    type="button"
-                    aria-pressed={mode === m}
-                    data-mode-option={m}
-                    onClick={() => {
-                      setMode(m);
-                      setSelectedId(null);
-                      setCross(null);
-                    }}
-                    className={cn(
-                      "inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold",
-                      mode === m ? "bg-white text-[#0F4C3A] shadow-sm dark:bg-[#0F1D19] dark:text-[#6EE7B7]" : "text-[#4A5D56] dark:text-[#9DB0A8]"
-                    )}
-                  >
-                    <Icon className="h-4 w-4" strokeWidth={1.75} aria-hidden /> {l}
-                  </button>
-                ))}
-              </div>
+            {edit && (
+              <p
+                className={cn(
+                  "flex items-center gap-1.5 px-1.5 text-[12px] font-medium leading-4 lg:px-2",
+                  saveState === "error" ? "text-rose-700 dark:text-rose-300" : saveState === "dirty" ? "text-[#92400E] dark:text-[#FBBF24]" : "text-[#4A5D56] dark:text-[#9DB0A8]"
+                )}
+                data-studio-save-state={saveState}
+                role="status"
+              >
+                <span
+                  aria-hidden
+                  className={cn(
+                    "h-1.5 w-1.5 shrink-0 rounded-full",
+                    saveState === "error" ? "bg-rose-600" : saveState === "dirty" ? "bg-[#D97706]" : saveState === "saving" ? "bg-[#15634D]/50" : "bg-[#15634D] dark:bg-[#34D399]"
+                  )}
+                />
+                {saveLabel}
+              </p>
             )}
-            <button type="button" className={BTN_SECONDARY} onClick={() => window.print()} data-studio-print="">
-              <FileDown className="h-4 w-4" strokeWidth={1.75} /> Ekspor PDF
-            </button>
           </div>
+          {canEdit && (
+            <div
+              className="order-4 grid w-full grid-cols-2 rounded-full border border-[#E2EAE6] bg-[#F1F5F3] p-1 lg:order-3 lg:inline-grid lg:w-auto dark:border-[#1E332B] dark:bg-[#13241E]"
+              role="group"
+              aria-label="Mode laporan"
+              data-studio-mode-toggle=""
+            >
+              {(
+                [
+                  ["view", "Mode Lihat", Eye],
+                  ["edit", "Mode Edit", Pencil],
+                ] as const
+              ).map(([m, l, Icon]) => (
+                <button
+                  key={m}
+                  type="button"
+                  aria-pressed={mode === m}
+                  data-mode-option={m}
+                  onClick={() => {
+                    setMode(m);
+                    setSelectedId(null);
+                    setCross(null);
+                  }}
+                  className={cn(
+                    "inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full px-4 text-[13.5px] transition-colors lg:min-h-[40px]",
+                    mode === m
+                      ? "bg-white font-semibold text-[#0F4C3A] shadow-sm dark:bg-[#0F1D19] dark:text-[#6EE7B7]"
+                      : "font-medium text-[#4A5D56] hover:text-[#0F4C3A] dark:text-[#9DB0A8] dark:hover:text-[#E6EEEA]"
+                  )}
+                >
+                  <Icon className="h-4 w-4" strokeWidth={1.75} aria-hidden /> {l}
+                </button>
+              ))}
+            </div>
+          )}
+          <button
+            type="button"
+            className="order-3 inline-flex min-h-[40px] shrink-0 items-center justify-center gap-1.5 rounded-full border border-[#E2EAE6] bg-white px-3 text-[13.5px] font-medium text-[#1F2A27] transition-colors hover:border-[#0F4C3A]/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/30 sm:min-h-[44px] sm:px-4 lg:order-4 dark:border-[#1E332B] dark:bg-[#0F1D19] dark:text-[#E6EEEA]"
+            onClick={() => window.print()}
+            aria-label="Ekspor PDF"
+            data-studio-print=""
+          >
+            <FileDown className="h-4 w-4" strokeWidth={1.75} aria-hidden />
+            <span className="sm:hidden">PDF</span>
+            <span className="hidden sm:inline">Ekspor PDF</span>
+          </button>
         </div>
 
-        <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-[#EDF2EF] pt-3 dark:border-[#1B2E27]">
-          <div className="flex min-w-0 flex-wrap items-center gap-1.5" role="tablist" aria-label="Halaman laporan" data-studio-pages="">
+        {/* Baris 2: tab halaman (1 baris, geser horizontal) | kontrol Mode Edit */}
+        <div className="mt-2.5 flex flex-col gap-2.5 lg:mt-3 lg:border-t lg:border-[#EDF2EF] lg:pt-3 2xl:flex-row 2xl:items-center lg:dark:border-[#1B2E27]">
+          <div
+            className="no-scrollbar -mx-1 flex min-w-0 items-center gap-2 overflow-x-auto whitespace-nowrap px-1 py-0.5 2xl:flex-1"
+            role="tablist"
+            aria-label="Halaman laporan"
+            data-studio-pages=""
+          >
             {report.pages.map((p, i) => (
               <button
                 key={p.id}
@@ -497,30 +539,43 @@ export function StudioWorkspace({
                 data-studio-page-tab={i}
                 onClick={() => goPage(i)}
                 className={cn(
-                  "min-h-[44px] max-w-[220px] truncate rounded-full border px-4 text-[13.5px] font-medium",
-                  i === pageIdx ? "border-[#0F4C3A] bg-[#0F4C3A] text-white dark:border-[#10B981] dark:bg-[#10B981] dark:text-[#04140E]" : "border-[#E2EAE6] text-[#2D3B36] hover:border-[#0F4C3A]/40 dark:border-[#1E332B] dark:text-[#C9D6D0]"
+                  "min-h-[40px] max-w-[240px] shrink-0 truncate rounded-full border px-4 text-[13.5px] font-medium transition-colors lg:min-h-[44px]",
+                  i === pageIdx
+                    ? "border-[#0F4C3A] bg-[#0F4C3A] text-white dark:border-[#10B981] dark:bg-[#10B981] dark:text-[#04140E]"
+                    : "border-[#E2EAE6] bg-white text-[#2D3B36] hover:bg-[#F8FAF9] dark:border-[#1E332B] dark:bg-[#0F1D19] dark:text-[#C9D6D0] dark:hover:bg-[#13241E]"
                 )}
               >
                 {p.title}
               </button>
             ))}
             {edit && (
-              <button type="button" onClick={addPage} className={cn(BTN_SECONDARY, "px-3")} data-studio-add-page="" disabled={report.pages.length >= 20}>
-                <Plus className="h-4 w-4" /> Halaman
+              <button
+                type="button"
+                onClick={addPage}
+                className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-full border border-dashed border-[#15634D]/45 bg-white px-3.5 text-[13.5px] font-medium text-[#0F4C3A] transition-colors hover:bg-[#EEF5F2] disabled:opacity-50 lg:min-h-[44px] dark:border-[#34D399]/40 dark:bg-[#0F1D19] dark:text-[#6EE7B7] dark:hover:bg-[#13241E]"
+                data-studio-add-page=""
+                disabled={report.pages.length >= 20}
+              >
+                <Plus className="h-4 w-4" aria-hidden /> Halaman
               </button>
             )}
           </div>
           {edit && (
-            <div className="ml-auto flex flex-wrap items-center gap-2">
-              <button type="button" className={BTN_SECONDARY} onClick={() => setSourceOpen(true)} data-studio-add-source="">
-                <Database className="h-4 w-4" strokeWidth={1.75} /> Sumber Data
-              </button>
-              <div className="relative">
-                <button type="button" className={BTN_SECONDARY} onClick={() => setAddOpen((o) => !o)} aria-expanded={addOpen} aria-haspopup="menu" data-studio-add-widget="">
-                  <Plus className="h-4 w-4" /> Tambah Komponen <ChevronDown className="h-4 w-4" />
+            <div className="grid grid-cols-2 gap-2 lg:flex lg:shrink-0 lg:items-center lg:self-end 2xl:self-auto" data-studio-edit-controls="">
+              <div className="relative lg:order-2">
+                <button
+                  type="button"
+                  className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl border border-[#0F4C3A]/20 bg-[#0F4C3A]/10 px-3 text-[14px] font-medium text-[#0F4C3A] transition-colors hover:bg-[#0F4C3A]/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/30 lg:w-auto lg:rounded-full dark:border-[#34D399]/25 dark:bg-[#10B981]/15 dark:text-[#6EE7B7] dark:hover:bg-[#10B981]/25"
+                  onClick={() => setAddOpen((o) => !o)}
+                  aria-expanded={addOpen}
+                  aria-haspopup="menu"
+                  data-studio-add-widget=""
+                >
+                  <Plus className="h-4 w-4" aria-hidden /> <span className="lg:hidden">Komponen</span>
+                  <span className="hidden lg:inline">Tambah Komponen</span> <ChevronDown className="h-4 w-4" aria-hidden />
                 </button>
                 {addOpen && (
-                  <div role="menu" className="absolute right-0 z-30 mt-2 w-60 rounded-2xl border border-[#E2EAE6] bg-white p-1.5 shadow-xl dark:border-[#1E332B] dark:bg-[#0F1D19]" data-studio-add-menu="">
+                  <div role="menu" className="absolute left-0 z-30 mt-2 w-60 rounded-2xl border border-[#E2EAE6] bg-white p-1.5 shadow-xl lg:left-auto lg:right-0 dark:border-[#1E332B] dark:bg-[#0F1D19]" data-studio-add-menu="">
                     {(Object.keys(BI_WIDGET_LABEL) as BiWidgetType[]).map((t) => (
                       <button key={t} type="button" role="menuitem" data-add-widget-type={t} onClick={() => addWidget(t)} className="flex min-h-[44px] w-full items-center rounded-xl px-3 text-left text-[14px] text-[#111C18] hover:bg-[#F1F5F3] dark:text-[#E6EEEA] dark:hover:bg-[#13241E]">
                         {BI_WIDGET_LABEL[t]}
@@ -529,101 +584,130 @@ export function StudioWorkspace({
                   </div>
                 )}
               </div>
-              <select
-                className={cn(FIELD_INPUT, "w-auto")}
-                value={report.layoutMode}
-                aria-label="Tata letak"
-                data-studio-layout=""
-                onChange={(e) => mutate((r) => ({ ...r, layoutMode: e.target.value === "SLIDE_16_9" ? "SLIDE_16_9" : "SCROLL" }))}
+              <button
+                type="button"
+                className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl border border-[#E2EAE6] bg-white px-3 text-[14px] font-medium text-[#1F2A27] transition-colors hover:border-[#0F4C3A]/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/30 lg:order-1 lg:w-auto lg:rounded-full dark:border-[#1E332B] dark:bg-[#0F1D19] dark:text-[#E6EEEA]"
+                onClick={() => setSourceOpen(true)}
+                data-studio-add-source=""
               >
-                <option value="SCROLL">Dashboard Gulir</option>
-                <option value="SLIDE_16_9">Presentasi 16:9</option>
-              </select>
-              <button type="button" className={BTN_PRIMARY} onClick={save} disabled={saveState === "saving" || saveState === "saved"} data-studio-save="">
-                {saveState === "saving" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />} Simpan
+                <Database className="h-4 w-4" strokeWidth={1.75} aria-hidden /> Sumber Data
               </button>
-              <span
-                className={cn("text-[12.5px] font-medium", saveState === "error" ? "text-rose-700 dark:text-rose-300" : saveState === "dirty" ? "text-[#B45309] dark:text-[#FBBF24]" : "text-[#4A5D56] dark:text-[#9DB0A8]")}
-                data-studio-save-state={saveState}
-                role="status"
-              >
-                {saveLabel}
-              </span>
+              <div className="col-span-2 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 lg:order-3 lg:flex">
+                <select
+                  className={cn(FIELD_INPUT, "min-h-[44px] lg:w-auto")}
+                  value={report.layoutMode}
+                  aria-label="Tata letak"
+                  data-studio-layout=""
+                  onChange={(e) => mutate((r) => ({ ...r, layoutMode: e.target.value === "SLIDE_16_9" ? "SLIDE_16_9" : "SCROLL" }))}
+                >
+                  <option value="SCROLL">Dashboard Gulir</option>
+                  <option value="SLIDE_16_9">Presentasi 16:9</option>
+                </select>
+                <button
+                  type="button"
+                  onClick={save}
+                  disabled={saveState === "saving" || saveState === "saved"}
+                  data-studio-save=""
+                  className={cn(
+                    "inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border px-5 text-[14px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/40 lg:rounded-full",
+                    saveState === "saved"
+                      ? "cursor-default border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-[#1E3B30] dark:bg-[#10B981]/10 dark:text-[#6EE7B7]"
+                      : "border-[#0F4C3A] bg-[#0F4C3A] text-white hover:bg-[#15634D] disabled:cursor-wait dark:border-[#10B981] dark:bg-[#10B981] dark:text-[#04140E] dark:hover:bg-[#34D399]"
+                  )}
+                >
+                  {saveState === "saving" ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Check className="h-4 w-4" aria-hidden />} Simpan
+                </button>
+              </div>
             </div>
           )}
         </div>
+
         {saveError && (
           <p className="mt-2 rounded-xl bg-rose-50 px-3 py-2 text-[13px] text-rose-700 dark:bg-rose-500/10 dark:text-rose-300" role="alert">
             {saveError}
           </p>
         )}
-      </div>
 
-      {/* ── Bilah filter interaktif ── */}
-      <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-[#E2EAE6] bg-white p-3 print:hidden dark:border-[#1E332B] dark:bg-[#0F1D19]" data-studio-filters="">
-        <label className="flex items-center gap-2">
-          <span className="sr-only">Rentang tanggal</span>
-          <select className={cn(FIELD_INPUT, "w-auto")} value={preset} onChange={(e) => choosePreset(e.target.value as BiDatePreset)} data-filter-date-preset="">
-            {(Object.keys(BI_DATE_PRESET_LABEL) as BiDatePreset[]).map((p) => (
-              <option key={p} value={p}>
-                {BI_DATE_PRESET_LABEL[p]}
-              </option>
-            ))}
-          </select>
-        </label>
-        {preset === "CUSTOM" && (
-          <span className="flex flex-wrap items-center gap-1.5">
-            <input type="date" className={cn(FIELD_INPUT, "w-auto text-base")} value={range.from ?? ""} max={range.to ?? undefined} onChange={(e) => setRange((r) => ({ ...r, from: e.target.value || null }))} aria-label="Tanggal mulai" data-filter-date-from="" />
-            <span className="text-[13px] text-[#4A5D56] dark:text-[#9DB0A8]">s.d.</span>
-            <input type="date" className={cn(FIELD_INPUT, "w-auto text-base")} value={range.to ?? ""} min={range.from ?? undefined} onChange={(e) => setRange((r) => ({ ...r, to: e.target.value || null }))} aria-label="Tanggal akhir" data-filter-date-to="" />
-          </span>
-        )}
-        <select
-          className={cn(FIELD_INPUT, "w-auto")}
-          value={pageFilterField}
-          aria-label="Kolom filter kategori"
-          data-filter-category-field=""
-          onChange={(e) => {
-            setPageFilterField(e.target.value);
-            setPageFilter(null);
-          }}
-        >
-          <option value="">Filter kategori…</option>
-          {categoryFields.map((f) => (
-            <option key={f.key} value={f.key}>
-              {f.label}
-            </option>
-          ))}
-        </select>
-        {pageFilterField && (
-          <select
-            className={cn(FIELD_INPUT, "w-auto max-w-[220px]")}
-            value={pageFilter?.value ?? ""}
-            aria-label="Nilai filter kategori"
-            data-filter-category-value=""
-            onChange={(e) => setPageFilter(e.target.value ? { field: pageFilterField, value: e.target.value } : null)}
-          >
-            <option value="">Semua nilai</option>
-            {categoryValues.map((v) => (
-              <option key={v} value={v}>
-                {v}
-              </option>
-            ))}
-          </select>
-        )}
-        {cross && (
-          <span className="inline-flex min-h-[40px] items-center gap-1 rounded-full bg-[#0F4C3A] pl-3.5 pr-1 text-[13px] font-medium text-white dark:bg-[#10B981] dark:text-[#04140E]" data-cross-pill="">
-            Filter Silang: {cross.fieldLabel} = {cross.value}
-            <button type="button" onClick={() => setCross(null)} className="inline-flex h-9 w-9 items-center justify-center rounded-full hover:bg-white/15" aria-label="Hapus filter silang">
-              <X className="h-4 w-4" />
-            </button>
-          </span>
-        )}
-        {filtersActive && (
-          <button type="button" className={cn(BTN_SECONDARY, "ml-auto")} onClick={resetFilters} data-filter-reset="">
-            <RotateCcw className="h-4 w-4" /> Reset Filter
-          </button>
-        )}
+        {/* Baris 3: filter interaktif (grid 2 kolom sama lebar di mobile) */}
+        <div className="mt-3 grid grid-cols-2 gap-2.5 border-t border-[#EDF2EF] pt-3 lg:flex lg:flex-wrap lg:items-center lg:gap-2 dark:border-[#1B2E27]" data-studio-filters="">
+          <label className="min-w-0">
+            <span className="sr-only">Rentang tanggal</span>
+            <select className={cn(FILTER_SELECT, "lg:w-auto")} value={preset} onChange={(e) => choosePreset(e.target.value as BiDatePreset)} data-filter-date-preset="">
+              {(Object.keys(BI_DATE_PRESET_LABEL) as BiDatePreset[]).map((p) => (
+                <option key={p} value={p}>
+                  {BI_DATE_PRESET_LABEL[p]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="min-w-0">
+            <span className="sr-only">Kolom filter kategori</span>
+            <select
+              className={cn(FILTER_SELECT, "lg:w-auto")}
+              value={pageFilterField}
+              aria-label="Kolom filter kategori"
+              data-filter-category-field=""
+              onChange={(e) => {
+                setPageFilterField(e.target.value);
+                setPageFilter(null);
+              }}
+            >
+              <option value="">Semua Kategori</option>
+              {categoryFields.map((f) => (
+                <option key={f.key} value={f.key}>
+                  {f.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          {preset === "CUSTOM" && (
+            <span className="col-span-2 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1.5 lg:flex">
+              <input type="date" className={cn(FILTER_SELECT, "text-base lg:w-auto")} value={range.from ?? ""} max={range.to ?? undefined} onChange={(e) => setRange((r) => ({ ...r, from: e.target.value || null }))} aria-label="Tanggal mulai" data-filter-date-from="" />
+              <span className="text-[13px] text-[#4A5D56] dark:text-[#9DB0A8]">s.d.</span>
+              <input type="date" className={cn(FILTER_SELECT, "text-base lg:w-auto")} value={range.to ?? ""} min={range.from ?? undefined} onChange={(e) => setRange((r) => ({ ...r, to: e.target.value || null }))} aria-label="Tanggal akhir" data-filter-date-to="" />
+            </span>
+          )}
+          {pageFilterField && (
+            <select
+              className={cn(FILTER_SELECT, "col-span-2 lg:w-auto lg:max-w-[240px]")}
+              value={pageFilter?.value ?? ""}
+              aria-label="Nilai filter kategori"
+              data-filter-category-value=""
+              onChange={(e) => setPageFilter(e.target.value ? { field: pageFilterField, value: e.target.value } : null)}
+            >
+              <option value="">Semua nilai</option>
+              {categoryValues.map((v) => (
+                <option key={v} value={v}>
+                  {v}
+                </option>
+              ))}
+            </select>
+          )}
+          {(cross || filtersActive) && (
+            <div className="col-span-2 flex min-w-0 flex-wrap items-center gap-2 lg:ml-auto lg:flex-nowrap">
+              {cross && (
+                <span className="inline-flex min-h-[40px] min-w-0 max-w-full items-center gap-1 rounded-full bg-[#0F4C3A] pl-3.5 pr-1 text-[13px] font-medium text-white dark:bg-[#10B981] dark:text-[#04140E]" data-cross-pill="">
+                  <span className="truncate">
+                    Filter Silang: {cross.fieldLabel} = {cross.value}
+                  </span>
+                  <button type="button" onClick={() => setCross(null)} className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full hover:bg-white/15" aria-label="Hapus filter silang">
+                    <X className="h-4 w-4" />
+                  </button>
+                </span>
+              )}
+              {filtersActive && (
+                <button
+                  type="button"
+                  className="ml-auto inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-full border border-[#E2EAE6] bg-white px-3.5 text-[13px] font-medium text-[#1F2A27] hover:border-[#0F4C3A]/40 dark:border-[#1E332B] dark:bg-[#0F1D19] dark:text-[#E6EEEA]"
+                  onClick={resetFilters}
+                  data-filter-reset=""
+                >
+                  <RotateCcw className="h-4 w-4" aria-hidden /> Reset Filter
+                </button>
+              )}
+            </div>
+          )}
+        </div>
       </div>
 
       {/* ── Kop cetak resmi (hanya saat Ekspor PDF) ── */}

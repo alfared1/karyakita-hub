@@ -2,7 +2,7 @@
 @tailwind components;
 
 /* @dark-theme:start — dibuat oleh scripts/gen-dark-theme.mjs, jangan diedit manual */
-/* 315 aturan dari 390 kelas warna. */
+/* 316 aturan dari 393 kelas warna. */
 [data-mode="dark"] [class~="active:bg-[#0B3B2D]"]:not(:where(.kk-keep-light, .kk-keep-light *)):active { background-color: #15634D; }
 [data-mode="dark"] [class~="active:bg-[#F8FAF9]"]:not(:where(.kk-keep-light, .kk-keep-light *)):active { background-color: rgb(20 38 32); }
 [data-mode="dark"] [class~="active:bg-[#FEF2F2]"]:not(:where(.kk-keep-light, .kk-keep-light *)):active { background-color: rgb(248 113 113 / 0.14); }
@@ -14,6 +14,7 @@
 [data-mode="dark"] [class~="bg-[#0F4C3A]/[0.12]"]:not(:where(.kk-keep-light, .kk-keep-light *)) { background-color: rgb(52 211 153 / 0.168); }
 [data-mode="dark"] [class~="bg-[#0F4C3A]/10"]:not(:where(.kk-keep-light, .kk-keep-light *)) { background-color: rgb(52 211 153 / 0.14); }
 [data-mode="dark"] [class~="bg-[#0F4C3A]/15"]:not(:where(.kk-keep-light, .kk-keep-light *)) { background-color: rgb(52 211 153 / 0.21); }
+[data-mode="dark"] [class~="bg-[#15634D]"]:not(:where(.kk-keep-light, .kk-keep-light *)) { background-color: #1B7A5E; }
 [data-mode="dark"] [class~="bg-[#767680]/[0.08]"]:not(:where(.kk-keep-light, .kk-keep-light *)) { background-color: rgb(255 255 255 / 0.12); }
 [data-mode="dark"] [class~="bg-[#767680]/[0.1]"]:not(:where(.kk-keep-light, .kk-keep-light *)) { background-color: rgb(255 255 255 / 0.15); }
 [data-mode="dark"] [class~="bg-[#767680]/[0.11]"]:not(:where(.kk-keep-light, .kk-keep-light *)) { background-color: rgb(255 255 255 / 0.16); }
@@ -103,6 +104,7 @@
 [data-mode="dark"] [class~="border-[#0F4C3A]/45"]:not(:where(.kk-keep-light, .kk-keep-light *)) { border-color: rgb(52 211 153 / 0.5); }
 [data-mode="dark"] [class~="border-[#0F4C3A]/50"]:not(:where(.kk-keep-light, .kk-keep-light *)) { border-color: rgb(52 211 153 / 0.5); }
 [data-mode="dark"] [class~="border-[#15634D]/35"]:not(:where(.kk-keep-light, .kk-keep-light *)) { border-color: rgb(52 211 153 / 0.5); }
+[data-mode="dark"] [class~="border-[#15634D]/45"]:not(:where(.kk-keep-light, .kk-keep-light *)) { border-color: rgb(52 211 153 / 0.5); }
 [data-mode="dark"] [class~="border-[#475569]/15"]:not(:where(.kk-keep-light, .kk-keep-light *)) { border-color: rgb(255 255 255 / 0.16); }
 [data-mode="dark"] [class~="border-[#475569]/20"]:not(:where(.kk-keep-light, .kk-keep-light *)) { border-color: rgb(255 255 255 / 0.16); }
 [data-mode="dark"] [class~="border-[#B45309]"]:not(:where(.kk-keep-light, .kk-keep-light *)) { border-color: rgb(245 158 11 / 0.7); }
@@ -177,7 +179,6 @@
 [data-mode="dark"] [class~="focus:ring-[#0F4C3A]/25"]:not(:where(.kk-keep-light, .kk-keep-light *)):focus { --tw-ring-color: rgb(52 211 153 / 0.4); }
 [data-mode="dark"] [class~="from-[#0F4C3A]"]:not(:where(.kk-keep-light, .kk-keep-light *)) { --tw-gradient-from: #15634D var(--tw-gradient-from-position); --tw-gradient-to: rgb(21 99 77 / 0) var(--tw-gradient-to-position); --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to); }
 [data-mode="dark"] [class~="from-[#EEF5F2]/65"]:not(:where(.kk-keep-light, .kk-keep-light *)) { --tw-gradient-from: rgb(20 38 32 / 0.65) var(--tw-gradient-from-position); --tw-gradient-to: rgb(20 38 32 / 0) var(--tw-gradient-to-position); --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to); }
-[data-mode="dark"] [class~="from-[#F8FAF9]"]:not(:where(.kk-keep-light, .kk-keep-light *)) { --tw-gradient-from: rgb(20 38 32) var(--tw-gradient-from-position); --tw-gradient-to: rgb(20 38 32 / 0) var(--tw-gradient-to-position); --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to); }
 [data-mode="dark"] [class~="from-white"]:not(:where(.kk-keep-light, .kk-keep-light *)) { --tw-gradient-from: rgb(15 29 25) var(--tw-gradient-from-position); --tw-gradient-to: rgb(15 29 25 / 0) var(--tw-gradient-to-position); --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to); }
 [data-mode="dark"] .group:hover [class~="group-hover:border-[#0F4C3A]/35"]:not(:where(.kk-keep-light, .kk-keep-light *)) { border-color: rgb(52 211 153 / 0.5); }
 [data-mode="dark"] [class~="hover:bg-[#0B3B2D]"]:not(:where(.kk-keep-light, .kk-keep-light *)):hover { background-color: #15634D; }
@@ -189,6 +190,7 @@
 [data-mode="dark"] [class~="hover:bg-[#0F4C3A]/[0.13]"]:not(:where(.kk-keep-light, .kk-keep-light *)):hover { background-color: rgb(52 211 153 / 0.182); }
 [data-mode="dark"] [class~="hover:bg-[#0F4C3A]/[0.15]"]:not(:where(.kk-keep-light, .kk-keep-light *)):hover { background-color: rgb(52 211 153 / 0.21); }
 [data-mode="dark"] [class~="hover:bg-[#0F4C3A]/[0.17]"]:not(:where(.kk-keep-light, .kk-keep-light *)):hover { background-color: rgb(52 211 153 / 0.238); }
+[data-mode="dark"] [class~="hover:bg-[#0F4C3A]/15"]:not(:where(.kk-keep-light, .kk-keep-light *)):hover { background-color: rgb(52 211 153 / 0.21); }
 [data-mode="dark"] [class~="hover:bg-[#15634D]"]:not(:where(.kk-keep-light, .kk-keep-light *)):hover { background-color: #1B7A5E; }
 [data-mode="dark"] [class~="hover:bg-[#767680]/[0.1]"]:not(:where(.kk-keep-light, .kk-keep-light *)):hover { background-color: rgb(255 255 255 / 0.15); }
 [data-mode="dark"] [class~="hover:bg-[#767680]/[0.16]"]:not(:where(.kk-keep-light, .kk-keep-light *)):hover { background-color: rgb(255 255 255 / 0.16); }
@@ -308,15 +310,14 @@
 [data-mode="dark"] [class~="text-[#B91C1C]"]:not(:where(.kk-keep-light, .kk-keep-light *)) { color: #F87171; }
 [data-mode="dark"] [class~="text-[#DC2626]"]:not(:where(.kk-keep-light, .kk-keep-light *)) { color: #F87171; }
 [data-mode="dark"] [class~="text-emerald-700"]:not(:where(.kk-keep-light, .kk-keep-light *)) { color: #34D399; }
+[data-mode="dark"] [class~="text-emerald-800"]:not(:where(.kk-keep-light, .kk-keep-light *)) { color: #34D399; }
 [data-mode="dark"] [class~="text-rose-600"]:not(:where(.kk-keep-light, .kk-keep-light *)) { color: #F87171; }
 [data-mode="dark"] [class~="text-rose-700"]:not(:where(.kk-keep-light, .kk-keep-light *)) { color: #F87171; }
 [data-mode="dark"] [class~="text-rose-800"]:not(:where(.kk-keep-light, .kk-keep-light *)) { color: #F87171; }
 [data-mode="dark"] [class~="text-slate-400"]:not(:where(.kk-keep-light, .kk-keep-light *)) { color: #94A3B8; }
 [data-mode="dark"] [class~="to-[#15634D]"]:not(:where(.kk-keep-light, .kk-keep-light *)) { --tw-gradient-to: #1B7A5E var(--tw-gradient-to-position); }
 [data-mode="dark"] [class~="to-[#F2F7F5]"]:not(:where(.kk-keep-light, .kk-keep-light *)) { --tw-gradient-to: rgb(20 38 32) var(--tw-gradient-to-position); }
-[data-mode="dark"] [class~="to-[#F8FAF9]/0"]:not(:where(.kk-keep-light, .kk-keep-light *)) { --tw-gradient-to: rgb(20 38 32 / 0) var(--tw-gradient-to-position); }
 [data-mode="dark"] [class~="to-[#FEF3C7]/35"]:not(:where(.kk-keep-light, .kk-keep-light *)) { --tw-gradient-to: rgb(245 158 11 / 0.06) var(--tw-gradient-to-position); }
-[data-mode="dark"] [class~="via-[#F8FAF9]/[0.85]"]:not(:where(.kk-keep-light, .kk-keep-light *)) { --tw-gradient-to: rgb(20 38 32 / 0) var(--tw-gradient-to-position); --tw-gradient-stops: var(--tw-gradient-from), rgb(20 38 32 / 0.85) var(--tw-gradient-via-position), var(--tw-gradient-to); }
 [data-mode="dark"] [class~="via-white"]:not(:where(.kk-keep-light, .kk-keep-light *)) { --tw-gradient-to: rgb(15 29 25 / 0) var(--tw-gradient-to-position); --tw-gradient-stops: var(--tw-gradient-from), rgb(15 29 25) var(--tw-gradient-via-position), var(--tw-gradient-to); }
 /* @dark-theme:end */
 
@@ -954,4 +955,23 @@ body:has([data-studio-root]) { page: studio; }
    yang terlihat — semua halaman mulai di posisi yang sama di bawah Top Bar kaca. */
 @media screen and (max-width: 767px) {
   [data-print-letterhead] + * { margin-top: 0 !important; }
+}
+
+/* Scrim Top Bar mobile: latar pekat sampai bawah kapsul kaca (≈ 0.65rem + 44px + safe-area), lalu memudar
+   ±20px. Mencegah judul halaman yang tergulir tampak tembus/bertabrakan di belakang kapsul. */
+.topbar-scrim {
+  background-image: linear-gradient(
+    to bottom,
+    #f8faf9 0,
+    #f8faf9 calc(58px + env(safe-area-inset-top)),
+    rgb(248 250 249 / 0) 100%
+  );
+}
+[data-mode="dark"] .topbar-scrim {
+  background-image: linear-gradient(
+    to bottom,
+    #08110e 0,
+    #08110e calc(58px + env(safe-area-inset-top)),
+    rgb(8 17 14 / 0) 100%
+  );
 }

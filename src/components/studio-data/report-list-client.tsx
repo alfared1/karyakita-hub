@@ -61,21 +61,17 @@ export function ReportListClient({ initialReports, canEdit }: { initialReports: 
 
   return (
     <div className="space-y-5" data-studio-list="">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
+      <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+        <div className="min-w-0 max-w-xl">
           <h2 className="font-heading text-[22px] font-bold tracking-[-0.02em] text-[#111C18] dark:text-[#F1F5F3]">Studio Data</h2>
-          <p className="mt-1 max-w-2xl text-[14px] text-[#4A5D56] dark:text-[#9DB0A8]">
+          <p className="mt-1 text-[14px] text-[#4A5D56] dark:text-[#9DB0A8]">
             Susun laporan analitik dari Prospek Klien, Papan Tugas, Keuangan, atau CSV, lalu jelajahi bersama tim dengan filter interaktif.
           </p>
         </div>
         {canEdit && (
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <button type="button" className={BTN_SECONDARY} onClick={() => create("blank")} disabled={busy !== null} data-studio-create-blank="">
-              {busy === "blank" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />} Buat Laporan Kosong
-            </button>
-            <button type="button" className={BTN_PRIMARY} onClick={() => create("cbdo")} disabled={busy !== null} data-studio-create-cbdo="">
-              {busy === "cbdo" ? <Loader2 className="h-4 w-4 animate-spin" /> : <LayoutTemplate className="h-4 w-4" strokeWidth={1.75} />} Buat dari Template Pipeline CBDO
-            </button>
+          // Saat belum ada laporan, tombol yang sama sudah ada di empty state; di mobile cukup satu pasang.
+          <div className={cn(reports.length === 0 && "hidden sm:block")}>
+            <CreateActions busy={busy} onCreate={create} />
           </div>
         )}
       </div>
@@ -93,6 +89,11 @@ export function ReportListClient({ initialReports, canEdit }: { initialReports: 
           <p className="max-w-md text-[13.5px] text-[#4A5D56] dark:text-[#9DB0A8]">
             {canEdit ? "Mulai dari Template Pipeline CBDO untuk laporan siap pakai, atau buat laporan kosong." : "Laporan dari CBDO dan admin akan muncul di sini."}
           </p>
+          {canEdit && (
+            <div className="mt-1 w-full sm:w-auto">
+              <CreateActions busy={busy} onCreate={create} variant="empty" />
+            </div>
+          )}
         </div>
       ) : (
         <div className="grid gap-3.5 sm:grid-cols-2 xl:grid-cols-3">
@@ -149,6 +150,40 @@ export function ReportListClient({ initialReports, canEdit }: { initialReports: 
           </div>
         </DialogContent>
       </Dialog>
+    </div>
+  );
+}
+
+const CREATE_SECONDARY =
+  "inline-flex h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded-full border border-[#E2EAE6] bg-white px-4 text-[14px] font-medium text-[#1F2A27] shadow-[0_1px_2px_rgba(15,76,58,0.05)] transition-colors hover:bg-[#F8FAF9] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/30 disabled:opacity-50 sm:w-auto dark:border-[#1E332B] dark:bg-[#0F1D19] dark:text-[#E6EEEA] dark:hover:bg-[#13241E]";
+const CREATE_PRIMARY =
+  "inline-flex h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded-full bg-[#0F4C3A] px-5 text-[14px] font-semibold text-white shadow-sm transition-colors hover:bg-[#15634D] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/40 disabled:opacity-50 sm:w-auto dark:bg-[#10B981] dark:text-[#04140E] dark:hover:bg-[#34D399]";
+
+/** Pasangan tombol buat laporan (header & empty state). Label ringkas, selalu 1 baris. */
+function CreateActions({ busy, onCreate, variant = "header" }: { busy: "blank" | "cbdo" | null; onCreate: (t: "blank" | "cbdo") => void; variant?: "header" | "empty" }) {
+  const empty = variant === "empty";
+  return (
+    <div className={cn("flex shrink-0 flex-col items-stretch gap-2.5 sm:flex-row sm:items-center", empty && "sm:justify-center")} data-studio-create-actions={variant}>
+      <button
+        type="button"
+        className={CREATE_SECONDARY}
+        onClick={() => onCreate("blank")}
+        disabled={busy !== null}
+        {...(empty ? { "data-studio-empty-create-blank": "" } : { "data-studio-create-blank": "" })}
+      >
+        {busy === "blank" ? <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden /> : <Plus className="h-4 w-4 shrink-0" aria-hidden />}
+        Laporan Kosong
+      </button>
+      <button
+        type="button"
+        className={cn(CREATE_PRIMARY, "order-first sm:order-none")}
+        onClick={() => onCreate("cbdo")}
+        disabled={busy !== null}
+        {...(empty ? { "data-studio-empty-create-cbdo": "" } : { "data-studio-create-cbdo": "" })}
+      >
+        {busy === "cbdo" ? <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden /> : <LayoutTemplate className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden />}
+        Template Pipeline CBDO
+      </button>
     </div>
   );
 }

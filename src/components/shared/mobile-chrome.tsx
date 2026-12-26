@@ -77,11 +77,11 @@ export function MobileTopBar({
 
   return (
     <>
-      {/* Scrim halus di belakang kapsul kaca: teks yang tergulir memudar, bukan bertabrakan di celah kapsul. */}
+      {/* Scrim di belakang kapsul kaca: pekat sampai batas bawah kapsul (teks tergulir tidak tembus), lalu memudar singkat. */}
       <div
         aria-hidden
         data-topbar-scrim=""
-        className="pointer-events-none fixed inset-x-0 top-0 z-30 h-[calc(84px+env(safe-area-inset-top))] bg-gradient-to-b from-[#F8FAF9] via-[#F8FAF9]/[0.85] to-[#F8FAF9]/0 md:hidden print:hidden dark:from-[#08110E] dark:via-[#08110E]/[0.85] dark:to-[#08110E]/0"
+        className="topbar-scrim pointer-events-none fixed inset-x-0 top-0 z-30 h-[calc(78px+env(safe-area-inset-top))] md:hidden print:hidden"
       />
       <header
         data-mobile-topbar=""
