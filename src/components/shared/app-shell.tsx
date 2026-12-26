@@ -26,6 +26,7 @@ import {
   Trash2,
   Users,
   X,
+  PieChart as PieChartIcon,
 } from "lucide-react";
 import { Role } from "@prisma/client";
 import { ScrollFadeArea } from "@/components/shared/scroll-fade";
@@ -86,6 +87,7 @@ const NAV_ITEMS: Array<{ href: string; label: string; mobileLabel: string; icon:
   // Satu alur keuangan: Pembukuan (baca-tulis + Persetujuan Kas, khusus CEO & CFO) dan Laporan Keuangan (semua Co-Founder).
   { href: "/spreadsheets", label: "Pembukuan", mobileLabel: "Pembukuan", icon: Sheet, roles: [Role.SUPER_ADMIN, Role.FINANCE_ADMIN] },
   { href: "/laporan-keuangan", label: "Laporan Keuangan", mobileLabel: "Laporan", icon: FileBarChart2 },
+  { href: "/studio-data", label: "Studio Data", mobileLabel: "Studio", icon: PieChartIcon },
   { href: "/pengaturan-pembayaran", label: "Pengaturan Pembayaran", mobileLabel: "Pembayaran", icon: QrCode },
   { href: "/monev", label: "Media & Monev", mobileLabel: "Monev", icon: BarChart3 },
   { href: "/asisten", label: "Asisten AI", mobileLabel: "Asisten", icon: MessageSquareText },

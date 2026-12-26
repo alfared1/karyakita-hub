@@ -2,7 +2,7 @@
 @tailwind components;
 
 /* @dark-theme:start — dibuat oleh scripts/gen-dark-theme.mjs, jangan diedit manual */
-/* 302 aturan dari 376 kelas warna. */
+/* 315 aturan dari 390 kelas warna. */
 [data-mode="dark"] [class~="active:bg-[#0B3B2D]"]:not(:where(.kk-keep-light, .kk-keep-light *)):active { background-color: #15634D; }
 [data-mode="dark"] [class~="active:bg-[#F8FAF9]"]:not(:where(.kk-keep-light, .kk-keep-light *)):active { background-color: rgb(20 38 32); }
 [data-mode="dark"] [class~="active:bg-[#FEF2F2]"]:not(:where(.kk-keep-light, .kk-keep-light *)):active { background-color: rgb(248 113 113 / 0.14); }
@@ -25,6 +25,7 @@
 [data-mode="dark"] [class~="bg-[#B45309]/10"]:not(:where(.kk-keep-light, .kk-keep-light *)) { background-color: rgb(245 158 11 / 0.14); }
 [data-mode="dark"] [class~="bg-[#CBD5E1]"]:not(:where(.kk-keep-light, .kk-keep-light *)) { background-color: rgb(255 255 255 / 0.12); }
 [data-mode="dark"] [class~="bg-[#D1D1D6]"]:not(:where(.kk-keep-light, .kk-keep-light *)) { background-color: rgb(255 255 255 / 0.12); }
+[data-mode="dark"] [class~="bg-[#D5E0DA]"]:not(:where(.kk-keep-light, .kk-keep-light *)) { background-color: rgb(255 255 255 / 0.12); }
 [data-mode="dark"] [class~="bg-[#DC2626]/10"]:not(:where(.kk-keep-light, .kk-keep-light *)) { background-color: rgb(248 113 113 / 0.14); }
 [data-mode="dark"] [class~="bg-[#DCE7E1]"]:not(:where(.kk-keep-light, .kk-keep-light *)) { background-color: rgb(255 255 255 / 0.12); }
 [data-mode="dark"] [class~="bg-[#E0F2FE]"]:not(:where(.kk-keep-light, .kk-keep-light *)) { background-color: rgb(56 189 248 / 0.14); }
@@ -33,6 +34,7 @@
 [data-mode="dark"] [class~="bg-[#E8F1EE]"]:not(:where(.kk-keep-light, .kk-keep-light *)) { background-color: rgb(20 38 32); }
 [data-mode="dark"] [class~="bg-[#EAEAEE]"]:not(:where(.kk-keep-light, .kk-keep-light *)) { background-color: rgb(20 38 32); }
 [data-mode="dark"] [class~="bg-[#EEF2F0]"]:not(:where(.kk-keep-light, .kk-keep-light *)) { background-color: rgb(20 38 32); }
+[data-mode="dark"] [class~="bg-[#EEF2FA]"]:not(:where(.kk-keep-light, .kk-keep-light *)) { background-color: rgb(56 189 248 / 0.14); }
 [data-mode="dark"] [class~="bg-[#EEF5F2]"]:not(:where(.kk-keep-light, .kk-keep-light *)) { background-color: rgb(20 38 32); }
 [data-mode="dark"] [class~="bg-[#EEF5F2]/60"]:not(:where(.kk-keep-light, .kk-keep-light *)) { background-color: rgb(20 38 32 / 0.6); }
 [data-mode="dark"] [class~="bg-[#EEF5F2]/70"]:not(:where(.kk-keep-light, .kk-keep-light *)) { background-color: rgb(20 38 32 / 0.7); }
@@ -79,6 +81,7 @@
 [data-mode="dark"] [class~="bg-slate-100"]:not(:where(.kk-keep-light, .kk-keep-light *)) { background-color: rgb(20 38 32); }
 [data-mode="dark"] [class~="bg-white"]:not(:where(.kk-keep-light, .kk-keep-light *)) { background-color: rgb(15 29 25); }
 [data-mode="dark"] [class~="bg-white/60"]:not(:where(.kk-keep-light, .kk-keep-light *)) { background-color: rgb(15 29 25 / 0.6); }
+[data-mode="dark"] [class~="bg-white/70"]:not(:where(.kk-keep-light, .kk-keep-light *)) { background-color: rgb(15 29 25 / 0.7); }
 [data-mode="dark"] [class~="bg-white/75"]:not(:where(.kk-keep-light, .kk-keep-light *)) { background-color: rgb(15 29 25 / 0.75); }
 [data-mode="dark"] [class~="bg-white/80"]:not(:where(.kk-keep-light, .kk-keep-light *)) { background-color: rgb(15 29 25 / 0.8); }
 [data-mode="dark"] [class~="bg-white/85"]:not(:where(.kk-keep-light, .kk-keep-light *)) { background-color: rgb(15 29 25 / 0.85); }
@@ -88,6 +91,7 @@
 [data-mode="dark"] [class~="border-[#0284C7]/25"]:not(:where(.kk-keep-light, .kk-keep-light *)) { border-color: rgb(56 189 248 / 0.4); }
 [data-mode="dark"] [class~="border-[#0F4C3A]"]:not(:where(.kk-keep-light, .kk-keep-light *)) { border-color: rgb(52 211 153 / 0.75); }
 [data-mode="dark"] [class~="border-[#0F4C3A]/[0.08]"]:not(:where(.kk-keep-light, .kk-keep-light *)) { border-color: rgb(52 211 153 / 0.18); }
+[data-mode="dark"] [class~="border-[#0F4C3A]/[0.09]"]:not(:where(.kk-keep-light, .kk-keep-light *)) { border-color: rgb(52 211 153 / 0.18); }
 [data-mode="dark"] [class~="border-[#0F4C3A]/[0.12]"]:not(:where(.kk-keep-light, .kk-keep-light *)) { border-color: rgb(52 211 153 / 0.192); }
 [data-mode="dark"] [class~="border-[#0F4C3A]/10"]:not(:where(.kk-keep-light, .kk-keep-light *)) { border-color: rgb(52 211 153 / 0.18); }
 [data-mode="dark"] [class~="border-[#0F4C3A]/12"]:not(:where(.kk-keep-light, .kk-keep-light *)) { border-color: rgb(52 211 153 / 0.192); }
@@ -112,6 +116,7 @@
 [data-mode="dark"] [class~="border-[#B91C1C]/20"]:not(:where(.kk-keep-light, .kk-keep-light *)) { border-color: rgb(248 113 113 / 0.32); }
 [data-mode="dark"] [class~="border-[#B91C1C]/25"]:not(:where(.kk-keep-light, .kk-keep-light *)) { border-color: rgb(248 113 113 / 0.4); }
 [data-mode="dark"] [class~="border-[#B91C1C]/40"]:not(:where(.kk-keep-light, .kk-keep-light *)) { border-color: rgb(248 113 113 / 0.5); }
+[data-mode="dark"] [class~="border-[#B9CCC3]"]:not(:where(.kk-keep-light, .kk-keep-light *)) { border-color: rgb(255 255 255 / 0.16); }
 [data-mode="dark"] [class~="border-[#D8E6E0]"]:not(:where(.kk-keep-light, .kk-keep-light *)) { border-color: rgb(255 255 255 / 0.1); }
 [data-mode="dark"] [class~="border-[#E2EAE6]"]:not(:where(.kk-keep-light, .kk-keep-light *)) { border-color: rgb(255 255 255 / 0.1); }
 [data-mode="dark"] [class~="border-[#EDF2EF]"]:not(:where(.kk-keep-light, .kk-keep-light *)) { border-color: rgb(255 255 255 / 0.1); }
@@ -166,6 +171,7 @@
 [data-mode="dark"] [class~="focus:border-[#0F4C3A]"]:not(:where(.kk-keep-light, .kk-keep-light *)):focus { border-color: rgb(52 211 153 / 0.75); }
 [data-mode="dark"] [class~="focus:border-[#0F4C3A]/35"]:not(:where(.kk-keep-light, .kk-keep-light *)):focus { border-color: rgb(52 211 153 / 0.5); }
 [data-mode="dark"] [class~="focus:border-[#0F4C3A]/40"]:not(:where(.kk-keep-light, .kk-keep-light *)):focus { border-color: rgb(52 211 153 / 0.5); }
+[data-mode="dark"] [class~="focus:border-[#15634D]"]:not(:where(.kk-keep-light, .kk-keep-light *)):focus { border-color: rgb(52 211 153 / 0.75); }
 [data-mode="dark"] [class~="focus:ring-[#0F4C3A]/15"]:not(:where(.kk-keep-light, .kk-keep-light *)):focus { --tw-ring-color: rgb(52 211 153 / 0.24); }
 [data-mode="dark"] [class~="focus:ring-[#0F4C3A]/20"]:not(:where(.kk-keep-light, .kk-keep-light *)):focus { --tw-ring-color: rgb(52 211 153 / 0.32); }
 [data-mode="dark"] [class~="focus:ring-[#0F4C3A]/25"]:not(:where(.kk-keep-light, .kk-keep-light *)):focus { --tw-ring-color: rgb(52 211 153 / 0.4); }
@@ -198,6 +204,7 @@
 [data-mode="dark"] [class~="hover:bg-[#EEF5F2]"]:not(:where(.kk-keep-light, .kk-keep-light *)):hover { background-color: rgb(20 38 32); }
 [data-mode="dark"] [class~="hover:bg-[#F0F0F4]"]:not(:where(.kk-keep-light, .kk-keep-light *)):hover { background-color: rgb(20 38 32); }
 [data-mode="dark"] [class~="hover:bg-[#F0F9FF]"]:not(:where(.kk-keep-light, .kk-keep-light *)):hover { background-color: rgb(56 189 248 / 0.14); }
+[data-mode="dark"] [class~="hover:bg-[#F1F5F3]"]:not(:where(.kk-keep-light, .kk-keep-light *)):hover { background-color: rgb(20 38 32); }
 [data-mode="dark"] [class~="hover:bg-[#F1F5F9]"]:not(:where(.kk-keep-light, .kk-keep-light *)):hover { background-color: rgb(20 38 32); }
 [data-mode="dark"] [class~="hover:bg-[#F2F7F5]"]:not(:where(.kk-keep-light, .kk-keep-light *)):hover { background-color: rgb(20 38 32); }
 [data-mode="dark"] [class~="hover:bg-[#F3F8F6]"]:not(:where(.kk-keep-light, .kk-keep-light *)):hover { background-color: rgb(20 38 32); }
@@ -215,10 +222,13 @@
 [data-mode="dark"] [class~="hover:bg-rose-50"]:not(:where(.kk-keep-light, .kk-keep-light *)):hover { background-color: rgb(248 113 113 / 0.14); }
 [data-mode="dark"] [class~="hover:bg-white"]:not(:where(.kk-keep-light, .kk-keep-light *)):hover { background-color: rgb(15 29 25); }
 [data-mode="dark"] [class~="hover:bg-white/85"]:not(:where(.kk-keep-light, .kk-keep-light *)):hover { background-color: rgb(15 29 25 / 0.85); }
+[data-mode="dark"] [class~="hover:border-[#0F4C3A]"]:not(:where(.kk-keep-light, .kk-keep-light *)):hover { border-color: rgb(52 211 153 / 0.75); }
 [data-mode="dark"] [class~="hover:border-[#0F4C3A]/20"]:not(:where(.kk-keep-light, .kk-keep-light *)):hover { border-color: rgb(52 211 153 / 0.32); }
 [data-mode="dark"] [class~="hover:border-[#0F4C3A]/25"]:not(:where(.kk-keep-light, .kk-keep-light *)):hover { border-color: rgb(52 211 153 / 0.4); }
+[data-mode="dark"] [class~="hover:border-[#0F4C3A]/30"]:not(:where(.kk-keep-light, .kk-keep-light *)):hover { border-color: rgb(52 211 153 / 0.48); }
 [data-mode="dark"] [class~="hover:border-[#0F4C3A]/35"]:not(:where(.kk-keep-light, .kk-keep-light *)):hover { border-color: rgb(52 211 153 / 0.5); }
 [data-mode="dark"] [class~="hover:border-[#0F4C3A]/40"]:not(:where(.kk-keep-light, .kk-keep-light *)):hover { border-color: rgb(52 211 153 / 0.5); }
+[data-mode="dark"] [class~="hover:border-[#E2EAE6]"]:not(:where(.kk-keep-light, .kk-keep-light *)):hover { border-color: rgb(255 255 255 / 0.1); }
 [data-mode="dark"] [class~="hover:border-black/[0.12]"]:not(:where(.kk-keep-light, .kk-keep-light *)):hover { border-color: rgb(255 255 255 / 0.16); }
 [data-mode="dark"] [class~="hover:decoration-[#0F4C3A]"]:not(:where(.kk-keep-light, .kk-keep-light *)):hover { text-decoration-color: #34D399; }
 [data-mode="dark"] [class~="hover:text-[#0F172A]"]:not(:where(.kk-keep-light, .kk-keep-light *)):hover { color: #F1F5F9; }
@@ -238,6 +248,7 @@
 [data-mode="dark"] [class~="ring-[#0F4C3A]/20"]:not(:where(.kk-keep-light, .kk-keep-light *)) { --tw-ring-color: rgb(52 211 153 / 0.32); }
 [data-mode="dark"] [class~="ring-[#0F4C3A]/30"]:not(:where(.kk-keep-light, .kk-keep-light *)) { --tw-ring-color: rgb(52 211 153 / 0.48); }
 [data-mode="dark"] [class~="ring-[#0F4C3A]/45"]:not(:where(.kk-keep-light, .kk-keep-light *)) { --tw-ring-color: rgb(52 211 153 / 0.5); }
+[data-mode="dark"] [class~="ring-[#0F4C3A]/70"]:not(:where(.kk-keep-light, .kk-keep-light *)) { --tw-ring-color: rgb(52 211 153 / 0.5); }
 [data-mode="dark"] [class~="ring-[#15634D]/20"]:not(:where(.kk-keep-light, .kk-keep-light *)) { --tw-ring-color: rgb(52 211 153 / 0.32); }
 [data-mode="dark"] [class~="ring-[#15634D]/35"]:not(:where(.kk-keep-light, .kk-keep-light *)) { --tw-ring-color: rgb(52 211 153 / 0.5); }
 [data-mode="dark"] [class~="ring-[#475569]/15"]:not(:where(.kk-keep-light, .kk-keep-light *)) { --tw-ring-color: rgb(255 255 255 / 0.16); }
@@ -268,8 +279,10 @@
 [data-mode="dark"] [class~="text-[#1D1D1F]"]:not(:where(.kk-keep-light, .kk-keep-light *)) { color: #F1F5F9; }
 [data-mode="dark"] [class~="text-[#1D1D1F]/80"]:not(:where(.kk-keep-light, .kk-keep-light *)) { color: rgb(241 245 249 / 0.8); }
 [data-mode="dark"] [class~="text-[#1E293B]"]:not(:where(.kk-keep-light, .kk-keep-light *)) { color: #F1F5F9; }
+[data-mode="dark"] [class~="text-[#1F2A27]"]:not(:where(.kk-keep-light, .kk-keep-light *)) { color: #F1F5F9; }
 [data-mode="dark"] [class~="text-[#2D3B36]"]:not(:where(.kk-keep-light, .kk-keep-light *)) { color: #CBD5E1; }
 [data-mode="dark"] [class~="text-[#334155]"]:not(:where(.kk-keep-light, .kk-keep-light *)) { color: #CBD5E1; }
+[data-mode="dark"] [class~="text-[#334E7E]"]:not(:where(.kk-keep-light, .kk-keep-light *)) { color: #38BDF8; }
 [data-mode="dark"] [class~="text-[#3A3A3C]"]:not(:where(.kk-keep-light, .kk-keep-light *)) { color: #CBD5E1; }
 [data-mode="dark"] [class~="text-[#475569]"]:not(:where(.kk-keep-light, .kk-keep-light *)) { color: #CBD5E1; }
 [data-mode="dark"] [class~="text-[#4A5D56]"]:not(:where(.kk-keep-light, .kk-keep-light *)) { color: #CBD5E1; }
@@ -917,6 +930,25 @@
 @media print {
   .kk-edge-fade-y, .kk-edge-fade-x { mask-image: none; }
 }
+
+/* Studio Data — Ekspor PDF: A4 lanskap, warna grafik SVG dipertahankan, kartu tidak terbelah. */
+@media print {
+  body:has([data-studio-root]) { background: #ffffff !important; }
+  body:has([data-studio-root]) [data-studio-root] {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  body:has([data-studio-root]) [data-studio-root] [data-widget] {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  body:has([data-studio-root]) [data-studio-root] .recharts-wrapper,
+  body:has([data-studio-root]) [data-studio-root] .recharts-surface {
+    max-width: 100% !important;
+  }
+}
+@page studio { size: A4 landscape; margin: 12mm; }
+body:has([data-studio-root]) { page: studio; }
 
 /* Mobile: kop cetak (tersembunyi di layar) tidak boleh menambah jarak atas pada elemen pertama
    yang terlihat — semua halaman mulai di posisi yang sama di bawah Top Bar kaca. */
