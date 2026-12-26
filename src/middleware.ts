@@ -34,6 +34,8 @@ export default auth((req) => {
   if (
     pathname.startsWith("/api/auth") ||
     pathname === "/api/health" ||
+    // Vercel Cron: route sendiri memverifikasi Authorization: Bearer CRON_SECRET
+    pathname === "/api/cron/purge-trash" ||
     // API server-to-server website publik AI Academy (dilindungi header x-academy-api-key)
     pathname.startsWith("/api/public/academy/") ||
     // API publik baca-saja artikel untuk karyakita-ai.vercel.app/artikel (hanya status PUBLISHED)

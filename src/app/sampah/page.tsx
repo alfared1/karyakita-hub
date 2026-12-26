@@ -3,10 +3,15 @@ import { AppShell } from "@/components/shared/app-shell";
 import { TrashClient } from "@/components/sampah/trash-client";
 import { prisma } from "@/lib/prisma";
 import { requirePageContext } from "@/lib/server-shell";
+import { purgeExpiredTrashIfStale } from "@/lib/trash-retention";
+import { canPurgeLedger, canWriteLedger } from "@/lib/finance-server";
 
 export const dynamic = "force-dynamic";
 
 export default async function SampahPage() {
+  // Hapus otomatis Tugas & Prospek yang lewat 30 hari sebelum daftar dimuat (gagal = diabaikan).
+  await purgeExpiredTrashIfStale();
+
   const { user, activeSprint, sprints, teamMembers, trashCount, financePendingCount } =
     await requirePageContext();
 
@@ -89,7 +94,7 @@ export default async function SampahPage() {
             Sampah &amp; Arsip
           </h2>
           <p className="mt-1 text-[14px] text-[#6E6E73]">
-            Item yang dihapus tersimpan aman di sini agar dapat dipulihkan kembali atau dihapus permanen.
+            Item yang dihapus tersimpan di sini agar dapat dipulihkan kembali atau dihapus permanen.
           </p>
         </div>
 
@@ -97,6 +102,8 @@ export default async function SampahPage() {
           initialTasks={serializedTasks}
           initialLeads={serializedLeads}
           currentUser={{ id: user.id, role: user.role }}
+          canSeeFinance={canWriteLedger(user.role)}
+          canPurgeFinance={canPurgeLedger(user.role)}
         />
       </div>
     </AppShell>

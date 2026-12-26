@@ -1,12 +1,15 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getActiveSession, unauthorizedResponse } from "@/lib/rbac";
+import { purgeExpiredTrashIfStale } from "@/lib/trash-retention";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
   const session = await getActiveSession();
   if (!session) return unauthorizedResponse();
+
+  await purgeExpiredTrashIfStale();
 
   const [trashedTasks, trashedLeads] = await Promise.all([
     prisma.task.findMany({

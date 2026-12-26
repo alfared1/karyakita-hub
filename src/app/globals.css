@@ -2,7 +2,7 @@
 @tailwind components;
 
 /* @dark-theme:start — dibuat oleh scripts/gen-dark-theme.mjs, jangan diedit manual */
-/* 300 aturan dari 373 kelas warna. */
+/* 302 aturan dari 376 kelas warna. */
 [data-mode="dark"] [class~="active:bg-[#0B3B2D]"]:not(:where(.kk-keep-light, .kk-keep-light *)):active { background-color: #15634D; }
 [data-mode="dark"] [class~="active:bg-[#F8FAF9]"]:not(:where(.kk-keep-light, .kk-keep-light *)):active { background-color: rgb(20 38 32); }
 [data-mode="dark"] [class~="active:bg-[#FEF2F2]"]:not(:where(.kk-keep-light, .kk-keep-light *)):active { background-color: rgb(248 113 113 / 0.14); }
@@ -218,6 +218,7 @@
 [data-mode="dark"] [class~="hover:border-[#0F4C3A]/20"]:not(:where(.kk-keep-light, .kk-keep-light *)):hover { border-color: rgb(52 211 153 / 0.32); }
 [data-mode="dark"] [class~="hover:border-[#0F4C3A]/25"]:not(:where(.kk-keep-light, .kk-keep-light *)):hover { border-color: rgb(52 211 153 / 0.4); }
 [data-mode="dark"] [class~="hover:border-[#0F4C3A]/35"]:not(:where(.kk-keep-light, .kk-keep-light *)):hover { border-color: rgb(52 211 153 / 0.5); }
+[data-mode="dark"] [class~="hover:border-[#0F4C3A]/40"]:not(:where(.kk-keep-light, .kk-keep-light *)):hover { border-color: rgb(52 211 153 / 0.5); }
 [data-mode="dark"] [class~="hover:border-black/[0.12]"]:not(:where(.kk-keep-light, .kk-keep-light *)):hover { border-color: rgb(255 255 255 / 0.16); }
 [data-mode="dark"] [class~="hover:decoration-[#0F4C3A]"]:not(:where(.kk-keep-light, .kk-keep-light *)):hover { text-decoration-color: #34D399; }
 [data-mode="dark"] [class~="hover:text-[#0F172A]"]:not(:where(.kk-keep-light, .kk-keep-light *)):hover { color: #F1F5F9; }
@@ -267,6 +268,7 @@
 [data-mode="dark"] [class~="text-[#1D1D1F]"]:not(:where(.kk-keep-light, .kk-keep-light *)) { color: #F1F5F9; }
 [data-mode="dark"] [class~="text-[#1D1D1F]/80"]:not(:where(.kk-keep-light, .kk-keep-light *)) { color: rgb(241 245 249 / 0.8); }
 [data-mode="dark"] [class~="text-[#1E293B]"]:not(:where(.kk-keep-light, .kk-keep-light *)) { color: #F1F5F9; }
+[data-mode="dark"] [class~="text-[#2D3B36]"]:not(:where(.kk-keep-light, .kk-keep-light *)) { color: #CBD5E1; }
 [data-mode="dark"] [class~="text-[#334155]"]:not(:where(.kk-keep-light, .kk-keep-light *)) { color: #CBD5E1; }
 [data-mode="dark"] [class~="text-[#3A3A3C]"]:not(:where(.kk-keep-light, .kk-keep-light *)) { color: #CBD5E1; }
 [data-mode="dark"] [class~="text-[#475569]"]:not(:where(.kk-keep-light, .kk-keep-light *)) { color: #CBD5E1; }
