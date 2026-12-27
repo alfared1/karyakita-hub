@@ -10,6 +10,9 @@ import { AiMarkdown } from "@/components/ai-workspace/AiMarkdown";
 import { TaskDraftCard } from "@/components/ai-workspace/TaskDraftCard";
 import { extractTaskDrafts } from "@/lib/ai/task-draft";
 import { KaryaKitaAIIcon } from "@/components/KaryaKitaAIIcon";
+import { extractNavActions } from "@/lib/ai/nav-action";
+import { NavActionCards } from "@/components/ai/NavActionCards";
+import type { CommandViewer } from "@/config/command-registry";
 import "@/components/ai-workspace/ai-workspace.css";
 
 type Msg = { id: string; role: "user" | "assistant"; content: string; status?: "streaming" | "done" | "error" };
@@ -42,8 +45,23 @@ function answerText(content: string, streaming: boolean) {
   return [p.before, p.doc ? `**${p.doc.title}**\n\n${p.doc.body}` : "", p.after].filter(Boolean).join("\n\n");
 }
 
-function AssistantBubble({ content, streaming }: { content: string; streaming: boolean }) {
-  const { text, drafts, invalid, pending } = extractTaskDrafts(content, streaming);
+function AssistantBubble({
+  id,
+  content,
+  streaming,
+  viewer,
+  onNavigate,
+}: {
+  id: string;
+  content: string;
+  streaming: boolean;
+  viewer: CommandViewer;
+  onNavigate: () => void;
+}) {
+  const tasks = extractTaskDrafts(content, streaming);
+  const nav = extractNavActions(tasks.text, viewer, streaming);
+  const { drafts, invalid, pending } = tasks;
+  const text = nav.text;
   const hasDrafts = drafts.length > 0 || pending || invalid > 0;
   return (
     <div className={cn("rounded-2xl rounded-bl-md bg-[#F1F5F3] px-3.5 py-2.5 text-[14px]", hasDrafts ? "w-full max-w-full" : "max-w-[92%]")}>
@@ -63,11 +81,31 @@ function AssistantBubble({ content, streaming }: { content: string; streaming: b
           )}
         </div>
       )}
+      {nav.actions.length > 0 && (
+        <div className={cn(text && "mt-2.5")}>
+          <NavActionCards messageId={id} actions={nav.actions} streaming={streaming} onNavigate={onNavigate} allowAuto />
+        </div>
+      )}
     </div>
   );
 }
 
-export function FloatingAIPanel({ open, onClose, pageLabel }: { open: boolean; onClose: () => void; pageLabel: string }) {
+export function FloatingAIPanel({
+  open,
+  onClose,
+  pageLabel,
+  viewer,
+  pendingPrompt,
+  onPromptHandled,
+}: {
+  open: boolean;
+  onClose: () => void;
+  pageLabel: string;
+  viewer: CommandViewer;
+  /** Prompt dari Command Bar Beranda / ⌘K yang harus langsung dikirim saat panel siap. */
+  pendingPrompt?: { id: number; text: string } | null;
+  onPromptHandled?: () => void;
+}) {
   const pathname = usePathname();
   const [messages, setMessages] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
@@ -187,6 +225,17 @@ export function FloatingAIPanel({ open, onClose, pageLabel }: { open: boolean; o
     [busy, messages, notice, pageLabel, pathname, patchLast]
   );
 
+  // Prompt dari luar panel: kirim langsung (jawaban yang masih berjalan dihentikan lebih dulu).
+  useEffect(() => {
+    if (!pendingPrompt) return;
+    if (busy) {
+      abortRef.current?.abort();
+      return;
+    }
+    onPromptHandled?.();
+    send(pendingPrompt.text);
+  }, [pendingPrompt, busy, send, onPromptHandled]);
+
   return (
     <div style={{ display: open ? undefined : "none" }} data-floating-ai-root="">
       <button
@@ -284,7 +333,7 @@ export function FloatingAIPanel({ open, onClose, pageLabel }: { open: boolean; o
                       Menyusun jawaban...
                     </p>
                   ) : (
-                    <AssistantBubble content={m.content} streaming={m.status === "streaming"} />
+                    <AssistantBubble id={m.id} content={m.content} streaming={m.status === "streaming"} viewer={viewer} onNavigate={onClose} />
                   )}
                 </li>
               ))}

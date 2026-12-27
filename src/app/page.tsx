@@ -36,6 +36,7 @@ import {
 } from "@/lib/constants";
 import { prisma } from "@/lib/prisma";
 import { requirePageContext } from "@/lib/server-shell";
+import { HomeCommandBar } from "@/components/command/HomeCommandBar";
 import { resolveToolAudience } from "@/lib/role-tools";
 import { QuickToolsDock } from "@/components/beranda/quick-tools-dock";
 import { TaskCalendarCard } from "@/components/beranda/task-calendar-card";
@@ -322,6 +323,9 @@ export default async function HomePage() {
             </div>
           </div>
         </section>
+
+        {/* AI Smart Search & Command Bar: cari halaman/data, navigasi langsung, atau kirim ke AI Assistant */}
+        <HomeCommandBar viewer={{ role: user.role, isCoFounder: !!user.isCoFounder }} />
 
         {/* Bantuan Kontekstual: Muncul saat Mode Ujian aktif atau workspace masih kosong */}
         {activeSprint?.isAcademicFreeze && (

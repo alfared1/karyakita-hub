@@ -1,10 +1,12 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { KaryaKitaAIIcon } from "@/components/KaryaKitaAIIcon";
+import { AI_PROMPT_EVENT, type AIPromptRequest } from "@/components/ai/ai-bridge";
+import type { CommandViewer } from "@/config/command-registry";
 
 // Panel (beserta Markdown & gaya obrolan) baru dimuat saat tombol pertama kali diklik.
 const FloatingAIPanel = dynamic(() => import("@/components/floating-ai-panel").then((m) => m.FloatingAIPanel), {
@@ -22,6 +24,9 @@ const PAGE_LABELS: Array<[string, string]> = [
   ["/ai-academy-cms", "AI Academy CMS"],
   ["/articles", "Artikel & Rilis"],
   ["/sampah", "Sampah & Arsip"],
+  ["/bagi-hasil", "Bagi Hasil Syirkah"],
+  ["/studio-data", "Studio Data"],
+  ["/lembar-kerja", "Lembar Kerja"],
 ];
 
 /** Dipancarkan tombol AI di Mobile Top App Bar untuk membuka/menutup panel yang sama. */
@@ -56,10 +61,11 @@ function useAnyDialogOpen() {
  * HP (< 768px): tidak ada tombol melayang (agar tidak menumpuk dengan FAB `+`); panel dibuka dari
  * tombol AI di Mobile Top App Bar lewat event `karyakita:toggle-ai` dan tampil sebagai bottom sheet.
  */
-export function FloatingAIAssistant({ fabVisible }: { fabVisible: boolean }) {
+export function FloatingAIAssistant({ fabVisible, viewer }: { fabVisible: boolean; viewer: CommandViewer }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const [pendingPrompt, setPendingPrompt] = useState<{ id: number; text: string } | null>(null);
   const dialogOpen = useAnyDialogOpen();
 
   useEffect(() => {
@@ -70,13 +76,25 @@ export function FloatingAIAssistant({ fabVisible }: { fabVisible: boolean }) {
       setMounted(true);
       setOpen((v) => !v);
     };
+    // Command Bar Beranda / ⌘K: buka panel yang sama lalu kirim prompt tanpa mengetik ulang.
+    const onPrompt = (e: Event) => {
+      const detail = (e as CustomEvent<AIPromptRequest>).detail;
+      if (!detail?.prompt) return;
+      setMounted(true);
+      setOpen(true);
+      setPendingPrompt({ id: Date.now(), text: detail.prompt });
+    };
     window.addEventListener("keydown", onKey);
     window.addEventListener(AI_TOGGLE_EVENT, onToggle);
+    window.addEventListener(AI_PROMPT_EVENT, onPrompt);
     return () => {
       window.removeEventListener("keydown", onKey);
       window.removeEventListener(AI_TOGGLE_EVENT, onToggle);
+      window.removeEventListener(AI_PROMPT_EVENT, onPrompt);
     };
   }, []);
+
+  const clearPrompt = useCallback(() => setPendingPrompt(null), []);
 
   // Halaman Asisten AI sudah menampilkan ruang obrolan penuh.
   if (pathname.startsWith("/asisten")) return null;
@@ -120,7 +138,16 @@ export function FloatingAIAssistant({ fabVisible }: { fabVisible: boolean }) {
       </button>
       )}
 
-      {mounted && <FloatingAIPanel open={open} onClose={() => setOpen(false)} pageLabel={pageLabelFor(pathname)} />}
+      {mounted && (
+        <FloatingAIPanel
+          open={open}
+          onClose={() => setOpen(false)}
+          pageLabel={pageLabelFor(pathname)}
+          viewer={viewer}
+          pendingPrompt={pendingPrompt}
+          onPromptHandled={clearPrompt}
+        />
+      )}
     </>
   );
 }

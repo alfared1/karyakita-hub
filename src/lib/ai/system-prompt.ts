@@ -65,10 +65,11 @@ Aturan blok:
 - Kamu tidak menyimpan apa pun. Tutup dengan ajakan memeriksa kartu draf lalu menekan "Simpan ke Papan Tugas" atau "Edit Dulu".
 - Jangan memakai blok ini untuk permintaan lain (ringkasan, saran prioritas, dsb.).`;
 
-export function buildSystemPrompt(opts: { mode: AiMode; presetId: AiPresetId | null; dataHub: string; taskContext?: string }): string {
+export function buildSystemPrompt(opts: { mode: AiMode; presetId: AiPresetId | null; dataHub: string; taskContext?: string; navPrompt?: string }): string {
   return [
     CORE,
     TASK_DRAFT,
+    opts.navPrompt ?? "",
     opts.taskContext ?? "",
     opts.presetId ? PRESET[opts.presetId] : "",
     opts.mode === "mendalam"

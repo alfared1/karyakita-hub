@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useEffect, useState } from "react";
+import { memo, useContext, useEffect, useState } from "react";
 import { ChevronRight, FileText, Image as ImageIcon, PanelRightOpen, Pencil, RotateCcw } from "lucide-react";
 import { AI_SCOPE_LABEL, parseAnswer } from "@/lib/ai/protocol";
 import { cn } from "@/lib/utils";
@@ -8,6 +8,8 @@ import { AiMark } from "./AiMark";
 import { AiMarkdown } from "./AiMarkdown";
 import { TaskDraftCard } from "./TaskDraftCard";
 import { extractTaskDrafts } from "@/lib/ai/task-draft";
+import { extractNavActions } from "@/lib/ai/nav-action";
+import { NavActionCards, NavViewerContext } from "@/components/ai/NavActionCards";
 import type { AiMessage } from "./types";
 import { CopyButton, IconButton } from "./ui";
 
@@ -111,7 +113,15 @@ function UserMessage({ message, busy, onEdit }: AiMessageItemProps) {
 
 function AssistantMessage({ message, isLast, busy, canvasOpen, onRegenerate, onContinue, onOpenCanvas }: AiMessageItemProps) {
   const streaming = message.status === "streaming";
-  const tasks = extractTaskDrafts(message.content, streaming);
+  const viewer = useContext(NavViewerContext);
+  // Riwayat yang dimuat ulang tidak boleh memicu pindah halaman otomatis; hanya jawaban yang ditulis sekarang.
+  const [fresh, setFresh] = useState(streaming);
+  useEffect(() => {
+    if (streaming) setFresh(true);
+  }, [streaming]);
+  const rawTasks = extractTaskDrafts(message.content, streaming);
+  const nav = extractNavActions(rawTasks.text, viewer, streaming);
+  const tasks = { ...rawTasks, text: nav.text };
   const { before, doc, after } = parseAnswer(tasks.text, streaming);
   const hasContent = Boolean(message.content);
   const title = message.draft?.title ?? doc?.title;
@@ -160,6 +170,8 @@ function AssistantMessage({ message, isLast, busy, canvasOpen, onRegenerate, onC
             )}
           </div>
         )}
+
+        {nav.actions.length > 0 && <NavActionCards messageId={message.id} actions={nav.actions} streaming={streaming} variant="workspace" allowAuto={fresh} />}
 
         {message.error && (
           <div role="alert" className="flex flex-wrap items-center gap-3 rounded-2xl border border-[var(--ai-border)] bg-[var(--ai-input)] px-4 py-3">

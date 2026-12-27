@@ -57,7 +57,7 @@ export const PAGE_GUIDES: PageGuide[] = [
       "Cek ringkasan sprint & KPI tugas di bagian atas.",
       "Buka Kalender Tugas untuk melihat tenggat dan agenda Monev.",
       "Klik tugas di \u201cTugas Saya Pekan Ini\u201d untuk melampirkan bukti kerja.",
-      "Pakai Cari Cepat (\u2318K) untuk lompat ke halaman atau tugas mana pun.",
+      "Ketik di kolom Cari & AI: pilih halaman/tugas, ketik \u201cbuka \u2026\u201d, atau tekan Enter untuk bertanya ke AI Assistant.",
     ],
     tips: [
       "Pengingat tenggat otomatis dikirim H-1 dan 5 jam sebelum batas waktu.",
@@ -65,13 +65,13 @@ export const PAGE_GUIDES: PageGuide[] = [
       "Klik nama rekan di Transparansi 7 Co-Founder untuk memfilter Papan Tugas.",
     ],
     steps: [
-      { target: "home-hero", title: "Ringkasan sprint", body: "Kartu ini merangkum pekan sprint aktif dan progres tim. Lihat sekilas sebelum mulai bekerja." },
+      { target: "dashboard-ai-search", title: "Cari atau tanya AI", body: "Ketik nama halaman, tugas, atau perintah seperti \u201cbuka syirkah\u201d. Kalimat bebas langsung dikirim ke AI Assistant." },
       { target: "home-kpi", title: "Angka kunci tugas", body: "Total tugas, yang sedang dikerjakan, dan yang menunggu review. Ketuk kartu untuk membuka Papan Tugas." },
       { target: "home-calendar", title: "Kalender tenggat", body: "Tenggat tugas dan agenda Monev dalam satu kalender WIB. Pilih tanggal untuk menambah tugas di hari itu." },
       { target: "home-my-tasks", title: "Tugas Anda", body: "Daftar tugas pekan ini yang ditugaskan kepada Anda. Klik untuk melampirkan bukti kerja." },
       { target: "shell-help", title: "Panduan selalu siap", body: "Buka Panduan kapan saja untuk alur kerja halaman aktif dan cara pakai halaman lain." },
     ],
-    keywords: ["dashboard", "kpi", "kalender", "sprint"],
+    keywords: ["dashboard", "kpi", "kalender", "sprint", "cari", "ai assistant", "command bar"],
   },
   {
     key: "tugas",

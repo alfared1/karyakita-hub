@@ -8,6 +8,8 @@ import { takeAiSlot } from "@/lib/ai/rate-limit";
 import { buildSystemPrompt } from "@/lib/ai/system-prompt";
 import { getActiveSession } from "@/lib/rbac";
 import { buildTaskContext } from "@/lib/ai/task-context";
+import { navPromptFor } from "@/lib/ai/nav-action";
+import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;
@@ -94,11 +96,16 @@ export async function POST(req: NextRequest) {
 
   let hub;
   let taskContext = "";
+  let navPrompt = "";
   try {
-    [hub, taskContext] = await Promise.all([
+    let coFounder: { isCoFounder: boolean } | null;
+    [hub, taskContext, coFounder] = await Promise.all([
       buildDataHub(user, resolveScopes(scopes, presetId, recentUserText)),
       buildTaskContext({ id: user.id, name: user.name ?? null, role: String(user.role) }),
+      prisma.user.findUnique({ where: { id: user.id }, select: { isCoFounder: true } }),
     ]);
+    // Katalog rute resmi sesuai peran: AI hanya boleh mengarahkan ke halaman yang diizinkan.
+    navPrompt = navPromptFor({ role: String(user.role), isCoFounder: !!coFounder?.isCoFounder });
   } catch (err) {
     console.error("[Asisten AI] Gagal memuat data Hub:", err);
     return fail(503, "unavailable", "Data Hub sedang tidak bisa dimuat. Coba lagi sebentar lagi.", true);
@@ -129,6 +136,7 @@ export async function POST(req: NextRequest) {
             mode,
             presetId,
             taskContext,
+            navPrompt,
             dataHub: page
               ? `${hub.text}\n\n# Konteks Halaman\nPengguna (${user.role}) sedang membuka halaman "${page}" di KaryaKita Hub. Jawab ringkas; panel obrolan ini sempit.`
               : hub.text,

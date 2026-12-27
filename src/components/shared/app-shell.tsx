@@ -474,7 +474,7 @@ export function AppShell({
           <div className="animate-apple-progress h-full w-full bg-[#0F4C3A]" />
         </div>
       )}
-      <CommandSearch open={searchOpen} onOpenChange={setSearchOpen} />
+      <CommandSearch open={searchOpen} onOpenChange={setSearchOpen} viewer={{ role: user.role, isCoFounder: !!user.isCoFounder }} />
       <LogoutConfirmDialog
         open={logoutOpen}
         onOpenChange={setLogoutOpen}
@@ -721,7 +721,7 @@ export function AppShell({
         prefill={quickPrefill}
       />
 
-      <FloatingAIAssistant fabVisible={fabVisible} />
+      <FloatingAIAssistant fabVisible={fabVisible} viewer={{ role: user.role, isCoFounder: !!user.isCoFounder }} />
     </div>
     </OnboardingProvider>
   );

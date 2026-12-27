@@ -7,6 +7,7 @@ export interface AiUser {
   role: Role;
   division: string;
   avatarColor: string;
+  isCoFounder?: boolean;
 }
 
 /** `text` disimpan bersama riwayat; `data` (gambar/PDF) hanya hidup di memori tab ini. */

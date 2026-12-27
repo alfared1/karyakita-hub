@@ -2,7 +2,7 @@
 @tailwind components;
 
 /* @dark-theme:start — dibuat oleh scripts/gen-dark-theme.mjs, jangan diedit manual */
-/* 364 aturan dari 453 kelas warna. */
+/* 371 aturan dari 460 kelas warna. */
 [data-mode="dark"] [class~="active:bg-[#0B3B2D]"]:not(:where(.kk-keep-light, .kk-keep-light *)):active { background-color: #15634D; }
 [data-mode="dark"] [class~="active:bg-[#F8FAF9]"]:not(:where(.kk-keep-light, .kk-keep-light *)):active { background-color: rgb(20 38 32); }
 [data-mode="dark"] [class~="active:bg-[#FEF2F2]"]:not(:where(.kk-keep-light, .kk-keep-light *)):active { background-color: rgb(248 113 113 / 0.14); }
@@ -168,6 +168,10 @@
 [data-mode="dark"] [class~="border-rose-200"]:not(:where(.kk-keep-light, .kk-keep-light *)) { border-color: rgb(255 255 255 / 0.1); }
 [data-mode="dark"] [class~="border-rose-300"]:not(:where(.kk-keep-light, .kk-keep-light *)) { border-color: rgb(248 113 113 / 0.5); }
 [data-mode="dark"] [class~="border-rose-400"]:not(:where(.kk-keep-light, .kk-keep-light *)) { border-color: rgb(248 113 113 / 0.7); }
+[data-mode="dark"] [class~="border-slate-100"]:not(:where(.kk-keep-light, .kk-keep-light *)) { border-color: rgb(255 255 255 / 0.1); }
+[data-mode="dark"] [class~="border-slate-200"]:not(:where(.kk-keep-light, .kk-keep-light *)) { border-color: rgb(255 255 255 / 0.1); }
+[data-mode="dark"] [class~="border-slate-200/80"]:not(:where(.kk-keep-light, .kk-keep-light *)) { border-color: rgb(255 255 255 / 0.1); }
+[data-mode="dark"] [class~="border-slate-200/90"]:not(:where(.kk-keep-light, .kk-keep-light *)) { border-color: rgb(255 255 255 / 0.1); }
 [data-mode="dark"] [class~="border-t-[#B45309]"]:not(:where(.kk-keep-light, .kk-keep-light *)) { border-top-color: rgb(245 158 11 / 0.7); }
 [data-mode="dark"] [class~="border-white"]:not(:where(.kk-keep-light, .kk-keep-light *)) { border-color: rgb(255 255 255 / 0.1); }
 [data-mode="dark"] [class~="data-[highlighted]:bg-[#0F4C3A]/[0.08]"]:not(:where(.kk-keep-light, .kk-keep-light *))[data-highlighted] { background-color: rgb(52 211 153 / 0.112); }
@@ -189,7 +193,9 @@
 [data-mode="dark"] [class~="focus-visible:bg-[#EEF5F2]"]:not(:where(.kk-keep-light, .kk-keep-light *)):focus-visible { background-color: rgb(20 38 32); }
 [data-mode="dark"] [class~="focus-visible:bg-[#F8FAF9]"]:not(:where(.kk-keep-light, .kk-keep-light *)):focus-visible { background-color: rgb(20 38 32); }
 [data-mode="dark"] [class~="focus-visible:bg-white"]:not(:where(.kk-keep-light, .kk-keep-light *)):focus-visible { background-color: rgb(15 29 25); }
+[data-mode="dark"] [class~="focus-visible:border-[#0F4C3A]"]:not(:where(.kk-keep-light, .kk-keep-light *)):focus-visible { border-color: rgb(52 211 153 / 0.75); }
 [data-mode="dark"] [class~="focus-visible:border-[#0F4C3A]/35"]:not(:where(.kk-keep-light, .kk-keep-light *)):focus-visible { border-color: rgb(52 211 153 / 0.5); }
+[data-mode="dark"] [class~="focus-visible:ring-[#0F4C3A]/10"]:not(:where(.kk-keep-light, .kk-keep-light *)):focus-visible { --tw-ring-color: rgb(52 211 153 / 0.18); }
 [data-mode="dark"] [class~="focus-visible:ring-[#0F4C3A]/15"]:not(:where(.kk-keep-light, .kk-keep-light *)):focus-visible { --tw-ring-color: rgb(52 211 153 / 0.24); }
 [data-mode="dark"] [class~="focus-visible:ring-[#0F4C3A]/25"]:not(:where(.kk-keep-light, .kk-keep-light *)):focus-visible { --tw-ring-color: rgb(52 211 153 / 0.4); }
 [data-mode="dark"] [class~="focus-visible:ring-[#0F4C3A]/30"]:not(:where(.kk-keep-light, .kk-keep-light *)):focus-visible { --tw-ring-color: rgb(52 211 153 / 0.48); }
@@ -207,6 +213,7 @@
 [data-mode="dark"] [class~="focus:border-[#0F4C3A]/35"]:not(:where(.kk-keep-light, .kk-keep-light *)):focus { border-color: rgb(52 211 153 / 0.5); }
 [data-mode="dark"] [class~="focus:border-[#0F4C3A]/40"]:not(:where(.kk-keep-light, .kk-keep-light *)):focus { border-color: rgb(52 211 153 / 0.5); }
 [data-mode="dark"] [class~="focus:border-[#15634D]"]:not(:where(.kk-keep-light, .kk-keep-light *)):focus { border-color: rgb(52 211 153 / 0.75); }
+[data-mode="dark"] [class~="focus:ring-[#0F4C3A]/10"]:not(:where(.kk-keep-light, .kk-keep-light *)):focus { --tw-ring-color: rgb(52 211 153 / 0.18); }
 [data-mode="dark"] [class~="focus:ring-[#0F4C3A]/15"]:not(:where(.kk-keep-light, .kk-keep-light *)):focus { --tw-ring-color: rgb(52 211 153 / 0.24); }
 [data-mode="dark"] [class~="focus:ring-[#0F4C3A]/20"]:not(:where(.kk-keep-light, .kk-keep-light *)):focus { --tw-ring-color: rgb(52 211 153 / 0.32); }
 [data-mode="dark"] [class~="focus:ring-[#0F4C3A]/25"]:not(:where(.kk-keep-light, .kk-keep-light *)):focus { --tw-ring-color: rgb(52 211 153 / 0.4); }
@@ -246,6 +253,7 @@
 [data-mode="dark"] [class~="hover:bg-[#F2F7F5]"]:not(:where(.kk-keep-light, .kk-keep-light *)):hover { background-color: rgb(20 38 32); }
 [data-mode="dark"] [class~="hover:bg-[#F3F8F6]"]:not(:where(.kk-keep-light, .kk-keep-light *)):hover { background-color: rgb(20 38 32); }
 [data-mode="dark"] [class~="hover:bg-[#F5F5F7]"]:not(:where(.kk-keep-light, .kk-keep-light *)):hover { background-color: rgb(20 38 32); }
+[data-mode="dark"] [class~="hover:bg-[#F5F7F6]"]:not(:where(.kk-keep-light, .kk-keep-light *)):hover { background-color: rgb(20 38 32); }
 [data-mode="dark"] [class~="hover:bg-[#F8FAF9]"]:not(:where(.kk-keep-light, .kk-keep-light *)):hover { background-color: rgb(20 38 32); }
 [data-mode="dark"] [class~="hover:bg-[#FAFAFB]"]:not(:where(.kk-keep-light, .kk-keep-light *)):hover { background-color: rgb(20 38 32); }
 [data-mode="dark"] [class~="hover:bg-[#FEF2F2]"]:not(:where(.kk-keep-light, .kk-keep-light *)):hover { background-color: rgb(248 113 113 / 0.14); }
@@ -277,7 +285,6 @@
 [data-mode="dark"] [class~="hover:text-[#475569]"]:not(:where(.kk-keep-light, .kk-keep-light *)):hover { color: #CBD5E1; }
 [data-mode="dark"] [class~="hover:text-[#B91C1C]"]:not(:where(.kk-keep-light, .kk-keep-light *)):hover { color: #F87171; }
 [data-mode="dark"] [class~="hover:text-rose-700"]:not(:where(.kk-keep-light, .kk-keep-light *)):hover { color: #F87171; }
-[data-mode="dark"] [class~="placeholder:text-[#6E6E73]"]:not(:where(.kk-keep-light, .kk-keep-light *))::placeholder { color: #94A3B8; }
 [data-mode="dark"] [class~="placeholder:text-[#6E6E73]/75"]:not(:where(.kk-keep-light, .kk-keep-light *))::placeholder { color: rgb(148 163 184 / 0.75); }
 [data-mode="dark"] [class~="placeholder:text-[#94A3B8]"]:not(:where(.kk-keep-light, .kk-keep-light *))::placeholder { color: #94A3B8; }
 [data-mode="dark"] [class~="placeholder:text-slate-400"]:not(:where(.kk-keep-light, .kk-keep-light *))::placeholder { color: #94A3B8; }

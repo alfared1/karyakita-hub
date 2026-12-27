@@ -9,7 +9,7 @@ export default async function AsistenPage() {
   const { user } = await requirePageContext();
   return (
     <AiWorkspace
-      user={{ id: user.id, name: user.name, role: user.role, division: user.division, avatarColor: user.avatarColor }}
+      user={{ id: user.id, name: user.name, role: user.role, division: user.division, avatarColor: user.avatarColor, isCoFounder: !!user.isCoFounder }}
     />
   );
 }

@@ -14,6 +14,7 @@ import { AiSidebar } from "./AiSidebar";
 import { AiSplitCanvas } from "./AiSplitCanvas";
 import { AiVoiceOverlay } from "./AiVoiceOverlay";
 import type { AiConversation, AiUser } from "./types";
+import { NavViewerContext } from "@/components/ai/NavActionCards";
 import { IconButton, PopItem, PopMenu, PortalContext } from "./ui";
 import { useAiChat } from "./use-ai-chat";
 import "./ai-workspace.css";
@@ -51,7 +52,11 @@ const noSubscribe = () => () => undefined;
 export function AiWorkspace({ user }: { user: AiUser }) {
   const hydrated = useSyncExternalStore(noSubscribe, () => true, () => false);
   if (!hydrated) return <AiWorkspaceLoading />;
-  return <Workspace user={user} />;
+  return (
+    <NavViewerContext.Provider value={{ role: user.role, isCoFounder: !!user.isCoFounder }}>
+      <Workspace user={user} />
+    </NavViewerContext.Provider>
+  );
 }
 
 export function AiWorkspaceLoading() {

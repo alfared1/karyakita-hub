@@ -5,6 +5,7 @@ import { AuthProvider } from "@/components/auth/auth-provider";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
 import { ThemeColorMeta } from "@/components/shared/theme-color-meta";
 import { PwaInstallProvider } from "@/components/pwa/pwa-install-provider";
+import { Toaster } from "@/components/ai/Toaster";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -60,6 +61,7 @@ export default function RootLayout({
         <ThemeColorMeta />
         <AuthProvider>
           <PwaInstallProvider>{children}</PwaInstallProvider>
+          <Toaster />
         </AuthProvider>
       </body>
     </html>
