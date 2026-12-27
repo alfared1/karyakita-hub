@@ -169,7 +169,7 @@ export function ArticlesListClient({
       {confirmDialog}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {statCards.map((s) => (
-          <div key={s.label} className="apple-card p-4 max-md:rounded-2xl max-md:p-3.5 max-md:shadow-[0_2px_10px_-4px_rgba(15,76,58,0.08)]" data-article-stat={s.label}>
+          <div key={s.label} className="apple-card p-4 max-md:rounded-2xl max-md:p-3.5 max-md:shadow-[0_2px_10px_-4px_rgba(15,76,58,0.08)]" data-article-stat={s.label} data-tour="artikel-stats">
             <p className="text-[12px] font-medium text-[#6E6E73] max-md:text-xs max-md:font-normal max-md:text-[#64748B]">{s.label}</p>
             <p className="mt-1 font-heading text-[26px] font-bold tabular-nums tracking-[-0.02em] text-[#1D1D1F] max-md:text-base max-md:text-[#0F172A]">
               {s.value}
@@ -189,7 +189,7 @@ export function ArticlesListClient({
             className="pl-9"
           />
         </div>
-        <div className="md:hidden" data-article-chips="">
+        <div className="md:hidden" data-article-chips="" data-tour="artikel-chips">
           <ChipRow label="Filter artikel">
             <Chip active={status === "ALL" && category === "ALL"} onClick={() => { setStatus("ALL"); setCategory("ALL"); }}>Semua</Chip>
             {ARTICLE_STATUSES.map((o) => (
@@ -216,7 +216,7 @@ export function ArticlesListClient({
           />
         </div>
         {permissions.manage && (
-          <Button data-fab-action="" data-fab-label="Tulis Artikel" asChild>
+          <Button data-fab-action="" data-fab-label="Tulis Artikel" data-tour="artikel-new" asChild>
             <Link href="/articles/baru">
               <Plus className="h-4 w-4" /> Tulis Artikel
             </Link>
@@ -246,8 +246,8 @@ export function ArticlesListClient({
         <ul className="space-y-2.5">
           {visible.map((a) => {
             return (
-              <li key={a.id} className="apple-card p-4 sm:p-5 max-md:overflow-hidden max-md:rounded-2xl max-md:p-0" data-article-row={a.slug}>
-                <button type="button" className={cn(M_ROW, "md:hidden")} onClick={() => setSheetId(a.id)} data-article-card={a.slug}>
+              <li key={a.id} className="apple-card p-4 sm:p-5 max-md:overflow-hidden max-md:rounded-2xl max-md:p-0" data-article-row={a.slug} data-tour="artikel-list">
+                <button type="button" className={cn(M_ROW, "md:hidden")} onClick={() => setSheetId(a.id)} data-article-card={a.slug} data-tour="artikel-list">
                   <span className="min-w-0 flex-1">
                     <span className="line-clamp-2 text-[14px] font-semibold leading-snug text-[#0F172A]">{a.title || "Tanpa judul"}</span>
                     <span className="mt-0.5 block truncate text-xs tabular-nums text-[#64748B]">

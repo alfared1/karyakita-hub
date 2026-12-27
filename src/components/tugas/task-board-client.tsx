@@ -1804,7 +1804,7 @@ export function TaskBoardClient({
 
   return (
     <div className="space-y-5">
-      <div className="apple-card p-4" data-task-filters="">
+      <div className="apple-card p-4" data-task-filters="" data-tour="tugas-filters">
         {/* HP (< 768px): cakupan & pekan sebagai deret kapsul 44px yang bisa digeser horizontal */}
         <div className="mb-3 space-y-2 md:hidden">
           <ChipRow label="Cakupan tugas">
@@ -1879,7 +1879,7 @@ export function TaskBoardClient({
           data-fab-action=""
           data-fab-inline=""
           data-fab-label="Tugas Baru"
-          data-task-new=""
+          data-task-new="" data-tour="tugas-new"
           type="button"
           variant="filled"
           shape="capsule"
@@ -1913,7 +1913,7 @@ export function TaskBoardClient({
       {scopeFilter !== "REVIEW" && viewMode === "SPLIT" && (
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
           {/* Daftar kartu mengikuti satu alur scroll halaman (tanpa kotak ber-scroll sendiri yang memotong kartu). */}
-          <section className="min-w-0 lg:col-span-6" data-task-list="">
+          <section className="min-w-0 lg:col-span-6" data-task-list="" data-tour="tugas-list">
             <div className="flex items-center justify-between gap-3 px-1">
               <p className="font-heading text-[14px] font-semibold text-[#111C18] dark:text-[#F1F5F3]">
                 Daftar Tugas ({filteredTasks.length})
@@ -1949,7 +1949,7 @@ export function TaskBoardClient({
                           ? "border-[#0F4C3A]/45 dark:border-[#2C5B49]"
                           : "border-[#E2EAE6] hover:border-[#0F4C3A]/35 dark:border-[#1E332B] dark:hover:border-[#2C5B49]"
                       )}
-                      data-task-row={task.id}
+                      data-task-row={task.id} data-tour="tugas-card"
                       data-task-card-active={isActive ? "" : undefined}
                     >
                       {/* Zona 1 — judul utuh (tanpa truncate) + status */}

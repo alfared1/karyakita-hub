@@ -32,6 +32,7 @@ import { ThemePreviewSwatches, ThemeSegmentedControl } from "@/components/shared
 import { MobileSheet } from "@/components/shared/mobile-sheet";
 import { InstallAppButton } from "@/components/pwa/install-app-button";
 import { lensMemory } from "@/components/shared/mobile-chrome-store";
+import { HelpTriggerButton } from "@/components/onboarding/HelpTriggerButton";
 
 /**
  * Navigasi mobile (< 768px) yang ramah ibu jari: Top App Bar, Bottom Navigation 5 tab,
@@ -87,23 +88,26 @@ export function MobileTopBar({
         data-mobile-topbar=""
         className="pointer-events-none fixed inset-x-0 top-0 z-40 grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 pt-[calc(0.65rem+env(safe-area-inset-top))] md:hidden print:hidden"
       >
-        {sub ? (
-          <button
-            type="button"
-            aria-label="Kembali"
-            onClick={() => (window.history.length > 1 ? router.back() : router.push("/"))}
-            className={cn(orb, "justify-self-start")}
-          >
-            <ArrowLeft className="h-[19px] w-[19px]" strokeWidth={2} />
-          </button>
-        ) : (
-          <button type="button" aria-label="Pencarian Cepat" onClick={onSearch} className={cn(orb, "justify-self-start")}>
-            <Search className="h-[19px] w-[19px]" strokeWidth={2} />
-          </button>
-        )}
+        <div className="pointer-events-none flex items-center gap-2 justify-self-start">
+          {sub ? (
+            <button
+              type="button"
+              aria-label="Kembali"
+              onClick={() => (window.history.length > 1 ? router.back() : router.push("/"))}
+              className={orb}
+            >
+              <ArrowLeft className="h-[19px] w-[19px]" strokeWidth={2} />
+            </button>
+          ) : (
+            <button type="button" aria-label="Pencarian Cepat" onClick={onSearch} className={orb} data-tour="shell-search">
+              <Search className="h-[19px] w-[19px]" strokeWidth={2} />
+            </button>
+          )}
+          <HelpTriggerButton variant="orb" />
+        </div>
         <h1
           data-topbar-title=""
-          className="liquid-glass pointer-events-auto flex min-w-0 max-w-[44vw] items-center justify-center gap-1.5 justify-self-center rounded-full px-4 py-2 text-center font-heading text-[15px] font-semibold tracking-tight !text-[#0F4C3A] dark:!text-emerald-50"
+          className="liquid-glass pointer-events-auto flex min-w-0 max-w-[36vw] items-center justify-center gap-1.5 justify-self-center rounded-full px-4 py-2 text-center font-heading text-[15px] font-semibold tracking-tight !text-[#0F4C3A] dark:!text-emerald-50"
         >
           <span className="truncate">{title}</span>
           {loading && <Loader2 aria-label="Memuat" className="h-3.5 w-3.5 shrink-0 animate-spin" strokeWidth={2} />}

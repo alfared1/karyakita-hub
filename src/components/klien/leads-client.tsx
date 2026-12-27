@@ -507,12 +507,12 @@ export function LeadsClient({
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Cari nama usaha atau kategori..."
+              placeholder="Cari nama usaha atau kategori..." data-tour="klien-search"
               className="pl-9"
             />
           </div>
 
-          <Button data-fab-action="" data-fab-label="Prospek Baru" type="button" onClick={() => setCreateOpen(true)}>
+          <Button data-fab-action="" data-fab-label="Prospek Baru" data-tour="klien-new" type="button" onClick={() => setCreateOpen(true)}>
             <Plus className="h-4 w-4" strokeWidth={1.75} />
             Prospek Baru
           </Button>
@@ -522,7 +522,7 @@ export function LeadsClient({
         <div
           role="group"
           aria-label="Filter status prospek"
-          data-lead-filters=""
+          data-lead-filters="" data-tour="klien-stages"
           className="-mx-1 flex items-center gap-2 overflow-x-auto px-1 py-0.5 [scrollbar-width:none] md:mx-0 md:flex-wrap md:overflow-visible md:px-0 md:py-0 [&::-webkit-scrollbar]:hidden"
         >
           <button
@@ -584,7 +584,7 @@ export function LeadsClient({
         /* Layout Split Screen (Master-Detail) untuk Pipeline Umpan Cepat */
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         {/* Panel Kiri: Daftar Prospek */}
-        <div className="apple-card overflow-hidden lg:col-span-5">
+        <div className="apple-card overflow-hidden lg:col-span-5" data-tour="klien-list">
           <div className="flex items-center justify-between border-b border-black/[0.06] bg-[#FAFAFB] px-5 py-3.5">
             <p className="font-heading text-[14px] font-semibold text-[#1D1D1F]">
               Daftar Prospek ({filteredLeads.length})

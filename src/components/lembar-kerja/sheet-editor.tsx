@@ -1134,7 +1134,7 @@ export function SheetEditor({ workbook, members, readOnlyReason, canFinance, cur
             </div>
           </div>
           <div className="flex min-w-0 flex-1 items-center justify-between gap-2 lg:flex-none lg:justify-end">
-            <div className="flex items-center -space-x-2" aria-label={viewers.length ? `${viewers.length} rekan sedang membuka` : "Tidak ada rekan lain yang membuka"} data-sheet-presence={viewers.length}>
+            <div className="flex items-center -space-x-2" aria-label={viewers.length ? `${viewers.length} rekan sedang membuka` : "Tidak ada rekan lain yang membuka"} data-sheet-presence={viewers.length} data-tour="lembar-presence">
               {viewers.slice(0, 5).map((v) => (
                 <span key={v.id} title={`${v.name}${v.activeCell ? ` · sel ${v.activeCell}` : ""}`} className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-white text-[11px] font-bold text-white dark:border-[#0F1D19]" style={{ backgroundColor: v.avatarColor }} data-sheet-viewer={v.name}>
                   {initials(v.name)}
@@ -1161,7 +1161,7 @@ export function SheetEditor({ workbook, members, readOnlyReason, canFinance, cur
               )}
               <DropdownMenu.Root>
                 <DropdownMenu.Trigger asChild>
-                  <button type="button" className={HEAD_BTN} aria-label="Ekspor" data-sheet-export="">
+                  <button type="button" className={HEAD_BTN} aria-label="Ekspor" data-sheet-export="" data-tour="lembar-export">
                     <Download className="h-4 w-4" aria-hidden /> <span className="hidden sm:inline">Ekspor</span>
                     <ChevronDown className="hidden h-3.5 w-3.5 sm:block" aria-hidden />
                   </button>
@@ -1202,7 +1202,7 @@ export function SheetEditor({ workbook, members, readOnlyReason, canFinance, cur
 
       {/* 2 ── Formatting Toolbar (frosted glass, 1 baris) */}
       {canEdit && (
-        <div className="no-scrollbar flex items-center gap-0.5 overflow-x-auto rounded-2xl border border-[#E2EAE6] bg-white/80 p-1 backdrop-blur-xl dark:border-[#1E332B] dark:bg-[#0F1D19]/80" role="toolbar" aria-label="Format sel" data-sheet-toolbar="">
+        <div className="no-scrollbar flex items-center gap-0.5 overflow-x-auto rounded-2xl border border-[#E2EAE6] bg-white/80 p-1 backdrop-blur-xl dark:border-[#1E332B] dark:bg-[#0F1D19]/80" role="toolbar" aria-label="Format sel" data-sheet-toolbar="" data-tour="lembar-toolbar">
           <button type="button" className={TOOL} onClick={undo} disabled={!canUndo} aria-label="Urungkan (Ctrl+Z)" data-sheet-undo="">
             <Undo2 className="h-4 w-4" aria-hidden />
           </button>
@@ -1279,7 +1279,7 @@ export function SheetEditor({ workbook, members, readOnlyReason, canFinance, cur
 
       {/* 3 ── Formula Bar */}
       <div className="relative">
-        <div className="flex items-stretch overflow-hidden rounded-xl border border-[#E2EAE6] bg-white dark:border-[#1E332B] dark:bg-[#0F1D19]" data-sheet-formula-bar="">
+        <div className="flex items-stretch overflow-hidden rounded-xl border border-[#E2EAE6] bg-white dark:border-[#1E332B] dark:bg-[#0F1D19]" data-sheet-formula-bar="" data-tour="lembar-formula">
           <input
             value={nameBox ?? rangeLabel(range)}
             onChange={(e) => setNameBox(e.target.value)}
@@ -1416,7 +1416,7 @@ export function SheetEditor({ workbook, members, readOnlyReason, canFinance, cur
       />
 
       {/* 5 ── Bottom Sheet Tabs */}
-      <nav className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-1" aria-label="Tab Lembar Kerja" data-sheet-tabs="">
+      <nav className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-1" aria-label="Tab Lembar Kerja" data-sheet-tabs="" data-tour="lembar-tabs">
         {canEdit && (
           <button type="button" className={cn(TOOL, "border border-[#E2EAE6] bg-white dark:border-[#1E332B] dark:bg-[#0F1D19]")} onClick={addTab} aria-label="Tambah tab" data-sheet-add-tab="">
             <Plus className="h-4 w-4" aria-hidden />

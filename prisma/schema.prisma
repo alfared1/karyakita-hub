@@ -72,6 +72,8 @@ model User {
   // Panduan wajib editor artikel (Gated Onboarding). Naikkan CURRENT_ARTICLE_ONBOARDING_VERSION untuk meminta ulang.
   articleOnboardingCompletedAt DateTime?
   articleOnboardingVersion     Int                  @default(0)
+  // Panduan Halaman (strip sambutan, tur, Mode Tenang): { dismissedBanners, completedTours, quietMode, updatedAt }
+  onboardingState              Json                 @default("{}")
   tasks                        Task[]               @relation("TaskAssignee")
   reviewedTasks                Task[]               @relation("TaskReviewer")
   createdFinances              FinanceRecord[]      @relation("FinanceMaker")

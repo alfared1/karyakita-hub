@@ -408,7 +408,7 @@ export function MonevClient({
           </div>
 
           {/* Mobile: Salin Ringkasan penuh, lalu Mode Ujian + Sprint Baru 50/50; desktop: sebaris */}
-          <div className="grid w-full grid-cols-2 gap-2.5 lg:flex lg:w-auto lg:flex-wrap lg:items-center" data-monev-actions="">
+          <div className="grid w-full grid-cols-2 gap-2.5 lg:flex lg:w-auto lg:flex-wrap lg:items-center" data-monev-actions="" data-tour="monev-actions">
             <ExamModeSwitch
               checked={selectedSprint.isAcademicFreeze}
               disabled={!canManageSprint}
@@ -443,6 +443,7 @@ export function MonevClient({
 
       {currentUser && (
         <UnderlineTabs
+          tourKey="monev-tabs"
           ariaLabel="Bagian Media & Monev"
           tabs={[
             { id: "laporan" as const, label: "Laporan Sprint" },
@@ -482,7 +483,7 @@ export function MonevClient({
       )}
 
       {/* Ringkasan Angka Pekanan */}
-      <section className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <section className="grid grid-cols-2 gap-4 lg:grid-cols-4" data-tour="monev-stats">
         <div className="apple-card p-5">
           <p className="text-[13px] font-medium text-[#6E6E73]">Penyelesaian Tugas</p>
           <p className="mt-2 font-heading text-[26px] font-bold text-[#1D1D1F] tabular-nums">
@@ -524,7 +525,7 @@ export function MonevClient({
 
       {/* Catatan Evaluasi + Rekap Status Tugas */}
       <section className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <div className="apple-card space-y-4 p-6 lg:col-span-6">
+        <div className="apple-card space-y-4 p-6 lg:col-span-6" data-tour="monev-notes">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <FileText className="h-[18px] w-[18px] text-[#0F4C3A]" strokeWidth={1.75} />
@@ -612,7 +613,7 @@ export function MonevClient({
               Dokumentasi publikasi Instagram, TikTok, dan liputan media eksternal untuk bukti Monev.
             </p>
           </div>
-          <Button data-fab-action="" data-fab-label="Catat Publikasi" type="button" onClick={() => setMediaModalOpen(true)}>
+          <Button data-fab-action="" data-fab-label="Catat Publikasi" data-tour="monev-media" type="button" onClick={() => setMediaModalOpen(true)}>
             <Plus className="h-4 w-4" strokeWidth={1.75} />
             Catat Publikasi
           </Button>

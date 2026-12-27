@@ -246,7 +246,7 @@ export function SpreadsheetsClient({
       <PrintLetterhead title={`Spreadsheets Keuangan & Operasional 2026 · ${SHEET_TITLE[sheet]}`} subtitle={`Dicetak ${wibStamp(new Date())} · Dokumen internal CEO & CFO`} />
 
       {/* Mobile: Quick Action Grid 4 kolom (kanvas mengalir di bawah Top Bar kaca) */}
-      <div className="md:hidden print:hidden" data-quick-grid="">
+      <div className="md:hidden print:hidden" data-quick-grid="" data-tour="pembukuan-quick">
         <nav aria-label="Pintasan pembukuan" className="grid grid-cols-4 gap-2 rounded-2xl border border-[#0F4C3A]/10 bg-white p-3 shadow-sm">
           {QUICK.map((q) => {
             const Icon = q.icon;
@@ -300,7 +300,7 @@ export function SpreadsheetsClient({
             </p>
             <Link href="/laporan-keuangan" className="mt-0.5 inline-block text-[12.5px] font-semibold text-[#0F4C3A] hover:underline">Lihat Laporan Keuangan Eksekutif →</Link>
           </div>
-          <div className="grid w-full grid-cols-2 gap-2.5 md:flex md:w-auto md:flex-wrap md:items-center md:gap-1.5" data-export-actions="">
+          <div className="grid w-full grid-cols-2 gap-2.5 md:flex md:w-auto md:flex-wrap md:items-center md:gap-1.5" data-export-actions="" data-tour="pembukuan-export">
             <button type="button" data-export="tsv" onClick={() => void copyActive()} disabled={noCopy} title={noCopy ? "Tab ini tidak disalin ke Google Sheets" : undefined} className={cn(ACTION, EXPORT_BTN, "col-span-2 border border-[rgba(15,76,58,0.14)] bg-white text-[#0F4C3A] hover:bg-[#EEF5F2] disabled:cursor-not-allowed disabled:opacity-50 max-md:bg-[#F8FAF9] max-md:font-medium")}>
               <ClipboardCopy className="h-4 w-4" /> Salin Tab Aktif (Google Sheets)
             </button>
@@ -312,7 +312,7 @@ export function SpreadsheetsClient({
             </button>
           </div>
         </div>
-        <UnderlineTabs ariaLabel="Sheet pembukuan" tabs={SHEETS.map((s) => ({ id: s.id, label: s.label, badge: s.id === "sampah" ? binCount : s.id === "persetujuan" ? pendingSubmissions : undefined, badgeTone: s.id === "persetujuan" ? ("amber" as const) : undefined }))} value={sheet} onChange={setSheet} />
+        <UnderlineTabs tourKey="pembukuan-tabs" ariaLabel="Sheet pembukuan" tabs={SHEETS.map((s) => ({ id: s.id, label: s.label, badge: s.id === "sampah" ? binCount : s.id === "persetujuan" ? pendingSubmissions : undefined, badgeTone: s.id === "persetujuan" ? ("amber" as const) : undefined }))} value={sheet} onChange={setSheet} />
       </header>
 
       <div role="tabpanel" aria-label={SHEET_TITLE[sheet]} data-active-sheet={sheet}>
@@ -400,7 +400,7 @@ export function SpreadsheetsClient({
       />
 
       <footer
-        data-status-bar=""
+        data-status-bar="" data-tour="pembukuan-status"
         className="flex flex-wrap items-center gap-x-4 gap-y-0.5 rounded-2xl border border-[rgba(15,76,58,0.10)] bg-white px-3.5 py-2 text-[12px] tabular-nums text-[#5F6B66] md:fixed md:inset-x-0 md:bottom-[60px] md:z-10 md:rounded-none md:border-x-0 md:border-b-0 md:border-t md:bg-white/95 md:px-4 md:py-1.5 md:backdrop-blur lg:bottom-0 lg:left-60 lg:px-8 print:hidden"
       >
         <span data-status-rows="">{status.rows}</span>

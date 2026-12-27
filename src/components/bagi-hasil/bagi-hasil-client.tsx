@@ -124,7 +124,7 @@ export function BagiHasilClient({
       </header>
 
       {/* KPI 2×2 di ponsel, 4 kolom di desktop */}
-      <section className="grid grid-cols-2 gap-3 lg:grid-cols-4" data-bh-kpis="">
+      <section className="grid grid-cols-2 gap-3 lg:grid-cols-4" data-bh-kpis="" data-tour="bh-kpis">
         <Kpi label="Total Laba Terbagi" value={idr(s.totalNetShared)} sub={`${s.projectCount} proyek terkunci`} />
         <Kpi label="Total Zakat" value={idr(s.totalZakat)} sub="2,5% dari laba bersih" />
         <div className={cn(CARD, "min-w-0 space-y-1.5 p-3.5 md:p-5")} data-bh-kpi="Akumulasi Kas Studio">
@@ -139,7 +139,7 @@ export function BagiHasilClient({
       </section>
 
       {/* Tab: satu baris, geser horizontal */}
-      <nav className="-mx-1 flex items-center gap-2 overflow-x-auto whitespace-nowrap px-1 pb-1 no-scrollbar" role="tablist" aria-label="Bagian Bagi Hasil" data-bh-tabs="">
+      <nav className="-mx-1 flex items-center gap-2 overflow-x-auto whitespace-nowrap px-1 pb-1 no-scrollbar" role="tablist" aria-label="Bagian Bagi Hasil" data-bh-tabs="" data-tour="bh-tabs">
         {tabs.map((t) => (
           <button
             key={t.key}
@@ -333,7 +333,7 @@ function SlipTab({ data, viewerId, onOpen }: { data: Data; viewerId: string; onO
 
   return (
     <section className="space-y-4" data-bh-slip="">
-      <div className="rounded-3xl bg-[#0F4C3A] p-5 text-white" data-bh-balance="">
+      <div className="rounded-3xl bg-[#0F4C3A] p-5 text-white" data-bh-balance="" data-tour="bh-balance">
         <p className="text-[13px] font-medium text-white/80">Total bagi hasil diterima</p>
         <p className="mt-1 truncate font-heading text-[28px] font-bold tabular-nums sm:text-[34px]" data-bh-received={m.received}>{idr(m.received)}</p>
         <div className="mt-3 grid grid-cols-2 gap-3 border-t border-white/15 pt-3 text-[13px]">
@@ -346,7 +346,7 @@ function SlipTab({ data, viewerId, onOpen }: { data: Data; viewerId: string; onO
             <p className="text-[16px] font-bold tabular-nums">{m.projects}</p>
           </div>
         </div>
-        <a href="/bagi-hasil/slip" target="_blank" rel="noopener" className="mt-4 inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl bg-white px-4 text-[14px] font-semibold text-[#0F4C3A] hover:bg-[#EEF5F2] sm:w-auto" data-bh-print-all="">
+        <a href="/bagi-hasil/slip" target="_blank" rel="noopener" className="mt-4 inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl bg-white px-4 text-[14px] font-semibold text-[#0F4C3A] hover:bg-[#EEF5F2] sm:w-auto" data-bh-print-all="" data-tour="bh-print">
           <Printer className="h-4 w-4" aria-hidden /> Cetak Rekap Slip (PDF)
         </a>
       </div>

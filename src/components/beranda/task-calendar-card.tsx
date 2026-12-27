@@ -168,7 +168,7 @@ export function TaskCalendarCard({
   return (
     <section
       className="rounded-3xl border border-[#0F4C3A]/10 bg-white p-4 shadow-sm sm:p-5 dark:border-white/10 dark:bg-[#0C1714]"
-      aria-labelledby="task-calendar-title"
+      aria-labelledby="task-calendar-title" data-tour="home-calendar"
       data-task-calendar={scope}
     >
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">

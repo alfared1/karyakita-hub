@@ -84,14 +84,14 @@ export function PaymentSettingsClient({
           </p>
         </div>
         {canManage && (
-          <button type="button" className={cn(BTN_PRIMARY, "max-md:hidden")} onClick={() => setUploadOpen(true)} data-qris-upload="" data-fab-action="" data-fab-label={active ? "Ganti QRIS" : "Unggah QRIS"}>
+          <button type="button" className={cn(BTN_PRIMARY, "max-md:hidden")} onClick={() => setUploadOpen(true)} data-qris-upload="" data-tour="pembayaran-upload" data-fab-action="" data-fab-label={active ? "Ganti QRIS" : "Unggah QRIS"}>
             <Upload className="h-4 w-4" /> {active ? "Ganti QRIS" : "Unggah QRIS"}
           </button>
         )}
       </header>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_360px] md:gap-5">
-        <section className={cn(CARD, "p-4 md:p-6")} aria-labelledby="qris-aktif" data-qris-card="">
+        <section className={cn(CARD, "p-4 md:p-6")} aria-labelledby="qris-aktif" data-qris-card="" data-tour="pembayaran-qris">
           <div className="flex items-center justify-between gap-3">
             <h2 id="qris-aktif" className="flex items-center gap-2 font-heading text-[16px] font-bold text-[#18221F]">
               <QrCode className="h-5 w-5 text-[#0F4C3A]" /> QRIS Aktif
@@ -139,7 +139,7 @@ export function PaymentSettingsClient({
                   </a>
                   {canManage && (
                     <>
-                      <button type="button" className={cn(BTN_PRIMARY, "md:hidden")} onClick={() => setUploadOpen(true)} data-qris-upload-mobile="">
+                      <button type="button" className={cn(BTN_PRIMARY, "md:hidden")} onClick={() => setUploadOpen(true)} data-qris-upload-mobile="" data-tour="pembayaran-upload">
                         <Upload className="h-4 w-4" /> Ganti QRIS
                       </button>
                       <button
@@ -179,7 +179,7 @@ export function PaymentSettingsClient({
             <div className="rounded-[14px] border border-[rgba(15,76,58,0.10)] p-3.5">
               <p className="text-[12px] text-[#8A9792]">{OFFICIAL_BANK.method} · {OFFICIAL_BANK.bankName}</p>
               <div className="mt-1 flex items-center justify-between gap-2">
-                <p className="font-heading text-[18px] font-bold tabular-nums tracking-wide text-[#0F4C3A]" data-bank-number="">{OFFICIAL_BANK.accountNumber}</p>
+                <p className="font-heading text-[18px] font-bold tabular-nums tracking-wide text-[#0F4C3A]" data-bank-number="" data-tour="pembayaran-bank">{OFFICIAL_BANK.accountNumber}</p>
                 <button type="button" onClick={() => void copy(OFFICIAL_BANK.accountNumber, "Nomor rekening")} className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[#0F4C3A] hover:bg-[#EEF5F2]" aria-label="Salin nomor rekening BSI">
                   <Copy className="h-4 w-4" />
                 </button>
@@ -200,7 +200,7 @@ export function PaymentSettingsClient({
       </div>
 
       {canManage && (
-        <section className={cn(CARD, "p-4 md:p-6")} aria-labelledby="riwayat-qris" data-qris-audit="">
+        <section className={cn(CARD, "p-4 md:p-6")} aria-labelledby="riwayat-qris" data-qris-audit="" data-tour="pembayaran-audit">
           <h2 id="riwayat-qris" className="flex items-center gap-2 font-heading text-[16px] font-bold text-[#18221F]">
             <History className="h-5 w-5 text-[#0F4C3A]" /> Riwayat Perubahan QRIS
           </h2>

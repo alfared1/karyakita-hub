@@ -30,7 +30,7 @@ export function AcademyCmsClient({
   return (
     <div className="space-y-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="-mx-1 overflow-x-auto px-1 pb-0.5">
+        <div className="-mx-1 overflow-x-auto px-1 pb-0.5" data-tour="academy-tabs">
           <SegmentedControl
             className="flex-nowrap whitespace-nowrap"
             value={tab}
@@ -43,7 +43,7 @@ export function AcademyCmsClient({
           />
         </div>
         <a
-          href={ACADEMY_PUBLIC_URL}
+          href={ACADEMY_PUBLIC_URL} data-tour="academy-public"
           target="_blank"
           rel="noopener noreferrer"
           className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#0F4C3A] hover:underline"
@@ -53,9 +53,11 @@ export function AcademyCmsClient({
         </a>
       </div>
 
-      {tab === "peserta" && <ParticipantsTab initial={participants} permissions={permissions} />}
-      {tab === "prompt" && <PromptsTab initial={prompts} canManage={permissions.manageContent} />}
-      {tab === "video" && <VideosTab initial={videos} canManage={permissions.manageContent} />}
+      <div data-tour="academy-content">
+        {tab === "peserta" && <ParticipantsTab initial={participants} permissions={permissions} />}
+        {tab === "prompt" && <PromptsTab initial={prompts} canManage={permissions.manageContent} />}
+        {tab === "video" && <VideosTab initial={videos} canManage={permissions.manageContent} />}
+      </div>
     </div>
   );
 }

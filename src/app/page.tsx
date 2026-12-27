@@ -235,7 +235,7 @@ export default async function HomePage() {
       >
       <div className="space-y-6">
         {/* Banner Sambutan (.aurora-card) */}
-        <section className="aurora-card p-6 sm:p-7">
+        <section className="aurora-card p-6 sm:p-7" data-tour="home-hero">
           <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
             <div className="min-w-0 max-w-2xl space-y-2">
               {/* Mobile: satu baris badge yang bisa digeser; desktop: membungkus seperti semula */}
@@ -353,7 +353,7 @@ export default async function HomePage() {
         )}
 
         {/* Bento Grid 3 Kartu KPI */}
-        <section className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4">
+        <section className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4" data-tour="home-kpi">
           <Link
             href="/tugas"
             className="apple-card group p-5 max-md:rounded-2xl max-md:p-3.5 max-md:shadow-[0_2px_10px_-4px_rgba(15,76,58,0.08)] transition-all hover:border-black/[0.12] active:scale-[0.99]"
@@ -460,7 +460,7 @@ export default async function HomePage() {
         {/* Grid 2 Kolom (7:5) */}
         <section className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           {/* Kiri (7): Tugas Saya Pekan Ini */}
-          <div className="apple-card p-6 lg:col-span-7">
+          <div className="apple-card p-6 lg:col-span-7" data-tour="home-my-tasks">
             <div className="mb-4 flex items-center justify-between gap-3">
               <div>
                 <h3 className="font-heading text-[17px] font-semibold text-[#1D1D1F]">

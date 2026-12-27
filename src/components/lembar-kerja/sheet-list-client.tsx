@@ -147,7 +147,7 @@ export function SheetListClient({ initialSheets, canUseFinance }: { initialSheet
             Spreadsheet kolaboratif tim dengan rumus, checkbox, dropdown, dan Smart Chip anggota. Setiap tab bisa langsung dipakai sebagai sumber data di Studio Data.
           </p>
         </div>
-        <button type="button" className={cn(PRIMARY, "w-full md:w-auto")} onClick={() => create("blank")} disabled={busy !== null} data-sheet-create-blank="">
+        <button type="button" className={cn(PRIMARY, "w-full md:w-auto")} onClick={() => create("blank")} disabled={busy !== null} data-sheet-create-blank="" data-tour="lembar-create">
           {busy === "blank" ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Plus className="h-4 w-4" aria-hidden />}
           Lembar Kerja Kosong
         </button>
@@ -159,7 +159,7 @@ export function SheetListClient({ initialSheets, canUseFinance }: { initialSheet
         </p>
       )}
 
-      <section aria-labelledby="sheet-templates-title" className="space-y-3" data-sheet-templates="">
+      <section aria-labelledby="sheet-templates-title" className="space-y-3" data-sheet-templates="" data-tour="lembar-templates">
         <h3 id="sheet-templates-title" className="flex items-center gap-2 text-[13px] font-semibold uppercase tracking-wide text-[#4A5D56] dark:text-[#9DB0A8]">
           <LayoutTemplate className="h-4 w-4" strokeWidth={1.75} aria-hidden /> Template Siap Pakai (1-Klik)
         </h3>
@@ -185,7 +185,7 @@ export function SheetListClient({ initialSheets, canUseFinance }: { initialSheet
         <h3 id="sheet-list-title" className="sr-only">
           Daftar Lembar Kerja
         </h3>
-        <div className="no-scrollbar -mx-1 flex items-center gap-2 overflow-x-auto whitespace-nowrap px-1 pb-1" role="tablist" aria-label="Filter divisi" data-sheet-division-filters="">
+        <div className="no-scrollbar -mx-1 flex items-center gap-2 overflow-x-auto whitespace-nowrap px-1 pb-1" role="tablist" aria-label="Filter divisi" data-sheet-division-filters="" data-tour="lembar-filters">
           {[{ key: "ALL", label: "Semua" }, ...SHEET_DIVISIONS].map((d) => {
             const n = d.key === "ALL" ? sheets.length : counts.get(d.key) ?? 0;
             const active = division === d.key;
@@ -216,7 +216,7 @@ export function SheetListClient({ initialSheets, canUseFinance }: { initialSheet
             <p className="max-w-md text-[13.5px] text-[#4A5D56] dark:text-[#9DB0A8]">Mulai dari template di atas atau buat Lembar Kerja kosong.</p>
           </div>
         ) : (
-          <div className="grid gap-3.5 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid gap-3.5 sm:grid-cols-2 xl:grid-cols-3" data-tour="lembar-list">
             {shown.map((s) => (
               <article key={s.id} className="flex flex-col rounded-2xl border border-[#E2EAE6] bg-white p-5 shadow-[0_1px_2px_rgba(15,76,58,0.04)] hover:border-[#0F4C3A]/30 dark:border-[#1E332B] dark:bg-[#0F1D19]" data-sheet-card={s.id}>
                 <div className="flex flex-wrap items-center gap-1.5">

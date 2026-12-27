@@ -140,12 +140,15 @@ export function UnderlineTabs<T extends string>({
   onChange,
   ariaLabel,
   className,
+  tourKey,
 }: {
   tabs: { id: T; label: string; badge?: number; badgeTone?: "rose" | "amber" }[];
   value: T;
   onChange: (id: T) => void;
   ariaLabel: string;
   className?: string;
+  /** Sasaran Tur Singkat (atribut data-tour). */
+  tourKey?: string;
 }) {
   const { ref, edges } = useScrollEdges<HTMLDivElement>("x");
   const firstRun = useRef(true);
@@ -181,7 +184,7 @@ export function UnderlineTabs<T extends string>({
   );
 
   return (
-    <div className={cn("relative border-b border-[rgba(15,76,58,0.10)]", className)}>
+    <div className={cn("relative border-b border-[rgba(15,76,58,0.10)]", className)} data-tour={tourKey}>
       <div
         ref={ref}
         role="tablist"

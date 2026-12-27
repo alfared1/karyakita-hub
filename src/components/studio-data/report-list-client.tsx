@@ -131,9 +131,9 @@ export function ReportListClient({ initialReports, canEdit }: { initialReports: 
           )}
         </div>
       ) : (
-        <div className="grid gap-3.5 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-3.5 sm:grid-cols-2 xl:grid-cols-3" data-tour="studio-list">
           {reports.map((r) => (
-            <article key={r.id} className="relative flex flex-col rounded-2xl border border-[#E2EAE6] bg-white p-5 shadow-[0_1px_2px_rgba(15,76,58,0.04)] hover:border-[#0F4C3A]/30 dark:border-[#1E332B] dark:bg-[#0F1D19]" data-studio-report-card={r.id}>
+            <article key={r.id} className="relative flex flex-col rounded-2xl border border-[#E2EAE6] bg-white p-5 shadow-[0_1px_2px_rgba(15,76,58,0.04)] hover:border-[#0F4C3A]/30 dark:border-[#1E332B] dark:bg-[#0F1D19]" data-studio-report-card={r.id} data-tour="studio-card">
               <h3 className="font-heading text-[16px] font-semibold text-[#111C18] dark:text-[#F1F5F3]">{r.title}</h3>
               {r.description && <p className="mt-1 line-clamp-2 text-[13px] text-[#4A5D56] dark:text-[#9DB0A8]">{r.description}</p>}
               <dl className="mt-3 grid grid-cols-2 gap-y-1 text-[12.5px] text-[#4A5D56] dark:text-[#9DB0A8]">
@@ -199,7 +199,7 @@ const CREATE_PRIMARY =
 function CreateActions({ busy, onCreate, variant = "header" }: { busy: "blank" | "cbdo" | null; onCreate: (t: "blank" | "cbdo") => void; variant?: "header" | "empty" }) {
   const empty = variant === "empty";
   return (
-    <div className={cn("flex shrink-0 flex-col items-stretch gap-2.5 sm:flex-row sm:items-center", empty && "sm:justify-center")} data-studio-create-actions={variant}>
+    <div className={cn("flex shrink-0 flex-col items-stretch gap-2.5 sm:flex-row sm:items-center", empty && "sm:justify-center")} data-studio-create-actions={variant} data-tour="studio-create">
       <button
         type="button"
         className={CREATE_SECONDARY}

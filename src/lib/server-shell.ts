@@ -5,6 +5,7 @@ import { countStudioTrash } from "@/lib/studio-lifecycle";
 import { countSheetTrash } from "@/lib/sheet-lifecycle";
 import { canReviewSubmissions, pendingSubmissionCount } from "@/lib/finance-submissions";
 import { canWriteLedger } from "@/lib/finance-server";
+import { parseOnboardingState } from "@/lib/onboarding-state";
 
 /** Jumlah transaksi & kontrak sewa di Sampah Keuangan; 0 bila tabel belum ada atau kueri gagal. */
 async function countFinanceTrash(): Promise<number> {
@@ -79,9 +80,8 @@ export async function requirePageContext() {
 
   // Revocation: bila versi sesi di token tertinggal dari DB (Paksa Logout / reset),
   // arahkan ke logout resmi agar cookie dibersihkan.
-  const dbVersion = await prisma.user
-    .findUnique({ where: { id: matchedUser.id }, select: { sessionVersion: true } })
-    .then((u) => u?.sessionVersion ?? null);
+  const sessionRow = await prisma.user.findUnique({ where: { id: matchedUser.id }, select: { sessionVersion: true, onboardingState: true } });
+  const dbVersion = sessionRow?.sessionVersion ?? null;
   if (
     session.user.sessionVersion !== null &&
     session.user.sessionVersion !== undefined &&
@@ -122,6 +122,8 @@ export async function requirePageContext() {
       avatarColor: matchedUser.avatarColor,
       hasCompletedOnboarding: matchedUser.hasCompletedOnboarding,
       isCoFounder: matchedUser.isCoFounder,
+      // Status Panduan Halaman dari server → strip sambutan tidak berkedip saat hidrasi.
+      onboardingState: parseOnboardingState(sessionRow?.onboardingState),
     },
     activeSprint,
     sprints: sprints.map((s) => ({ id: s.id, title: s.title })),

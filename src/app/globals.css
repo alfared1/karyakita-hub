@@ -2,7 +2,7 @@
 @tailwind components;
 
 /* @dark-theme:start — dibuat oleh scripts/gen-dark-theme.mjs, jangan diedit manual */
-/* 360 aturan dari 447 kelas warna. */
+/* 364 aturan dari 453 kelas warna. */
 [data-mode="dark"] [class~="active:bg-[#0B3B2D]"]:not(:where(.kk-keep-light, .kk-keep-light *)):active { background-color: #15634D; }
 [data-mode="dark"] [class~="active:bg-[#F8FAF9]"]:not(:where(.kk-keep-light, .kk-keep-light *)):active { background-color: rgb(20 38 32); }
 [data-mode="dark"] [class~="active:bg-[#FEF2F2]"]:not(:where(.kk-keep-light, .kk-keep-light *)):active { background-color: rgb(248 113 113 / 0.14); }
@@ -141,9 +141,11 @@
 [data-mode="dark"] [class~="border-[#B9CCC3]"]:not(:where(.kk-keep-light, .kk-keep-light *)) { border-color: rgb(255 255 255 / 0.16); }
 [data-mode="dark"] [class~="border-[#CBD5D0]"]:not(:where(.kk-keep-light, .kk-keep-light *)) { border-color: rgb(255 255 255 / 0.1); }
 [data-mode="dark"] [class~="border-[#D8E6E0]"]:not(:where(.kk-keep-light, .kk-keep-light *)) { border-color: rgb(255 255 255 / 0.1); }
+[data-mode="dark"] [class~="border-[#E2E8F0]"]:not(:where(.kk-keep-light, .kk-keep-light *)) { border-color: rgb(255 255 255 / 0.1); }
 [data-mode="dark"] [class~="border-[#E2EAE6]"]:not(:where(.kk-keep-light, .kk-keep-light *)) { border-color: rgb(255 255 255 / 0.1); }
 [data-mode="dark"] [class~="border-[#E5ECE8]"]:not(:where(.kk-keep-light, .kk-keep-light *)) { border-color: rgb(255 255 255 / 0.1); }
 [data-mode="dark"] [class~="border-[#EDF2EF]"]:not(:where(.kk-keep-light, .kk-keep-light *)) { border-color: rgb(255 255 255 / 0.1); }
+[data-mode="dark"] [class~="border-[#EEF2F0]"]:not(:where(.kk-keep-light, .kk-keep-light *)) { border-color: rgb(255 255 255 / 0.1); }
 [data-mode="dark"] [class~="border-[#F1F5F3]"]:not(:where(.kk-keep-light, .kk-keep-light *)) { border-color: rgb(255 255 255 / 0.1); }
 [data-mode="dark"] [class~="border-[rgba(15,76,58,0.06)]"]:not(:where(.kk-keep-light, .kk-keep-light *)) { border-color: rgb(52 211 153 / 0.18); }
 [data-mode="dark"] [class~="border-[rgba(15,76,58,0.08)]"]:not(:where(.kk-keep-light, .kk-keep-light *)) { border-color: rgb(52 211 153 / 0.18); }
@@ -162,6 +164,7 @@
 [data-mode="dark"] [class~="border-black/10"]:not(:where(.kk-keep-light, .kk-keep-light *)) { border-color: rgb(255 255 255 / 0.14); }
 [data-mode="dark"] [class~="border-black/20"]:not(:where(.kk-keep-light, .kk-keep-light *)) { border-color: rgb(255 255 255 / 0.16); }
 [data-mode="dark"] [class~="border-emerald-200"]:not(:where(.kk-keep-light, .kk-keep-light *)) { border-color: rgb(52 211 153 / 0.28); }
+[data-mode="dark"] [class~="border-emerald-900/10"]:not(:where(.kk-keep-light, .kk-keep-light *)) { border-color: rgb(52 211 153 / 0.18); }
 [data-mode="dark"] [class~="border-rose-200"]:not(:where(.kk-keep-light, .kk-keep-light *)) { border-color: rgb(255 255 255 / 0.1); }
 [data-mode="dark"] [class~="border-rose-300"]:not(:where(.kk-keep-light, .kk-keep-light *)) { border-color: rgb(248 113 113 / 0.5); }
 [data-mode="dark"] [class~="border-rose-400"]:not(:where(.kk-keep-light, .kk-keep-light *)) { border-color: rgb(248 113 113 / 0.7); }
@@ -256,6 +259,7 @@
 [data-mode="dark"] [class~="hover:bg-black/10"]:not(:where(.kk-keep-light, .kk-keep-light *)):hover { background-color: rgb(255 255 255 / 0.15); }
 [data-mode="dark"] [class~="hover:bg-rose-50"]:not(:where(.kk-keep-light, .kk-keep-light *)):hover { background-color: rgb(248 113 113 / 0.14); }
 [data-mode="dark"] [class~="hover:bg-white"]:not(:where(.kk-keep-light, .kk-keep-light *)):hover { background-color: rgb(15 29 25); }
+[data-mode="dark"] [class~="hover:bg-white/70"]:not(:where(.kk-keep-light, .kk-keep-light *)):hover { background-color: rgb(15 29 25 / 0.7); }
 [data-mode="dark"] [class~="hover:bg-white/85"]:not(:where(.kk-keep-light, .kk-keep-light *)):hover { background-color: rgb(15 29 25 / 0.85); }
 [data-mode="dark"] [class~="hover:border-[#0F4C3A]"]:not(:where(.kk-keep-light, .kk-keep-light *)):hover { border-color: rgb(52 211 153 / 0.75); }
 [data-mode="dark"] [class~="hover:border-[#0F4C3A]/20"]:not(:where(.kk-keep-light, .kk-keep-light *)):hover { border-color: rgb(52 211 153 / 0.32); }
@@ -1019,4 +1023,11 @@ body:has([data-studio-root]) { page: studio; }
     #08110e calc(58px + env(safe-area-inset-top)),
     rgb(8 17 14 / 0) 100%
   );
+}
+
+/* Panduan Halaman: selama Tur Singkat berjalan, tombol mengambang (AI Asisten, FAB ponsel) disembunyikan
+   agar tidak menimpa sorotan maupun kartu tur. */
+html[data-kk-tour="on"] [data-floating-ai],
+html[data-kk-tour="on"] [data-mobile-fab] {
+  visibility: hidden !important;
 }

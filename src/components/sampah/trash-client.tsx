@@ -468,7 +468,7 @@ export function TrashClient({
   return (
     <div className="space-y-5">
       <div
-        data-trash-retention-banner=""
+        data-trash-retention-banner="" data-tour="sampah-retention"
         role="note"
         className="flex items-start gap-3 rounded-2xl border border-[#0F4C3A]/15 bg-[#EEF5F2] px-4 py-3.5 text-[13.5px] leading-relaxed text-[#0F4C3A] dark:border-[#1E332B] dark:bg-[#0F1D19] dark:text-[#A7D7C5]"
       >
@@ -489,7 +489,7 @@ export function TrashClient({
         className="grid w-full grid-cols-2 rounded-full border border-[#E2EAE6] bg-[#F1F5F3] p-1 sm:inline-grid sm:w-auto dark:border-[#1E332B] dark:bg-[#13241E]"
         role="group"
         aria-label="Sampah atau Arsip"
-        data-trash-views=""
+        data-trash-views="" data-tour="sampah-views"
       >
         {(
           [
@@ -527,7 +527,7 @@ export function TrashClient({
             className="no-scrollbar -mx-1 flex min-w-0 items-center gap-2 overflow-x-auto whitespace-nowrap px-1 py-0.5"
             role="group"
             aria-label={view === "archive" ? "Filter modul Arsip" : "Filter modul Sampah"}
-            data-trash-filters=""
+            data-trash-filters="" data-tour="sampah-filters"
           >
             {filterOptions.map((opt) => {
               const active = filter === opt.value;
@@ -602,7 +602,7 @@ export function TrashClient({
           Tidak ada item di {view === "archive" ? "Arsip" : "Sampah"} yang sesuai filter atau pencarian Anda.
         </div>
       ) : (
-        <div className="apple-card divide-y divide-black/[0.06] overflow-hidden dark:divide-[#1E332B]" data-trash-list="">
+        <div className="apple-card divide-y divide-black/[0.06] overflow-hidden dark:divide-[#1E332B]" data-trash-list="" data-tour="sampah-list">
           {combinedItems.map((entry) => {
             const key = entry.kind === "finance" ? `finance:${entry.id}` : `${entry.kind}:${entry.id}`;
             const isBusy = busyKey === key;
@@ -687,7 +687,7 @@ export function TrashClient({
                           type="button"
                           className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-[#0F4C3A] px-4 text-[13.5px] font-semibold text-white transition-colors hover:bg-[#15634D] disabled:opacity-60 dark:bg-[#10B981] dark:text-[#04140E] dark:hover:bg-[#34D399]"
                           disabled={rowBusy}
-                          data-trash-restore=""
+                          data-trash-restore="" data-tour="sampah-restore"
                           onClick={() => handleRestore(dk, r.id, r.title)}
                         >
                           <ArchiveRestore className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden />

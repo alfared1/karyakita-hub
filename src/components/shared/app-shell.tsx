@@ -38,6 +38,10 @@ import { TaskCreatedToast, announceTaskCreated } from "@/components/tugas/task-c
 import type { ShareableTask } from "@/lib/shareTaskToWhatsApp";
 import { KaryaLogo } from "@/components/shared/karya-logo";
 import { FirstRunOnboarding } from "@/components/FirstRunOnboarding";
+import { OPEN_GUIDE_EVENT, OnboardingProvider } from "@/components/onboarding/OnboardingProvider";
+import { PageWelcomeStrip } from "@/components/onboarding/PageWelcomeStrip";
+import { HelpTriggerButton } from "@/components/onboarding/HelpTriggerButton";
+import type { OnboardingState } from "@/lib/onboarding-state";
 import { LogoutConfirmDialog } from "@/components/auth/logout-dialog";
 import { TaskCreateDialog, type TaskComposerPrefill } from "@/components/tugas/task-create-dialog";
 import { QUICK_TASK_EVENT, type QuickTaskRequest } from "@/lib/quick-task-event";
@@ -69,6 +73,7 @@ interface AppShellProps {
     division: string;
     avatarColor: string;
     isCoFounder?: boolean;
+    onboardingState?: OnboardingState;
   };
   activeSprint?: {
     id: string;
@@ -189,6 +194,11 @@ export function AppShell({
     setTimeout(() => {
       setToastMessage((prev) => (prev === message ? null : prev));
     }, 3600);
+  }
+
+  function openGuideDrawer() {
+    setMobileMenuOpen(false);
+    window.dispatchEvent(new Event(OPEN_GUIDE_EVENT));
   }
 
   function handleReplayGuide() {
@@ -418,9 +428,9 @@ export function AppShell({
           }
           items={[
             {
-              label: "Panduan Singkat",
+              label: "Panduan Halaman",
               icon: <Compass className="h-4 w-4 text-[#0F4C3A]" strokeWidth={1.75} />,
-              onSelect: handleReplayGuide,
+              onSelect: openGuideDrawer,
             },
             {
               label: "Halaman Publik",
@@ -447,6 +457,13 @@ export function AppShell({
   );
 
   return (
+    <OnboardingProvider
+      userId={user.id}
+      role={user.role}
+      isCoFounder={!!user.isCoFounder}
+      initialState={user.onboardingState}
+      onReplayWelcome={handleReplayGuide}
+    >
     <div className="min-h-screen overflow-x-hidden supports-[overflow:clip]:overflow-x-clip">
       <AutoLiveSync />
       {navigatingHref && (
@@ -580,6 +597,7 @@ export function AppShell({
                 {ROLE_META[user.role]?.label ?? user.role}
               </span>
             </div>
+            <HelpTriggerButton />
             <Button
               type="button"
               variant="liquidGlass"
@@ -587,6 +605,7 @@ export function AppShell({
               size="sm"
               onClick={() => setSearchOpen(true)}
               aria-label="Pencarian Cepat"
+              data-tour="shell-search"
               className="px-3 text-[#6E6E73] hover:text-[#1D1D1F]"
             >
               <Search className="h-3.5 w-3.5" strokeWidth={1.75} />
@@ -608,6 +627,7 @@ export function AppShell({
               }}
               className="px-3.5"
               data-header-new-task=""
+              data-tour="tugas-new"
             >
               <Plus className="h-4 w-4" strokeWidth={1.75} />
               <span className="hidden sm:inline">Tambah Tugas</span>
@@ -628,6 +648,7 @@ export function AppShell({
         )}
 
         <main ref={mainRef} className="mx-auto w-full max-w-6xl flex-1 px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-5 sm:px-6 md:pt-6 md:pb-24 lg:px-8 lg:pb-10 print:max-w-none print:p-0">
+          <PageWelcomeStrip />
           {children}
         </main>
       </div>
@@ -653,7 +674,7 @@ export function AppShell({
         trashCount={trashCount}
         exam={activeSprint ? { checked: examMode, disabled: !canToggleExam, loading: togglingExam, onToggle: handleToggleExam } : null}
         onNavigate={startRouteFeedback}
-        onGuide={handleReplayGuide}
+        onGuide={openGuideDrawer}
         onLogout={() => setLogoutOpen(true)}
       />
 
@@ -702,5 +723,6 @@ export function AppShell({
 
       <FloatingAIAssistant fabVisible={fabVisible} />
     </div>
+    </OnboardingProvider>
   );
 }

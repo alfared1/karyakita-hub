@@ -296,7 +296,7 @@ export function TeamClient({
       )}
 
       {isSuperAdmin && (
-        <section className="apple-card flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5" data-team-admin-bar="">
+        <section className="apple-card flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5" data-team-admin-bar="" data-tour="tim-admin">
           <div className="min-w-0">
             <p className="font-heading text-[15px] font-semibold text-[#1D1D1F]">Kelola Anggota Tim</p>
             <p className="mt-0.5 text-[13px] text-[#6E6E73]">
@@ -325,7 +325,7 @@ export function TeamClient({
       )}
 
       {/* Ringkasan 5 Layanan KaryaKita */}
-      <section className="aurora-card p-5 sm:p-6 space-y-4">
+      <section className="aurora-card p-5 sm:p-6 space-y-4" data-tour="tim-services">
         <div className="flex items-center gap-2 text-[#0F4C3A]">
           <Layers className="h-[18px] w-[18px]" strokeWidth={1.75} />
           <h3 className="font-heading text-[16px] font-semibold text-[#1D1D1F]">
@@ -370,7 +370,7 @@ export function TeamClient({
           return (
             <div
               key={member.id}
-              data-member-card={member.name}
+              data-member-card={member.name} data-tour="tim-members"
               data-member-active={member.isActive ? "true" : "false"}
               className={`apple-card flex flex-col justify-between p-5 sm:p-6 ${member.isActive ? "" : "opacity-70"}`}
             >
@@ -742,7 +742,7 @@ export function TeamClient({
       )}
 
       {/* Ringkasan Hak Akses */}
-      <div className="apple-card p-6">
+      <div className="apple-card p-6" data-tour="tim-roles">
         <div className="mb-4 flex items-center gap-2.5">
           <Shield className="h-5 w-5 text-[#0F4C3A]" strokeWidth={1.75} />
           <div>

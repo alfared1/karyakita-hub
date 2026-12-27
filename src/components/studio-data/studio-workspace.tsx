@@ -439,7 +439,7 @@ export function StudioWorkspace({
   return (
     <div className="space-y-4" data-studio-root="" data-studio-mode={edit ? "edit" : "view"}>
       {/* ── Kartu kontrol terpadu: judul & aksi, mode, tab halaman, kontrol edit, filter ── */}
-      <div className="rounded-2xl border border-[#E2EAE6] bg-white p-3 sm:p-4 print:hidden dark:border-[#1E332B] dark:bg-[#0F1D19]" data-studio-toolbar="">
+      <div className="rounded-2xl border border-[#E2EAE6] bg-white p-3 sm:p-4 print:hidden dark:border-[#1E332B] dark:bg-[#0F1D19]" data-studio-toolbar="" data-tour="studio-toolbar">
         {/* Baris 1: kembali + judul (+ status simpan) | mode (desktop) + Ekspor PDF */}
         <div className="flex flex-wrap items-center gap-2 lg:flex-nowrap">
           <Link href="/studio-data" className={cn(ICON_BTN, "order-1 h-10 w-10 shrink-0 sm:h-11 sm:w-11")} aria-label="Kembali ke daftar laporan" data-studio-back="">
@@ -485,7 +485,7 @@ export function StudioWorkspace({
               className="order-4 grid w-full grid-cols-2 rounded-full border border-[#E2EAE6] bg-[#F1F5F3] p-1 lg:order-3 lg:inline-grid lg:w-auto dark:border-[#1E332B] dark:bg-[#13241E]"
               role="group"
               aria-label="Mode laporan"
-              data-studio-mode-toggle=""
+              data-studio-mode-toggle="" data-tour="studio-mode"
             >
               {(
                 [
@@ -520,7 +520,7 @@ export function StudioWorkspace({
             className="order-3 inline-flex min-h-[40px] shrink-0 items-center justify-center gap-1.5 rounded-full border border-[#E2EAE6] bg-white px-3 text-[13.5px] font-medium text-[#1F2A27] transition-colors hover:border-[#0F4C3A]/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/30 sm:min-h-[44px] sm:px-4 lg:order-4 dark:border-[#1E332B] dark:bg-[#0F1D19] dark:text-[#E6EEEA]"
             onClick={() => window.print()}
             aria-label="Ekspor PDF"
-            data-studio-print=""
+            data-studio-print="" data-tour="studio-print"
           >
             <FileDown className="h-4 w-4" strokeWidth={1.75} aria-hidden />
             <span className="sm:hidden">PDF</span>
@@ -635,7 +635,7 @@ export function StudioWorkspace({
         )}
 
         {/* Baris 3: filter interaktif (grid 2 kolom sama lebar di mobile) */}
-        <div className="mt-3 grid grid-cols-2 gap-2.5 border-t border-[#EDF2EF] pt-3 lg:flex lg:flex-wrap lg:items-center lg:gap-2 dark:border-[#1B2E27]" data-studio-filters="">
+        <div className="mt-3 grid grid-cols-2 gap-2.5 border-t border-[#EDF2EF] pt-3 lg:flex lg:flex-wrap lg:items-center lg:gap-2 dark:border-[#1B2E27]" data-studio-filters="" data-tour="studio-filters">
           <label className="min-w-0">
             <span className="sr-only">Rentang tanggal</span>
             <select className={cn(FILTER_SELECT, "lg:w-auto")} value={preset} onChange={(e) => choosePreset(e.target.value as BiDatePreset)} data-filter-date-preset="">
@@ -747,7 +747,7 @@ export function StudioWorkspace({
       >
         <div
           className={cn("relative min-w-0", report.layoutMode === "SLIDE_16_9" && "rounded-3xl border border-[#E2EAE6] bg-[#F8FAF9] p-4 dark:border-[#1E332B] dark:bg-[#0B1714] print:border-0 print:bg-transparent print:p-0")}
-          data-studio-canvas=""
+          data-studio-canvas="" data-tour="studio-canvas"
           data-layout={report.layoutMode}
           style={report.layoutMode === "SLIDE_16_9" ? { aspectRatio: "16 / 9", overflow: "auto" } : undefined}
           onClick={(e) => {

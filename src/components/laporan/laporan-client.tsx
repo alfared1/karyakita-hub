@@ -114,7 +114,7 @@ export function LaporanClient({
             </span>
           </div>
           <p
-            data-verified-stamp=""
+            data-verified-stamp="" data-tour="laporan-stamp"
             className="mt-2 inline-flex max-w-full items-center gap-1.5 rounded-full border border-[#0F4C3A]/15 bg-white px-2.5 py-1 text-[12px] font-medium leading-snug text-[#0F4C3A]"
           >
             <ShieldCheck className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
@@ -132,7 +132,7 @@ export function LaporanClient({
           )}
         </div>
         {/* Mobile: Ajukan penuh 1 baris, lalu Periode + Cetak 50/50; desktop: ringkas sebaris */}
-        <div className="grid w-full grid-cols-2 gap-2.5 md:flex md:w-auto md:flex-wrap md:items-center md:gap-2" data-laporan-actions="">
+        <div className="grid w-full grid-cols-2 gap-2.5 md:flex md:w-auto md:flex-wrap md:items-center md:gap-2" data-laporan-actions="" data-tour="laporan-actions">
           <button
             type="button"
             onClick={() => setFormOpen(true)}
@@ -250,7 +250,7 @@ export function LaporanClient({
         </div>
       </section>
 
-      <section className={cn(CARD, "p-5 print:break-inside-avoid")} data-syirkah-card="">
+      <section className={cn(CARD, "p-5 print:break-inside-avoid")} data-syirkah-card="" data-tour="laporan-syirkah">
         <SectionTitle
           title="Transparansi Syirkah ‘Abdan"
           desc="100% Zero-Cash Bootstrapping (BAB 7) · modal tunai awal Rp0, tanpa utang · dihitung otomatis, baca saja"
@@ -287,7 +287,7 @@ export function LaporanClient({
             ))}
           </dl>
         </div>
-        <div className={cn(CARD, "p-5 print:break-inside-avoid")} data-projection-card="">
+        <div className={cn(CARD, "p-5 print:break-inside-avoid")} data-projection-card="" data-tour="laporan-projection">
           <SectionTitle title="Target Proyeksi 3 Bulan (BAB 9)" desc={p.months.length ? `Bulan 1–3: ${p.months.map(monthShort).join(", ")}` : "Belum ada transaksi"} />
           <div className="mt-4 space-y-4">
             {[
