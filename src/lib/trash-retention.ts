@@ -8,7 +8,7 @@ export interface TrashPurgeSummary {
   ok: true;
   retentionDays: number;
   cutoffDate: string;
-  purged: { tasks: number; leads: number; studioReports: number; sheetWorkbooks: number };
+  purged: { tasks: number; leads: number; studioReports: number; sheetWorkbooks: number; profitShareDrafts: number };
   total: number;
   /** Sampah Keuangan (transaksi & kontrak sewa) sengaja tidak ikut dihapus otomatis. */
   financeExcluded: true;
@@ -24,18 +24,20 @@ export async function purgeExpiredTrash(now: Date = new Date()): Promise<TrashPu
   const expired = { deletedAt: { not: null, lte: cutoff } };
   // Arsip (deletedAt IS NULL) tidak pernah cocok dengan filter ini. Halaman & komponen laporan ikut terhapus (Cascade).
   // Tab, riwayat versi, dan kehadiran Lembar Kerja juga ikut terhapus (Cascade).
-  const [tasks, leads, studioReports, sheetWorkbooks] = await prisma.$transaction([
+  // Draf Bagi Hasil Syirkah yang dihapus (hanya status DRAFT; rincian & alokasi ikut terhapus lewat Cascade).
+  const [tasks, leads, studioReports, sheetWorkbooks, profitShareDrafts] = await prisma.$transaction([
     prisma.task.deleteMany({ where: expired }),
     prisma.clientLead.deleteMany({ where: expired }),
     prisma.biReport.deleteMany({ where: expired }),
     prisma.sheetWorkbook.deleteMany({ where: expired }),
+    prisma.profitShareRecord.deleteMany({ where: { ...expired, status: "DRAFT" } }),
   ]);
   return {
     ok: true,
     retentionDays: TRASH_RETENTION_DAYS,
     cutoffDate: cutoff.toISOString(),
-    purged: { tasks: tasks.count, leads: leads.count, studioReports: studioReports.count, sheetWorkbooks: sheetWorkbooks.count },
-    total: tasks.count + leads.count + studioReports.count + sheetWorkbooks.count,
+    purged: { tasks: tasks.count, leads: leads.count, studioReports: studioReports.count, sheetWorkbooks: sheetWorkbooks.count, profitShareDrafts: profitShareDrafts.count },
+    total: tasks.count + leads.count + studioReports.count + sheetWorkbooks.count + profitShareDrafts.count,
     financeExcluded: true,
   };
 }

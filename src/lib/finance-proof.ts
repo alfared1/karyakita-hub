@@ -52,5 +52,8 @@ export async function canViewProof(user: { id: string; role: Role | string }, pr
   if (user.role === Role.SUPER_ADMIN || user.role === Role.FINANCE_ADMIN) return true;
   if (proof.uploadedById === user.id) return true;
   const own = await prisma.financeRecord.count({ where: { createdById: user.id, proofUrl: proofPath(proof.id) } });
-  return own > 0;
+  if (own > 0) return true;
+  // Bukti transfer Bagi Hasil Syirkah: penerima porsi boleh melihat bukti pencairannya sendiri.
+  const payout = await prisma.profitShareAllocation.count({ where: { userId: user.id, transferProofUrl: proofPath(proof.id) } });
+  return payout > 0;
 }

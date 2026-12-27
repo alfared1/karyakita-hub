@@ -12,6 +12,7 @@ import {
   Compass,
   ExternalLink,
   FileBarChart2,
+  HandCoins,
   QrCode,
   GraduationCap,
   Sheet,
@@ -67,6 +68,7 @@ interface AppShellProps {
     role: Role;
     division: string;
     avatarColor: string;
+    isCoFounder?: boolean;
   };
   activeSprint?: {
     id: string;
@@ -80,7 +82,7 @@ interface AppShellProps {
   financePendingCount?: number;
 }
 
-const NAV_ITEMS: Array<{ href: string; label: string; mobileLabel: string; icon: React.ElementType; roles?: Role[] }> = [
+const NAV_ITEMS: Array<{ href: string; label: string; mobileLabel: string; icon: React.ElementType; roles?: Role[]; coFounderOnly?: boolean }> = [
   { href: "/", label: "Beranda", mobileLabel: "Beranda", icon: Home },
   { href: "/tugas", label: "Papan Tugas", mobileLabel: "Tugas", icon: CheckSquare },
   { href: "/tim", label: "Program Kerja Tim", mobileLabel: "Tim", icon: Users },
@@ -88,6 +90,8 @@ const NAV_ITEMS: Array<{ href: string; label: string; mobileLabel: string; icon:
   // Satu alur keuangan: Pembukuan (baca-tulis + Persetujuan Kas, khusus CEO & CFO) dan Laporan Keuangan (semua Co-Founder).
   { href: "/spreadsheets", label: "Pembukuan", mobileLabel: "Pembukuan", icon: Sheet, roles: [Role.SUPER_ADMIN, Role.FINANCE_ADMIN] },
   { href: "/laporan-keuangan", label: "Laporan Keuangan", mobileLabel: "Laporan", icon: FileBarChart2 },
+  // Bagi Hasil Syirkah: 7 Co-Founder (slip & ledger transparan) + CEO & CFO (Maker-Checker).
+  { href: "/bagi-hasil", label: "Bagi Hasil Syirkah", mobileLabel: "Bagi Hasil", icon: HandCoins, coFounderOnly: true },
   { href: "/studio-data", label: "Studio Data", mobileLabel: "Studio", icon: PieChartIcon },
   { href: "/lembar-kerja", label: "Lembar Kerja", mobileLabel: "Lembar", icon: Table2 },
   { href: "/pengaturan-pembayaran", label: "Pengaturan Pembayaran", mobileLabel: "Pembayaran", icon: QrCode },
@@ -239,7 +243,11 @@ export function AppShell({
     }
   }
 
-  const visibleNav = NAV_ITEMS.filter((item) => !item.roles || item.roles.includes(user.role));
+  const visibleNav = NAV_ITEMS.filter(
+    (item) =>
+      (!item.roles || item.roles.includes(user.role)) &&
+      (!item.coFounderOnly || user.isCoFounder || user.role === Role.SUPER_ADMIN || user.role === Role.FINANCE_ADMIN)
+  );
   const currentNav = pathname.startsWith("/sampah")
     ? { label: "Sampah & Arsip" }
     : visibleNav.find((item) =>

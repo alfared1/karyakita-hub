@@ -121,6 +121,7 @@ export async function requirePageContext() {
       division: matchedUser.division,
       avatarColor: matchedUser.avatarColor,
       hasCompletedOnboarding: matchedUser.hasCompletedOnboarding,
+      isCoFounder: matchedUser.isCoFounder,
     },
     activeSprint,
     sprints: sprints.map((s) => ({ id: s.id, title: s.title })),

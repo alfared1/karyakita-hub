@@ -93,6 +93,10 @@ model User {
   sheetRevisions               SheetRevision[]      @relation("SheetRevisionAuthor")
   sheetPresences               SheetPresence[]      @relation("SheetPresenceUser")
   sheetComments                SheetCellComment[]   @relation("SheetCommentAuthor")
+  profitSharesCreated          ProfitShareRecord[]  @relation("ProfitShareMaker")
+  profitSharesSubmitted        ProfitShareRecord[]  @relation("ProfitShareSubmitter")
+  profitSharesApproved         ProfitShareRecord[]  @relation("ProfitShareChecker")
+  profitShareAllocations       ProfitShareAllocation[] @relation("ProfitShareRecipient")
   createdAt                    DateTime             @default(now())
 }
 
@@ -845,4 +849,143 @@ model SheetCellComment {
   updatedAt  DateTime      @updatedAt
 
   @@index([workbookId, tabId, cellKey])
+}
+
+// ── Bagi Hasil Syirkah 'Abdan per proyek (Opsi B 40/20/20/20) ────────────────
+// Semua nominal Rupiah bilangan bulat; selisih pembulatan selalu masuk Kas Studio.
+
+enum ProfitShareProjectType {
+  SINGLE
+  BUNDLING
+  RECURRING_SETUP
+  RECURRING_MONTHLY
+}
+
+enum ProfitSharePaymentStage {
+  DP_50
+  FINAL_SETTLEMENT
+  FULL_PAID
+}
+
+enum ProfitShareStatus {
+  DRAFT
+  PENDING_APPROVAL
+  APPROVED_LOCKED
+  DISBURSED
+}
+
+enum ProfitShareRecipientType {
+  FOUNDER
+  ZAKAT
+  STUDIO_KAS
+}
+
+enum ProfitShareRoleCategory {
+  EXECUTOR
+  CLOSER
+  COFOUNDER_POOL
+  ZAKAT
+  STUDIO_KAS
+}
+
+enum SyirkahPoolMode {
+  NON_PARTICIPANTS
+  ALL_ACTIVE_FOUNDERS
+}
+
+/// Pengaturan rasio dinamis (satu baris, id "default"). Total 5 porsi wajib tepat 100%.
+model SyirkahConfig {
+  id                    String          @id @default("default")
+  executorPct           Float           @default(40.0)
+  closerPct             Float           @default(20.0)
+  cofounderPoolPct      Float           @default(20.0)
+  zakatPct              Float           @default(2.5)
+  studioReservePct      Float           @default(17.5)
+  recurringCloserPct    Float           @default(10.0)
+  recurringCloserMonths Int             @default(12)
+  poolDistributionMode  SyirkahPoolMode @default(NON_PARTICIPANTS)
+  updatedById           String?
+  updatedAt             DateTime        @updatedAt
+}
+
+/// Header perhitungan bagi hasil satu tahap pembayaran proyek. configSnapshotJson membekukan rasio saat dibuat.
+model ProfitShareRecord {
+  id                   String                  @id @default(cuid())
+  title                String
+  clientName           String
+  projectType          ProfitShareProjectType
+  paymentStage         ProfitSharePaymentStage
+  grossRevenue         Int
+  atCostExpense        Int
+  netProfit            Int
+  isOrganicClient      Boolean                 @default(false)
+  recurringMonthNumber Int?
+  configSnapshotJson   Json
+  /// Masukan form (pelaksana, closer, keaktifan) agar perhitungan bisa diulang persis.
+  inputJson            Json
+  status               ProfitShareStatus       @default(DRAFT)
+  createdById          String
+  createdBy            User                    @relation("ProfitShareMaker", fields: [createdById], references: [id], onDelete: Restrict)
+  submittedById        String?
+  submittedBy          User?                   @relation("ProfitShareSubmitter", fields: [submittedById], references: [id], onDelete: Restrict)
+  submittedAt          DateTime?
+  approvedById         String?
+  approvedBy           User?                   @relation("ProfitShareChecker", fields: [approvedById], references: [id], onDelete: Restrict)
+  approvedAt           DateTime?
+  disbursedAt          DateTime?
+  /// DP 50%: porsi tim ditahan sampai pelunasan & BAST, kecuali dilepas lewat Maker-Checker.
+  payoutReleased       Boolean                 @default(false)
+  revisionNote         String?
+  handoverNotes        String?
+  linkedBookkeepingIds Json?
+  historyJson          Json                    @default("[]")
+  deletedAt            DateTime?
+  deletedById          String?
+  createdAt            DateTime                @default(now())
+  updatedAt            DateTime                @updatedAt
+  lineItems            ProfitShareLineItem[]
+  allocations          ProfitShareAllocation[]
+
+  @@index([status, deletedAt])
+  @@index([createdAt])
+}
+
+model ProfitShareLineItem {
+  id                 String            @id @default(cuid())
+  recordId           String
+  record             ProfitShareRecord @relation(fields: [recordId], references: [id], onDelete: Cascade)
+  serviceUnit        String
+  grossAfterDiscount Int
+  atCostAmount       Int
+  netAmount          Int
+  order              Int               @default(0)
+
+  @@index([recordId])
+}
+
+model ProfitShareAllocation {
+  id               String                   @id @default(cuid())
+  recordId         String
+  record           ProfitShareRecord        @relation(fields: [recordId], references: [id], onDelete: Cascade)
+  recipientType    ProfitShareRecipientType
+  userId           String?
+  user             User?                    @relation("ProfitShareRecipient", fields: [userId], references: [id], onDelete: Restrict)
+  roleCategory     ProfitShareRoleCategory
+  serviceUnit      String?
+  weightPct        Float
+  effectivePct     Float
+  amountIdr        Int
+  isActiveSyirkah  Boolean                  @default(true)
+  inactiveReason   String?
+  note             String?
+  /// Porsi tim pada tahap DP 50% (menunggu pelunasan & BAST).
+  held             Boolean                  @default(false)
+  transferProofUrl String?
+  paidAt           DateTime?
+  paidById         String?
+  ledgerTxnId      String?
+  order            Int                      @default(0)
+
+  @@index([recordId])
+  @@index([userId, paidAt])
 }
