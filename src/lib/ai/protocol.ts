@@ -15,7 +15,6 @@ export const AI_SCOPE_LABEL: Record<AiScope, string> = {
 export type AiErrorCode =
   | "auth"
   | "config"
-  | "billing"
   | "quota"
   | "rate_limit"
   | "too_large"
