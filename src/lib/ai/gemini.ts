@@ -42,8 +42,9 @@ function toContents(messages: AiRequestMessage[]): Content[] {
   return out;
 }
 
-const ERRORS: Record<"config" | "quota" | "blocked" | "interrupted" | "unavailable" | "too_large", [string, boolean]> = {
-  config: ["Kunci API AI ditolak oleh Google. Minta Alfatih memeriksa GEMINI_API_KEY di Vercel.", false],
+const ERRORS: Record<"config" | "billing" | "quota" | "blocked" | "interrupted" | "unavailable" | "too_large", [string, boolean]> = {
+  config: ["Layanan AI belum aktif untuk kunci API saat ini. Hubungi admin Hub agar memeriksa konfigurasi AI di server.", false],
+  billing: ["Layanan AI sedang belum bisa dipakai karena penagihan akun penyedia belum aktif. Hubungi admin Hub untuk mengaktifkan paket berbayar.", false],
   quota: ["Kuota layanan AI sedang habis. Tunggu sebentar, lalu coba lagi.", true],
   blocked: ["Permintaan ini tidak bisa dijawab karena kebijakan keamanan model. Coba ubah kalimatnya.", false],
   interrupted: ["Jawaban terputus di tengah jalan. Coba lagi untuk mendapatkan jawaban utuh.", true],
@@ -57,7 +58,8 @@ function errorEvent(code: keyof typeof ERRORS): AiStreamEvent {
 }
 
 function classify(status: number, body: string): keyof typeof ERRORS {
-  if (status === 401 || status === 403 || /API_KEY_INVALID|API key not valid/i.test(body)) return "config";
+  if (status === 401 || /API_KEY_INVALID|API key not valid/i.test(body)) return "config";
+  if (status === 403 || /billing|PERMISSION_DENIED|paid tier/i.test(body)) return "billing";
   if (status === 429) return "quota";
   if (status === 413 || /exceeds the maximum number of tokens|payload size/i.test(body)) return "too_large";
   return "unavailable";
@@ -86,7 +88,6 @@ async function* readSse(body: ReadableStream<Uint8Array>): AsyncGenerator<Gemini
 }
 
 type ErrorKey = keyof typeof ERRORS;
-type Opened = { chunk: GeminiChunk; rest: AsyncGenerator<GeminiChunk> } | { error: ErrorKey; skipModel: boolean };
 
 interface Attempt {
   model: string;
@@ -96,6 +97,38 @@ interface Attempt {
 }
 
 const partsOf = (chunk: GeminiChunk) => (chunk.candidates?.[0]?.content?.parts ?? []).filter((p) => p.text);
+
+/**
+ * Payload per model: gemini-4-neon memakai thinkingConfig.thinkingLevel (tanpa MINIMAL),
+ * sedangkan gemini-2.5-* memakai thinkingBudget. Explicit caching tidak dipakai (tidak didukung
+ * gemini-4-neon). temperature/topP/topK sengaja tidak dikirim.
+ */
+function buildPayload(model: string, config: AiModeConfig, system: string, messages: AiRequestMessage[]): string {
+  const thinking = /gemini-2\.5/i.test(model)
+    ? { thinkingBudget: config.thinkingLevel === "HIGH" || config.thinkingLevel === "XHIGH" ? 24_576 : 0 }
+    : { thinkingLevel: config.thinkingLevel, includeThoughts: true };
+  return JSON.stringify({
+    systemInstruction: { parts: [{ text: system }] },
+    contents: toContents(messages),
+    generationConfig: {
+      maxOutputTokens: config.maxOutputTokens,
+      thinkingConfig: thinking,
+    },
+  });
+}
+
+const RETRY_STATUSES = new Set([429, 503]);
+const RETRY_DELAY_MS = 700;
+
+type OpenedErr = { error: ErrorKey; skipModel: boolean; retryable: boolean };
+type Opened = { chunk: GeminiChunk; rest: AsyncGenerator<GeminiChunk> } | OpenedErr;
+
+interface Attempt {
+  model: string;
+  /** Selesai saat potongan berguna pertama tiba, atau saat percobaan gagal. Tidak pernah reject. */
+  opened: Promise<Opened>;
+  close: () => void;
+}
 
 function openAttempt(model: string, payload: string, apiKey: string, config: AiModeConfig, signal: AbortSignal, remaining: number): Attempt {
   const controller = new AbortController();
@@ -131,8 +164,8 @@ function openAttempt(model: string, payload: string, apiKey: string, config: AiM
       if (!res.ok || !res.body) {
         const detail = await res.text().catch(() => "");
         console.warn(`[Asisten AI] ${model} HTTP ${res.status}: ${detail.replace(/\s+/g, " ").slice(0, 200)}`);
-        // 5xx biasanya sementara; 4xx (kuota, model tidak ada) tidak berubah dalam hitungan detik.
-        return { error: classify(res.status, detail), skipModel: res.status < 500 };
+        const error = classify(res.status, detail);
+        return { error, skipModel: res.status < 500, retryable: RETRY_STATUSES.has(res.status) };
       }
       const rest = chunks(res.body);
       for (;;) {
@@ -144,7 +177,7 @@ function openAttempt(model: string, payload: string, apiKey: string, config: AiM
       }
     } catch (err) {
       if (!signal.aborted) console.warn(`[Asisten AI] ${model} gagal: ${err instanceof Error ? err.message : String(err)}`);
-      return { error: "unavailable", skipModel: false };
+      return { error: "unavailable", skipModel: false, retryable: false };
     }
   })();
 
@@ -169,25 +202,21 @@ export async function* streamGemini(opts: {
 }): AsyncGenerator<AiStreamEvent> {
   const { apiKey, config, system, signal } = opts;
   const deadline = Date.now() + AI_TOTAL_BUDGET_MS;
-  const payload = JSON.stringify({
-    systemInstruction: { parts: [{ text: system }] },
-    contents: toContents(opts.messages),
-    generationConfig: {
-      maxOutputTokens: config.maxOutputTokens,
-      thinkingConfig: { thinkingLevel: config.thinkingLevel, includeThoughts: true },
-    },
-  });
+  // Rantai model: model utama (env / GEMINI_MODEL), lalu GEMINI_FALLBACK_MODEL.
+  const models = [...new Set([config.envModel, config.primaryModel, config.fallbackModel].map((m) => m?.trim()).filter((m): m is string => Boolean(m)))];
+  const payloads = new Map(models.map((m) => [m, buildPayload(m, config, system, opts.messages)]));
 
-  let queue = [...config.models];
+  let queue = [...models];
   let secondRound = false;
   const skipped = new Set<string>();
+  const retried = new Set<string>();
   let lastError: ErrorKey = "unavailable";
   let pending: Attempt[] = [];
 
   const hasTime = () => !signal.aborted && deadline - Date.now() > 3_000;
   const launch = () => {
     const model = queue.shift()!;
-    pending.push(openAttempt(model, payload, apiKey, config, signal, deadline - Date.now()));
+    pending.push(openAttempt(model, payloads.get(model)!, apiKey, config, signal, deadline - Date.now()));
   };
 
   try {
@@ -196,7 +225,7 @@ export async function* streamGemini(opts: {
         if (!queue.length) {
           if (secondRound) break;
           secondRound = true;
-          queue = config.models.filter((m) => !skipped.has(m));
+          queue = models.filter((m) => !skipped.has(m));
           if (!queue.length) break;
           await sleep(RETRY_PAUSE_MS);
           if (!hasTime()) break;
@@ -219,8 +248,15 @@ export async function* streamGemini(opts: {
       if ("error" in result) {
         attempt.close();
         lastError = result.error;
-        if (result.error === "config" || result.error === "too_large") break;
-        if (result.skipModel) skipped.add(attempt.model);
+        if (result.error === "billing" || result.error === "config" || result.error === "too_large") break;
+        // 503/429: retry singkat 1x untuk model yang sama, lalu pindah ke cadangan.
+        if (result.retryable && !retried.has(attempt.model) && hasTime()) {
+          retried.add(attempt.model);
+          await sleep(RETRY_DELAY_MS);
+          if (hasTime()) queue.unshift(attempt.model);
+          continue;
+        }
+        if (result.skipModel || retried.has(attempt.model)) skipped.add(attempt.model);
         continue;
       }
 
@@ -260,7 +296,7 @@ export async function* streamGemini(opts: {
       }
       if (answered) {
         yield finish
-          ? { type: "done", model: attempt.model, truncated: finish === "MAX_TOKENS", fallback: attempt.model !== config.models[0] }
+          ? { type: "done", model: attempt.model, truncated: finish === "MAX_TOKENS", fallback: attempt.model !== models[0] }
           : errorEvent("interrupted");
         return;
       }
